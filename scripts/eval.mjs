@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Small routing eval: checkable one-line tasks, sent to several CLIs through any-agent.
 // It costs real quota, so it is never run by `npm test`.
-//   node scripts/eval.mjs codex,grok,copilot,vibe,ollama:gemma3:270m [--write]
+//   node scripts/eval.mjs codex,grok,copilot,ollama:gemma3:270m [--write]   (at most ANY_AGENT_MAX_FANOUT CLIs, default 4)
 // Prints a table; --write saves research/live/eval-<date>.json (folded into cards by build-data).
 import { spawnSync } from "node:child_process";
 import { writeFileSync, readFileSync, existsSync } from "node:fs";
@@ -70,7 +70,16 @@ function main() {
   const rows = [];
   for (const t of TASKS) {
     const r = spawnSync("node", [CLI, "fanout", clis.join(","), "--", t.prompt + SUFFIX], { encoding: "utf8", timeout: 600000, maxBuffer: 1 << 26 });
-    const res = JSON.parse(r.stdout || "{}").results || [];
+    let res;
+    try {
+      res = JSON.parse(r.stdout).results;
+    } catch {
+      /* not JSON: reported below */
+    }
+    if (!Array.isArray(res)) {
+      console.error(`any-agent fanout failed (exit ${r.status}): ${(r.stdout || r.stderr || String(r.error || "")).trim().slice(0, 400)}`);
+      process.exit(1);
+    }
     for (const x of res) {
       rows.push({ task: t.id, kind: t.kind, cli: x.cli, ok: x.ok, ...(x.ok ? score(t, x.text) : { correct: false, terse: false }), ms: x.duration_ms, cost_usd: x.cost_usd ?? null, answer: x.ok ? String(x.text).slice(0, 200) : `ERROR ${String(x.error).slice(0, 80)}` });
     }

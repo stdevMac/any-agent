@@ -3,14 +3,94 @@
 // straight to the binary.
 
 import { spawn, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, existsSync, statSync, realpathSync, readFileSync, rmSync, readdirSync } from "node:fs";
-import { homedir } from "node:os";
-import { join, delimiter, isAbsolute } from "node:path";
-import { CLIS, buildArgs, CliReportedError, readVersion } from "./registry.mjs";
+import { mkdirSync, mkdtempSync, existsSync, statSync, chmodSync, realpathSync, readFileSync, rmSync, readdirSync, writeFileSync, renameSync } from "node:fs";
+import { homedir, cpus } from "node:os";
+import { join, delimiter, isAbsolute, dirname } from "node:path";
+import { CLIS, buildArgs, ignoredOptions, CliReportedError, readVersion } from "./registry.mjs";
 
 export const HOME = process.env.ANY_AGENT_HOME || join(homedir(), ".any-agent");
 export const MAX_DEPTH = Number(process.env.ANY_AGENT_MAX_DEPTH || 2);
 const OUTPUT_CAP = 32 * 1024 * 1024;
+const PROBE_SET = Number(process.env.ANY_AGENT_PROBE_SEC) > 0;
+export const PROBE_MS = (PROBE_SET ? Number(process.env.ANY_AGENT_PROBE_SEC) : 15) * 1000;
+// For checks that decide something (doctor, the flag check before a run): a slow start must not
+// be read as a missing flag, so wait a minute, or four times ANY_AGENT_PROBE_SEC when that is set.
+export const PATIENT_MS = PROBE_SET ? PROBE_MS * 4 : 60000;
+const WIN = process.platform === "win32";
+const MAX_TIMER = 2 ** 31 - 1;
+
+/** The state folder holds job requests and answers: keep it private to the user. */
+let homeChecked = false;
+export function ensureHome() {
+  if (homeChecked) return HOME;
+  homeChecked = true;
+  if (!existsSync(HOME)) {
+    mkdirSync(HOME, { recursive: true, mode: 0o700 });
+    return HOME;
+  }
+  // A folder made by an older version (or by hand) may be readable by others: tighten it once.
+  try {
+    if (!WIN && statSync(HOME).mode & 0o077) {
+      chmodSync(HOME, 0o700);
+      for (const name of readdirSync(HOME)) {
+        const p = join(HOME, name);
+        const dir = statSync(p).isDirectory();
+        chmodSync(p, dir ? 0o700 : 0o600);
+        if (dir && name === "jobs") for (const f of readdirSync(p)) chmodSync(join(p, f), 0o600);
+      }
+    }
+  } catch {
+    /* not ours to change: the per-file modes still apply */
+  }
+  return HOME;
+}
+
+// A marker per process that is running a CLI, so `clean` in another terminal never deletes
+// the scratch folder a foreground run is working in.
+const ACTIVE = () => join(HOME, "active");
+let marked = false;
+function markActive() {
+  if (marked) return;
+  marked = true;
+  try {
+    ensureHome();
+    mkdirSync(ACTIVE(), { recursive: true, mode: 0o700 });
+    const f = join(ACTIVE(), String(process.pid));
+    writeFileSync(f, "", { mode: 0o600 });
+    process.on("exit", () => rmSync(f, { force: true }));
+  } catch {
+    /* best effort */
+  }
+}
+/** Is another any-agent process running a CLI right now? Markers of dead processes are removed. */
+export function othersActive() {
+  let any = false;
+  try {
+    for (const name of readdirSync(ACTIVE())) {
+      const pid = Number(name);
+      if (pid === process.pid) continue;
+      let live = false;
+      try {
+        process.kill(pid, 0);
+        live = true;
+      } catch (e) {
+        live = e.code === "EPERM";
+      }
+      if (live) any = true;
+      else rmSync(join(ACTIVE(), name), { force: true });
+    }
+  } catch {
+    /* no marker folder: nobody is running */
+  }
+  return any;
+}
+
+/** Write JSON through a temp file so a concurrent reader never sees half a file. */
+export function writeJsonAtomic(path, value, mode = 0o600) {
+  const tmp = `${path}.${process.pid}.tmp`;
+  writeFileSync(tmp, JSON.stringify(value, null, 2) + "\n", { mode });
+  renameSync(tmp, path);
+}
 
 export function which(bin) {
   for (const dir of (process.env.PATH || "").split(delimiter)) {
@@ -54,92 +134,293 @@ export function listFiles(dir, limit = 50) {
 }
 
 export function scratchDir() {
+  ensureHome();
   const base = join(HOME, "scratch");
-  mkdirSync(base, { recursive: true });
+  mkdirSync(base, { recursive: true, mode: 0o700 });
   return mkdtempSync(join(base, "run-"));
+}
+
+// Every child runs in its own process group so a timeout or a cancel also stops
+// whatever the CLI itself started (MCP servers, shells, sub-agents).
+const active = new Set();
+function killTree(child, sig) {
+  try {
+    if (WIN || !child.pid) child.kill(sig);
+    else process.kill(-child.pid, sig);
+  } catch {
+    try {
+      child.kill(sig);
+    } catch {
+      /* already gone */
+    }
+  }
+}
+// If any-agent itself is killed hard (SIGKILL, a harness timeout) none of our handlers run, and
+// the CLIs, being in their own process groups, would keep going and keep spending. A small watcher
+// process holds a pipe from us; when that pipe closes it stops every group we had started.
+const WATCHER = `
+const groups = new Set();
+let buf = "";
+const kill = (sig) => { for (const g of [...groups]) { try { process.kill(-g, sig); } catch { groups.delete(g); } } };
+process.stdin.on("data", (d) => {
+  buf += d;
+  for (let i; (i = buf.indexOf("\\n")) >= 0; buf = buf.slice(i + 1)) {
+    const [op, pid] = buf.slice(0, i).split(" ");
+    if (op === "+") groups.add(Number(pid)); else groups.delete(Number(pid));
+  }
+});
+process.stdin.on("end", () => {
+  kill("SIGTERM");
+  if (!groups.size) process.exit(0);
+  setTimeout(() => { kill("SIGKILL"); process.exit(0); }, 2000);
+});
+process.stdin.on("error", () => process.exit(0));
+for (const s of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(s, () => {});
+`;
+let watcher = null;
+function watch(op, pid) {
+  if (WIN || !pid || process.env.ANY_AGENT_NO_WATCHER) return;
+  try {
+    if (!watcher) {
+      watcher = spawn(process.execPath, ["-e", WATCHER], { detached: true, stdio: ["pipe", "ignore", "ignore"], cwd: HOME_PARENT() });
+      watcher.on("error", () => {});
+      watcher.stdin.on("error", () => {});
+      watcher.unref();
+      watcher.stdin.unref?.();
+    }
+    watcher.stdin.write(`${op} ${pid}\n`);
+  } catch {
+    /* without a watcher we still have the signal handlers */
+  }
+}
+const HOME_PARENT = () => (existsSync(HOME) ? HOME : homedir());
+
+let hooked = false;
+function hookSignals() {
+  if (hooked) return;
+  hooked = true;
+  for (const [sig, code] of [["SIGINT", 130], ["SIGTERM", 143], ["SIGHUP", 129]]) {
+    process.once(sig, () => {
+      for (const c of active) killTree(c, "SIGTERM");
+      if (!active.size) process.exit(code);
+      // Give the CLIs a moment to stop cleanly, then make sure nothing we started outlives us.
+      const started = Date.now();
+      const tick = setInterval(() => {
+        if (active.size && Date.now() - started < 2000) return;
+        for (const c of active) killTree(c, "SIGKILL");
+        clearInterval(tick);
+        process.exit(code);
+      }, 50);
+    });
+  }
 }
 
 function capture(bin, args, { cwd, env, timeoutMs, signal } = {}) {
   return new Promise((resolve) => {
-    const child = spawn(bin, args, { cwd, env, stdio: ["ignore", "pipe", "pipe"], signal });
+    hookSignals();
+    let child;
+    try {
+      child = spawn(bin, args, { cwd, env, stdio: ["ignore", "pipe", "pipe"], signal, detached: !WIN });
+    } catch (e) {
+      return resolve({ code: -1, stdout: "", stderr: String(e.message), killedFor: null });
+    }
+    active.add(child);
+    watch("+", child.pid);
     let out = "";
     let err = "";
     let killedFor = null;
+    let done = false;
+    // Stop the whole group: ask first, insist five seconds later.
+    const stop = (why) => {
+      if (killedFor) return;
+      killedFor = why;
+      killTree(child, "SIGTERM");
+      setTimeout(() => !done && killTree(child, "SIGKILL"), 5000).unref();
+    };
     const onData = (which) => (buf) => {
       if (which === "out") out += buf;
       else err += buf;
-      if (out.length + err.length > OUTPUT_CAP && !killedFor) {
-        killedFor = "output cap";
-        child.kill("SIGTERM");
-      }
+      if (out.length + err.length > OUTPUT_CAP) stop("output cap");
     };
     child.stdout.setEncoding("utf8").on("data", onData("out"));
     child.stderr.setEncoding("utf8").on("data", onData("err"));
-    const timer = timeoutMs
-      ? setTimeout(() => {
-          killedFor = `timeout after ${Math.round(timeoutMs / 1000)}s`;
-          child.kill("SIGTERM");
-          setTimeout(() => child.kill("SIGKILL"), 5000).unref();
-        }, timeoutMs)
-      : null;
-    child.on("error", (e) => {
+    // setTimeout treats anything over 2^31-1 ms as 1 ms, which would kill the run at once.
+    const timer = timeoutMs ? setTimeout(() => stop(`timeout after ${Math.round(timeoutMs / 1000)}s`), Math.min(timeoutMs, MAX_TIMER)) : null;
+    const finish = (r) => {
+      done = true;
       if (timer) clearTimeout(timer);
-      resolve({ code: -1, stdout: out, stderr: err || String(e.message), killedFor, pid: child.pid });
-    });
-    child.on("close", (code) => {
-      if (timer) clearTimeout(timer);
-      resolve({ code, stdout: out, stderr: err, killedFor, pid: child.pid });
-    });
+      // The CLI itself is gone; when we were the ones stopping it, nothing it started may stay behind.
+      if (killedFor) killTree(child, "SIGKILL");
+      watch("-", child.pid);
+      active.delete(child);
+      resolve(r);
+    };
+    child.on("error", (e) => finish({ code: -1, stdout: out, stderr: err || String(e.message), killedFor, pid: child.pid }));
+    child.on("close", (code) => finish({ code, stdout: out, stderr: err, killedFor, pid: child.pid }));
   });
 }
 
-/** Flags a spec relies on that the installed CLI's --help does not mention. */
-export function missingFlags(spec, bin) {
+// ---- small cache: versions and help checks per binary, so `list` and `ask` stay fast ----
+// Keyed by the binary's path, size and mtime, so an upgraded CLI is probed again.
+const CACHE_FILE = () => join(HOME, "cache.json");
+const CACHE_TTL = 24 * 3600e3;
+let cache = null;
+let cacheDirty = false;
+function loadCache() {
+  if (cache) return cache;
+  try {
+    cache = JSON.parse(readFileSync(CACHE_FILE(), "utf8"));
+  } catch {
+    cache = {};
+  }
+  return cache;
+}
+function binKey(path) {
+  try {
+    const st = statSync(path);
+    return `${path}|${st.size}|${Math.round(st.mtimeMs)}`;
+  } catch {
+    return null;
+  }
+}
+function cacheGet(kind, path, { stale = false } = {}) {
+  const k = binKey(path);
+  const e = k && loadCache()[`${kind}:${k}`];
+  return e && (stale || Date.now() - e.at < CACHE_TTL) ? e.value : undefined;
+}
+function cacheSet(kind, path, value) {
+  const k = binKey(path);
+  if (!k) return;
+  loadCache()[`${kind}:${k}`] = { at: Date.now(), value };
+  cacheDirty = true;
+}
+/** Persist the cache (best effort). Call once at the end of a command. */
+export function saveCache() {
+  if (!cacheDirty) return;
+  try {
+    const now = Date.now();
+    const fresh = Object.fromEntries(Object.entries(cache).filter(([, e]) => now - e.at < 7 * CACHE_TTL));
+    ensureHome();
+    writeJsonAtomic(CACHE_FILE(), fresh);
+    cacheDirty = false;
+  } catch {
+    /* cache is best effort */
+  }
+}
+
+/**
+ * Check a spec's flags against the installed CLI's --help.
+ * Returns {missing: flags that are gone, unanswered: help commands that gave no answer in time}.
+ * The two are different problems: a missing flag means the registry is out of date, no answer
+ * means a slow start or a busy machine. A clean result is cached per binary.
+ */
+export async function checkHelp(spec, bin, { fresh = false, timeoutMs = PROBE_MS } = {}) {
+  const sig = JSON.stringify(spec.help || []);
+  if (!fresh && cacheGet("help", bin) === sig) return { missing: [], unanswered: [] };
   const missing = [];
-  for (const [args, need] of spec.help || []) {
-    const h = probe(bin, args);
+  const unanswered = [];
+  const helps = await Promise.all((spec.help || []).map(([args]) => probe(bin, args, { timeoutMs })));
+  (spec.help || []).forEach(([args, need], i) => {
+    const h = helps[i];
+    if (h.timed_out) return void unanswered.push(`${args.join(" ")}: no answer within ${Math.round(timeoutMs / 1000)}s`);
     const text = h.stdout + h.stderr;
     for (const f of need) if (!text.includes(f)) missing.push(`${args.join(" ")}: ${f}`);
+  });
+  if (!unanswered.length && !missing.length) cacheSet("help", bin, sig);
+  return { missing, unanswered };
+}
+
+// Probes are short but there can be dozens (13 CLIs x version + login + help): run a few at a
+// time so they do not starve each other into timeouts on a busy machine.
+const PROBE_SLOTS = Math.max(4, cpus().length);
+let probing = 0;
+const probeQueue = [];
+async function slot() {
+  if (probing >= PROBE_SLOTS) await new Promise((r) => probeQueue.push(r));
+  else probing++;
+}
+function release() {
+  const next = probeQueue.shift();
+  if (next) next();
+  else probing--;
+}
+
+/** Short probe (version, login, help): never more than ANY_AGENT_PROBE_SEC (default 15 s) once it starts. */
+export async function probe(bin, args, { cwd, timeoutMs = PROBE_MS } = {}) {
+  await slot();
+  try {
+    const r = await capture(bin, args, { cwd, timeoutMs });
+    return { code: r.code ?? -1, stdout: r.stdout || "", stderr: r.stderr || "", timed_out: Boolean(r.killedFor) };
+  } finally {
+    release();
   }
-  return missing;
 }
 
-/** Short probe (version, login, help): never more than 15 s. */
-export function probe(bin, args, cwd) {
-  const r = spawnSync(bin, args, { encoding: "utf8", timeout: 15000, cwd, stdio: ["ignore", "pipe", "pipe"] });
-  return { code: r.status ?? -1, stdout: r.stdout || "", stderr: r.stderr || "" };
-}
-
-/** Remaining quota for CLIs whose vendor exposes it (spec.quota). Best effort, never throws. */
-export function quotaInfo(ids = Object.keys(CLIS)) {
-  const out = {};
-  for (const id of ids) {
-    const q = CLIS[id]?.quota;
-    if (!q) continue;
-    if (!which(q.bin)) { out[id] = { error: `${q.bin} not installed` }; continue; }
-    const r = probe(q.bin, q.args);
-    if (r.code !== 0) { out[id] = { error: `${q.bin} ${q.args.join(" ")} exited ${r.code}: ${r.stderr.trim().split("\n").pop()?.slice(0, 200) ?? ""}` }; continue; }
-    try {
-      out[id] = { source: `${q.bin} ${q.args.join(" ")}`, ...q.read(r.stdout) };
-    } catch (e) {
-      out[id] = { error: e.message };
+/**
+ * Version of an npm-installed CLI from its own package.json, without starting it.
+ * Used only when `--version` gave no answer in time.
+ */
+export function packageVersion(binPath) {
+  try {
+    let dir = dirname(realpathSync(binPath));
+    for (let i = 0; i < 6 && dir !== dirname(dir); i++, dir = dirname(dir)) {
+      const pj = join(dir, "package.json");
+      if (!existsSync(pj)) continue;
+      const j = JSON.parse(readFileSync(pj, "utf8"));
+      // Only the package that owns the launcher counts, not a nested dependency's manifest.
+      if (j.bin && typeof j.version === "string") return j.version;
     }
+  } catch {
+    /* not an npm package */
   }
+  return null;
+}
+/** Remaining quota for CLIs whose vendor exposes it (spec.quota). Best effort, never throws. */
+export async function quotaInfo(ids = Object.keys(CLIS)) {
+  const out = {};
+  await Promise.all(
+    ids.map(async (id) => {
+      const q = CLIS[id]?.quota;
+      if (!q) return;
+      if (!which(q.bin)) return void (out[id] = { error: `${q.bin} not installed` });
+      const r = await probe(q.bin, q.args);
+      if (r.code !== 0) return void (out[id] = { error: `${q.bin} ${q.args.join(" ")} exited ${r.code}: ${r.stderr.trim().split("\n").pop()?.slice(0, 200) ?? ""}` });
+      try {
+        out[id] = { source: `${q.bin} ${q.args.join(" ")}`, ...q.read(r.stdout) };
+      } catch (e) {
+        out[id] = { error: e.message };
+      }
+    }),
+  );
   return out;
 }
 
-export async function cliInfo(id, { login = true } = {}) {
+export async function cliInfo(id, { login = true, fresh = false } = {}) {
   const spec = CLIS[id];
   const path = which(id);
   if (!path) return { id, label: spec.label, installed: false };
-  const v = probe(path, ["--version"]);
-  const info = { id, label: spec.label, vendor: spec.vendor, installed: true, path, version: readVersion(v.stdout, v.stderr) };
-  if (login && spec.login) {
-    const l = probe(path, spec.login.args);
-    info.logged_in = spec.login.read(l.stdout, l.stderr, l.code);
-  } else {
-    info.logged_in = null;
-  }
+  const info = { id, label: spec.label, vendor: spec.vendor, installed: true, path, version: null, logged_in: null };
+  const version = async () => {
+    const cached = fresh ? undefined : cacheGet("version", path);
+    if (cached) return void (info.version = cached);
+    const v = await probe(path, ["--version"]);
+    info.version = v.timed_out ? null : readVersion(v.stdout, v.stderr);
+    if (info.version) return void cacheSet("version", path, info.version);
+    if (!v.timed_out) return;
+    // Slow start or busy machine: fall back to what we knew, then to the package's own manifest.
+    const slow = `--version gave no answer within ${PROBE_MS / 1000}s`;
+    const old = cacheGet("version", path, { stale: true });
+    const pkg = old ? null : packageVersion(path);
+    info.version = old ?? pkg;
+    info.version_note = old ? `${slow}; showing the last known version` : pkg ? `${slow}; version read from the CLI's package.json` : `${slow} (raise ANY_AGENT_PROBE_SEC on a busy machine)`;
+  };
+  const loggedIn = async () => {
+    if (!login || !spec.login) return;
+    const l = await probe(path, spec.login.args);
+    if (l.timed_out) info.login_note = `login check gave no answer within ${PROBE_MS / 1000}s`;
+    else info.logged_in = spec.login.read(l.stdout, l.stderr, l.code);
+  };
+  await Promise.all([version(), loggedIn()]);
   info.modes = Object.fromEntries(Object.entries(spec.modes).map(([m, f]) => [m, f !== null]));
   return info;
 }
@@ -175,7 +456,10 @@ async function askOnce(id, o, { signal } = {}) {
   if (!bin) return { ok: false, cli: id, error: `${id} is not installed (not on PATH)` };
   if (spec.source === "docs") {
     // argv came from docs, not this machine's --help: confirm the flags exist before running.
-    const missing = missingFlags(spec, bin);
+    // Checked once per binary (cached), so it gets a generous wait: a slow start is not a missing flag.
+    const { missing, unanswered } = await checkHelp(spec, bin, { timeoutMs: PATIENT_MS });
+    saveCache();
+    if (unanswered.length) return { ok: false, cli: id, error: `could not check ${id}'s flags before running (${unanswered.join("; ")}). Try again, or run any-agent doctor ${id}.` };
     if (missing.length) return { ok: false, cli: id, error: `refused: this ${id} lacks flags any-agent needs (${missing.join("; ")}). Run any-agent doctor ${id}.` };
   }
 
@@ -196,7 +480,8 @@ async function askOnce(id, o, { signal } = {}) {
   // Some CLIs only write usage/cost to a folder (vibe export.json): give them a private one.
   let outDir;
   if (spec.outDir) {
-    mkdirSync(join(HOME, "runs"), { recursive: true });
+    ensureHome();
+    mkdirSync(join(HOME, "runs"), { recursive: true, mode: 0o700 });
     outDir = mkdtempSync(join(HOME, "runs", `${id}-`));
   }
 
@@ -217,10 +502,14 @@ async function askOnce(id, o, { signal } = {}) {
   // Do not leak the parent host's "I am running inside X" markers to the child.
   for (const s of Object.values(CLIS)) for (const k of s.selfEnv || []) if (s.id !== id) delete env[k];
 
+  markActive();
   const started = Date.now();
-  const timeoutMs = (o.timeoutSec ?? 1200) * 1000;
+  const timeoutMs = (Number(o.timeoutSec) > 0 ? Number(o.timeoutSec) : 1200) * 1000;
   const r = await capture(bin, args, { cwd, env, timeoutMs, signal });
   const base = { cli: id, mode: o.mode ?? "chat", cwd: scratch ? null : cwd, duration_ms: Date.now() - started, exit_code: r.code, _scratch };
+  // Tell the caller when an option it set had no effect on this CLI (no silent "budget").
+  const ignored = ignoredOptions(id, { ...o, scratch, cwd, outDir });
+  if (ignored.length) base.warnings = [`${id} has no flag for ${ignored.join(", ")}: ignored`];
   let extra = {};
   if (outDir) {
     try {

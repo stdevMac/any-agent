@@ -67,3 +67,25 @@ test("hermes usage reader keeps windows only", () => {
   assert.throws(() => readHermesUsage(JSON.stringify({ unavailable_reason: "no credential" })), /no credential/);
   assert.deepEqual(CLIS.hermes.quota.args, ["usage", "--json"]);
 });
+
+test("reset times in every wording CLIs use", async () => {
+  const { parseResetMs } = await import("../plugins/any-agent/scripts/lib/guard.mjs");
+  assert.equal(parseResetMs("Resets in 1h24m39s"), (3600 + 24 * 60 + 39) * 1000);
+  assert.equal(parseResetMs("retry after 30s"), 30000);
+  assert.equal(parseResetMs("Please try again in 5 minutes."), 300000);
+  assert.equal(parseResetMs("try again in 2 hours 5 minutes"), (2 * 60 + 5) * 60000);
+  assert.equal(parseResetMs("quota exceeded"), null);
+  assert.equal(parseResetMs("resets in a while"), null);
+});
+
+test("only real quota errors start a cooldown", async () => {
+  const { noteFailure } = await import("../plugins/any-agent/scripts/lib/guard.mjs");
+  const fail = (cli, error, stderr_tail) => noteFailure({ ok: false, cli, error, stderr_tail });
+  const yes = ["Individual quota reached. Resets in 1h", "You have hit your usage limit", "rate_limit_error: slow down", "Error: status 429", "You exceeded your current quota", "Your credit balance is too low", "Rate limit exceeded"];
+  yes.forEach((t, i) => assert.ok(fail(`y${i}`, t), t));
+  assert.ok(fail("y-stderr", "exit code 1", "ERROR: Rate limit reached for requests"));
+  const no = ["wrote docs about rate limit handling", "port 4290 in use", "quota: 80% remaining", "claude stopped: timeout after 5s", "line 429: unexpected token"];
+  no.forEach((t, i) => assert.equal(fail(`n${i}`, t), null, t));
+  // A run any-agent stopped itself says nothing about quota, whatever the CLI had logged by then.
+  assert.equal(fail("n-timeout", "codex stopped: timeout after 600s", "warn: rate limit exceeded, retrying"), null);
+});

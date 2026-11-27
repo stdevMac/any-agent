@@ -1,12 +1,21 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, writeFileSync, chmodSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 
 const HOME = mkdtempSync(join(tmpdir(), "any-agent-test-"));
 process.env.ANY_AGENT_HOME = HOME;
+// These tests name real agent CLIs to check that guards refuse them. Should a guard ever regress,
+// the call must land on a harmless stand-in, never on the real, paid CLI: so PATH holds only fakes.
+const FAKES = mkdtempSync(join(tmpdir(), "any-agent-fakes-"));
+for (const name of ["claude", "codex"]) {
+  writeFileSync(join(FAKES, name), '#!/bin/sh\necho "fake CLI reached: a guard did not refuse" >&2\nexit 97\n');
+  chmodSync(join(FAKES, name), 0o755);
+}
+process.env.PATH = `${FAKES}:/usr/bin:/bin`;
+for (const k of Object.keys(process.env)) if (k.startsWith("ANY_AGENT_") && k !== "ANY_AGENT_HOME") delete process.env[k];
 const { ask, detectHost } = await import("../plugins/any-agent/scripts/lib/run.mjs");
 const { record, summarize, parseSince } = await import("../plugins/any-agent/scripts/lib/ledger.mjs");
 const { route, scoreCategories } = await import("../plugins/any-agent/scripts/lib/route.mjs");

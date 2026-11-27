@@ -1,14 +1,33 @@
 // Local usage ledger: one JSON line per run. Prompts and answers are NOT stored,
 // only sizes, so the ledger is safe to keep around.
 
-import { appendFileSync, mkdirSync, readFileSync, existsSync } from "node:fs";
+import { appendFileSync, readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
-import { HOME } from "./run.mjs";
+import { HOME, ensureHome } from "./run.mjs";
 
 const FILE = () => join(HOME, "ledger.jsonl");
 
+/**
+ * A failure as a fixed label. The raw error can quote the CLI's output, which can echo the
+ * prompt or the answer, so it stays in the result the caller gets and never reaches the ledger.
+ */
+export function errorKind(error) {
+  const e = String(error || "");
+  if (/^refused: .*cooling down/.test(e)) return "refused: cooldown";
+  if (/^refused: .*ANY_AGENT_DAILY_USD/.test(e)) return "refused: daily cap";
+  if (/^refused: .*depth/.test(e)) return "refused: depth";
+  if (/^refused: already running inside/.test(e)) return "refused: self call";
+  if (/^refused: .*lacks flags/.test(e)) return "refused: flags missing";
+  if (/^refused:/.test(e)) return "refused";
+  if (/ stopped: timeout/.test(e)) return "timeout";
+  if (/ stopped: output cap/.test(e)) return "output cap";
+  if (/not installed/.test(e)) return "not installed";
+  if (/^could not check /.test(e)) return "flags not checked";
+  return "failed";
+}
+
 export function record(result, { promptChars, model, effort } = {}) {
-  mkdirSync(HOME, { recursive: true });
+  ensureHome();
   const row = {
     ts: new Date().toISOString(),
     cli: result.cli,
@@ -22,9 +41,10 @@ export function record(result, { promptChars, model, effort } = {}) {
     usage: result.usage ?? null,
     cost_usd: result.cost_usd ?? null,
     rate_limits: result.rate_limits ?? null,
-    error: result.ok ? null : String(result.error || "").slice(0, 200),
+    exit_code: result.exit_code ?? null,
+    error: result.ok ? null : errorKind(result.error),
   };
-  appendFileSync(FILE(), JSON.stringify(row) + "\n");
+  appendFileSync(FILE(), JSON.stringify(row) + "\n", { mode: 0o600 });
   return row;
 }
 

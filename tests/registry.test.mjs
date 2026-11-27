@@ -205,3 +205,23 @@ test("text parser drops terminal control codes; llm never logs prompts", async (
   assert.throws(() => parseText("ollama")("\x1b[?25l\x1b[2K\x1b[1G\x1b[?25h"), CliReportedError);
   assert.ok(buildArgs("llm", { prompt: "hi", mode: "chat" }).includes("--no-log"));
 });
+
+test("resume and image flags never split another flag from its value, whatever the prompt is", () => {
+  const LONG = "a prompt no flag value contains";
+  for (const id of CLI_IDS) {
+    const spec = CLIS[id];
+    if (!spec.resume || spec.resumeArgs) continue;
+    const base = { mode: "chat", resume: "ses_1", model: spec.docs ? "m" : undefined };
+    let want;
+    try {
+      want = buildArgs(id, { ...base, prompt: LONG });
+    } catch {
+      continue;
+    }
+    // Every token of the argv is tried as the prompt: flag names, flag values, subcommands.
+    for (const word of new Set(want.filter((a) => a.trim() && !a.includes(LONG)))) {
+      const got = buildArgs(id, { ...base, prompt: word });
+      assert.deepEqual(got, want.map((a) => (a === LONG ? word : a.replace(LONG, word))), `${id} with prompt "${word}"`);
+    }
+  }
+});

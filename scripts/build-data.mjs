@@ -68,5 +68,8 @@ for (const f of readdirSync(RESEARCH).filter((f) => f.endsWith(".json") && f !==
   L.push("", `More: ${docs.join(" · ")}${docs.length ? " · " : ""}full notes in ${agents[id].research_notes} (repo).`);
   writeFileSync(join(CARDS, `${id}.md`), L.join("\n") + "\n");
 }
-writeFileSync(join(PLUGIN, "data", "agents.json"), JSON.stringify({ updated: new Date().toISOString().slice(0, 10), source: "research/*.json", agents }, null, 2) + "\n");
+// "updated" is the newest research date, not today's: the output must be the same on every run,
+// because CI rebuilds it and fails on any difference.
+const updated = Object.values(agents).map((a) => a.last_verified).filter(Boolean).sort().pop() ?? null;
+writeFileSync(join(PLUGIN, "data", "agents.json"), JSON.stringify({ updated, source: "research/*.json", agents }, null, 2) + "\n");
 console.log(Object.keys(agents).length, "agents;", Object.values(agents).filter((a) => a.any_agent_supported).length, "callable");

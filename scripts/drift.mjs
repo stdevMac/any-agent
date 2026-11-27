@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const CLI = join(ROOT, "plugins", "any-agent", "scripts", "any-agent.mjs");
-const run = (args) => JSON.parse(spawnSync("node", [CLI, ...args], { encoding: "utf8", timeout: 300000 }).stdout || "{}");
+const run = (args) => JSON.parse(spawnSync("node", [CLI, ...args], { encoding: "utf8", timeout: 900000 }).stdout || "{}");
 
 const checked = {};
 for (const f of readdirSync(join(ROOT, "research")).filter((f) => f.endsWith(".json") && f !== "routing.json")) {
@@ -29,12 +29,14 @@ for (const c of list.clis ?? []) {
     installed: ver,
     researched: was,
     version_changed: Boolean(was && ver && !String(was).includes(ver) && !ver.includes(String(was))),
-    flags_ok: d.ok !== false,
+    flags_ok: d.ok ?? null, // null: the CLI did not answer --help in time, so not checked
     missing_flags: d.missing_flags ?? [],
   });
 }
 const stale = rows.filter((r) => r.version_changed).map((r) => r.cli);
-const broken = rows.filter((r) => !r.flags_ok).map((r) => r.cli);
-console.log(JSON.stringify({ ok: broken.length === 0, broken, version_changed: stale, rows }, null, 2));
+const broken = rows.filter((r) => r.flags_ok === false).map((r) => r.cli);
+const unchecked = rows.filter((r) => r.flags_ok === null).map((r) => r.cli);
+console.log(JSON.stringify({ ok: broken.length === 0, broken, unchecked, version_changed: stale, rows }, null, 2));
+if (unchecked.length) console.error(`not checked (no answer to --help in time): ${unchecked.join(", ")}`);
 if (stale.length) console.error(`re-check research for: ${stale.join(", ")} (versions moved since research)`);
 process.exit(broken.length ? 1 : 0);

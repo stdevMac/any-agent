@@ -1,6 +1,6 @@
 {
   "name": "any-agent",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Call any agent CLI headlessly: routing by task, per-agent cards, usage ledger, background jobs.",
   "skills": "./skills/",
   "interface": {

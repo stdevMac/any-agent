@@ -865,6 +865,9 @@ export function buildArgs(id, o) {
     throw new Error(`${id} has no verified flags for mode "${mode}". Use another mode or another cli.`);
   }
   if (typeof o.prompt !== "string" || !o.prompt.trim()) throw new Error("prompt is empty");
+  for (const [k, flag] of [["budgetUsd", "--budget-usd"], ["maxTurns", "--max-turns"]]) {
+    if (o[k] !== undefined && o[k] !== null && !(Number(o[k]) > 0)) throw new Error(`${flag} must be a positive number`);
+  }
   // Cheap default where the CLI's own default effort is costly (grok: ~$0.06 for a one-word answer).
   const effort = o.effort ?? (spec.defaultEffort && (mode === "chat" || mode === "read") ? spec.defaultEffort : undefined);
   const args = spec.args({ ...o, effort, mode, modeFlags });
@@ -882,8 +885,39 @@ export function buildArgs(id, o) {
     extra.push(...spec.image(img));
   }
   if (!extra.length) return args;
-  let i = args.findIndex((a) => a.includes(o.prompt));
+  // Where the prompt sits is read from a second build with a marker as the prompt. Searching argv
+  // for the prompt text itself goes wrong for a short prompt ("json", "plan") that is also the
+  // value of a flag: the extra flags would land between that flag and its value.
+  const MARK = "\u0001any-agent-prompt\u0001";
+  let i = spec.args({ ...o, prompt: MARK, effort, mode, modeFlags }).findIndex((a) => a.includes(MARK));
+  if (i < 0 || i > args.length) i = args.length;
   if (args[i - 1] === "--") i--;
   args.splice(i, 0, ...extra);
   return args;
+}
+
+const OPTION_FLAGS = { model: "--model", effort: "--effort", budgetUsd: "--budget-usd", maxTurns: "--max-turns" };
+
+/**
+ * Options the caller set that this CLI's argv does not use (e.g. --budget-usd on a CLI
+ * with no budget flag). Found by changing each value and seeing whether argv moves.
+ */
+export function ignoredOptions(id, o) {
+  const ignored = [];
+  let base;
+  try {
+    base = JSON.stringify(buildArgs(id, o));
+  } catch {
+    return ignored;
+  }
+  for (const [k, flag] of Object.entries(OPTION_FLAGS)) {
+    if (o[k] === undefined || o[k] === null || o[k] === "") continue;
+    const other = k === "model" || k === "effort" ? `zz${o[k]}`.slice(0, 100) : Number(o[k]) + 1;
+    try {
+      if (JSON.stringify(buildArgs(id, { ...o, [k]: other })) === base) ignored.push(flag);
+    } catch {
+      /* the CLI validates this value, so it is used */
+    }
+  }
+  return ignored;
 }
