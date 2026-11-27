@@ -1,0 +1,80 @@
+{
+  "id": "aider",
+  "label": "Aider",
+  "vendor": "Aider-AI (Paul Gauthier, open source)",
+  "binary": "aider",
+  "installed_locally": false,
+  "version_checked": "0.86.2 (PyPI, uploaded 2026-02-12; last repo commit 2026-05-22)",
+  "install": "python -m pip install aider-install && aider-install",
+  "auth": {
+    "methods": ["Provider API keys via env (OPENAI_API_KEY, ANTHROPIC_API_KEY, ...) or .env", "--api-key PROVIDER=KEY", "--openai-api-key / --anthropic-api-key"],
+    "login_status_cmd": null,
+    "notes": "No account login; BYO keys via litellm."
+  },
+  "headless": {
+    "argv_example": ["aider", "--message", "Add docstrings to utils.py", "--yes-always", "--no-pretty", "--no-stream", "utils.py"],
+    "prompt_passing": {
+      "positional": false,
+      "flag": "--message/-m/--msg <text> or --message-file/-f <path>; positional args are files to edit",
+      "stdin": null,
+      "glued_flag_value": "argparse: --message=value accepted",
+      "after_double_dash": null
+    },
+    "output_formats": ["text"],
+    "json_shape": null,
+    "stream_format": null
+  },
+  "modes": {
+    "read_only_flags": ["--chat-mode ask (alias of --edit-format)", "--dry-run", "--read <file> (read-only file)"],
+    "plan_flags": ["--architect", "--chat-mode architect"],
+    "auto_approve_flags": ["--yes-always"],
+    "sandbox_flags": null
+  },
+  "models": [
+    {"id": "any litellm model string", "notes": "--model e.g. provider/model; weak/editor models separately configurable", "default": null}
+  ],
+  "model_flag": "--model <MODEL> (env AIDER_MODEL); --weak-model, --editor-model",
+  "effort_flag": "--reasoning-effort <VALUE>; --thinking-tokens <VALUE>",
+  "sessions": {
+    "resume_flags": ["--restore-chat-history", "--chat-history-file <file>"]
+  },
+  "mcp": null,
+  "skills_plugins": "--load <file> to run /commands on launch; conventions via --read files.",
+  "unique_powers": [
+    "Git-native: auto-commits each change with generated messages (--no-auto-commits to disable)",
+    "Repo map (--map-tokens) for codebase context",
+    "Architect/editor two-model workflow",
+    "Public polyglot coding leaderboard maintained by the project"
+  ],
+  "quota": {
+    "plans": ["BYO provider API keys"],
+    "rate_limits": null,
+    "how_to_inspect_headless": null,
+    "budget_flags": null
+  },
+  "pricing_notes": "Free/open source (Apache-2.0); token cost is provider billing. Cost per message is printed in text output.",
+  "strengths": [
+    {"claim": "Mature, widely used (50k+ GitHub stars), works with almost any LLM", "evidence_url": "https://github.com/Aider-AI/aider", "date": "2026-11-25", "kind": "measured"},
+    {"claim": "Maintains public LLM code-editing leaderboards", "evidence_url": "https://aider.chat/docs/leaderboards/", "date": "2026-11-25", "kind": "measured"}
+  ],
+  "weaknesses": [
+    {"claim": "No JSON/structured output for automation", "evidence_url": "https://aider.chat/docs/config/options.html", "date": "2026-11-25", "kind": "measured"},
+    {"claim": "Slowed release cadence: last PyPI release Feb 2026, last commit May 2026", "evidence_url": "https://pypi.org/project/aider-chat/", "date": "2026-11-25", "kind": "measured"},
+    {"claim": "No native MCP support or agentic shell tool loop comparable to newer agent CLIs", "evidence_url": "https://aider.chat/docs/config/options.html", "date": "2026-11-25", "kind": "opinion"}
+  ],
+  "gotchas": [
+    "Files to edit are positional; the prompt must go via --message or --message-file.",
+    "Auto-commits are on by default; pass --no-auto-commits if the orchestrator manages git.",
+    "Use --no-pretty and --no-stream for clean captured output; --no-check-update and --no-analytics avoid prompts/network.",
+    "Requires Python >=3.10,<3.13.",
+    "--yes-always answers every confirmation, including running suggested shell commands."
+  ],
+  "docs_urls": [
+    "https://aider.chat/docs/config/options.html",
+    "https://aider.chat/docs/scripting.html",
+    "https://github.com/Aider-AI/aider",
+    "https://pypi.org/project/aider-chat/"
+  ],
+  "last_verified": "2026-11-25",
+  "source_of_flags": "docs"
+}

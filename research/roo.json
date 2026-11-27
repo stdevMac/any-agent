@@ -1,0 +1,126 @@
+{
+  "id": "roo",
+  "label": "Roo Code CLI",
+  "vendor": "Roo Code Inc",
+  "binary": "roo",
+  "installed_locally": false,
+  "version_checked": "0.1.17 (@roo-code/cli, 2026-03-04)",
+  "install": [
+    "curl -fsSL https://raw.githubusercontent.com/RooCodeInc/Roo-Code/main/apps/cli/install.sh | sh"
+  ],
+  "auth": {
+    "methods": [
+      "-k/--api-key",
+      "env ANTHROPIC_API_KEY / OPENAI_API_KEY / OPENROUTER_API_KEY / GOOGLE_API_KEY / VERCEL_AI_GATEWAY_API_KEY"
+    ],
+    "login_status_cmd": null,
+    "notes": "Repo archived 2026-05-15."
+  },
+  "headless": {
+    "argv_example": [
+      "roo",
+      "-p",
+      "--output-format",
+      "stream-json",
+      "--provider",
+      "anthropic",
+      "-m",
+      "claude-opus-4.6",
+      "Fix the bug"
+    ],
+    "prompt_passing": {
+      "positional": true,
+      "flag": "--prompt-file <path>",
+      "stdin": "--stdin-prompt-stream (NDJSON commands; needs --print and stream-json)",
+      "glued_equals": "commander: --output-format=json works",
+      "after_double_dash": null
+    },
+    "output_formats": [
+      "text",
+      "json",
+      "stream-json"
+    ],
+    "json_shape": {
+      "json": "{type:'result', success, content, cost, events[]}",
+      "text": "result.content",
+      "usage": "cost{totalCost,inputTokens,outputTokens,cacheWrites,cacheReads}",
+      "session": "system init event; --session-id",
+      "cost": "cost.totalCost",
+      "errors": "{type:'error', id, content}"
+    },
+    "stream_format": "NDJSON: type in system(init)|control(ack/done/error)|queue|assistant|thinking|user|tool_use(tool/command/mcp)|tool_result|error|result"
+  },
+  "modes": {
+    "read_only_flags": [
+      "--mode ask"
+    ],
+    "plan_flags": [
+      "--mode architect"
+    ],
+    "auto_approve_flags": [
+      "default is auto-approve; -a/--require-approval to disable"
+    ],
+    "sandbox_flags": null
+  },
+  "models": [
+    {
+      "id": "anthropic/claude-opus-4.6",
+      "notes": "default with openrouter provider",
+      "default": true
+    }
+  ],
+  "model_flag": "-m/--model",
+  "effort_flag": "-r/--reasoning-effort unspecified|disabled|none|minimal|low|medium|high|xhigh",
+  "sessions": {
+    "resume_flags": [
+      "-c/--continue",
+      "--session-id <id>",
+      "--create-with-session-id <uuid>"
+    ]
+  },
+  "mcp": {
+    "supported": true,
+    "notes": "tool_use subtype mcp"
+  },
+  "skills_plugins": "roo list commands|modes",
+  "unique_powers": [
+    "Rich NDJSON with per-run cost",
+    "Bidirectional --stdin-prompt-stream control",
+    "Modes code/architect/ask/debug",
+    "--consecutive-mistake-limit"
+  ],
+  "quota": {
+    "plans": null,
+    "rate_limits": null,
+    "how_to_inspect_headless": "result.cost",
+    "budget_flags": [
+      "--consecutive-mistake-limit"
+    ]
+  },
+  "pricing_notes": "Open source; BYO keys.",
+  "strengths": [
+    {
+      "claim": "Structured cost/token data in JSON result",
+      "evidence_url": "https://github.com/RooCodeInc/Roo-Code",
+      "date": "2026-11-25",
+      "kind": "measured"
+    }
+  ],
+  "weaknesses": [
+    {
+      "claim": "Project archived; extension shut down May 15, 2026",
+      "evidence_url": "https://github.com/RooCodeInc/Roo-Code",
+      "date": "2026-05-15",
+      "kind": "measured"
+    }
+  ],
+  "gotchas": [
+    "Auto-approves by default",
+    "Unmaintained; consider Cline or ZooCode"
+  ],
+  "docs_urls": [
+    "https://github.com/RooCodeInc/Roo-Code"
+  ],
+  "last_verified": "2026-11-25",
+  "source_of_flags": "source"
+}

@@ -1,0 +1,123 @@
+{
+  "id": "letta",
+  "label": "Letta Code",
+  "vendor": "Letta (formerly MemGPT)",
+  "binary": "letta",
+  "installed_locally": false,
+  "version_checked": null,
+  "install": "npm install -g @letta-ai/letta-code  (or uv tool install letta / pipx install letta)",
+  "auth": {
+    "methods": [
+      "Letta Cloud sign-in (first launch / /login)",
+      "local backend (`letta backend local`)",
+      "BYOK via /connect (OpenAI/ChatGPT, Anthropic, Z.ai...)"
+    ],
+    "login_status_cmd": null,
+    "notes": "`letta setup`, `letta backend cloud|local`, one-off `--backend cloud|local`."
+  },
+  "headless": {
+    "argv_example": [
+      "letta",
+      "-p",
+      "Fix the lint errors",
+      "--output-format",
+      "json",
+      "--permission-mode",
+      "acceptEdits",
+      "-m",
+      "sonnet",
+      "--new"
+    ],
+    "prompt_passing": "flag -p \"<prompt>\" and/or piped stdin; --input-format stream-json for bidirectional",
+    "output_formats": [
+      "text",
+      "json",
+      "stream-json"
+    ],
+    "json_shape": {
+      "text": "result",
+      "usage": "usage.prompt_tokens, usage.completion_tokens",
+      "session": "agent_id, conversation_id (stream: session_id)",
+      "cost": null,
+      "errors": "result.subtype"
+    },
+    "stream_format": "JSONL: system/init {agent_id, conversation_id, session_id, model, tools}, message {message_type...}, tool_call_message/tool_return_message, result; --include-partial-messages adds stream_event"
+  },
+  "modes": {
+    "read_only_flags": "--tools \"\" attaches no tools",
+    "plan_flags": null,
+    "auto_approve_flags": "--yolo (permission mode unrestricted); --permission-mode acceptEdits",
+    "sandbox_flags": null
+  },
+  "models": [
+    {
+      "id": "sonnet / haiku / auto aliases, BYOK models",
+      "notes": "/model to switch",
+      "default": null
+    }
+  ],
+  "model_flag": "-m/--model",
+  "effort_flag": null,
+  "sessions": {
+    "resume_flags": [
+      "--conversation <id>",
+      "--agent <id>",
+      "--name/-n <agent name>",
+      "--new",
+      "--new-agent",
+      "--ephemeral"
+    ]
+  },
+  "mcp": null,
+  "skills_plugins": "`letta skills install|list|delete` (GitHub, ClawHub, Hermes Skills Hub); .agents/skills; subagents",
+  "unique_powers": [
+    "Persistent stateful agents with memory blocks / MemFS that learn across runs",
+    "Headless continues the project's default conversation by default",
+    "Agents can call other agents (incl. themselves) as subagents",
+    "--ephemeral for stateless one-shots"
+  ],
+  "quota": {
+    "plans": [
+      "Letta Cloud plans",
+      "local backend + BYOK"
+    ],
+    "rate_limits": null,
+    "how_to_inspect_headless": null,
+    "budget_flags": null
+  },
+  "pricing_notes": "Not verified; Letta Cloud subscription or BYOK provider costs.",
+  "strengths": [
+    {
+      "claim": "Claude-Code-like headless interface (json/stream-json) plus durable memory",
+      "evidence_url": "https://docs.letta.com/letta-code/headless",
+      "date": "2026-11-25",
+      "kind": "measured"
+    }
+  ],
+  "weaknesses": [
+    {
+      "claim": "Persistent memory by default makes delegated runs stateful/less reproducible unless --ephemeral or --new",
+      "evidence_url": "https://docs.letta.com/letta-code/headless",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "No cost field in JSON output",
+      "evidence_url": "https://docs.letta.com/letta-code/headless",
+      "date": "2026-11-25",
+      "kind": "measured"
+    }
+  ],
+  "gotchas": [
+    "--resume is interactive-only; use --conversation <id> headless",
+    "--yolo still respects explicit deny rules",
+    "Isolate local state with LETTA_LOCAL_BACKEND_DIR",
+    "Don't sudo npm install (breaks self-update)"
+  ],
+  "docs_urls": [
+    "https://docs.letta.com/letta-code/headless",
+    "https://github.com/letta-ai/letta-code"
+  ],
+  "source_of_flags": "docs",
+  "last_verified": "2026-11-25"
+}

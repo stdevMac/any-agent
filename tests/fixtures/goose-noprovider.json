@@ -1,0 +1,23 @@
+{
+  "messages": [
+    {
+      "id": null,
+      "role": "user",
+      "created": 1795661044,
+      "content": [
+        {
+          "type": "text",
+          "text": "Reply with exactly the word PONG and nothing else."
+        }
+      ],
+      "metadata": {
+        "userVisible": true,
+        "agentVisible": true
+      }
+    }
+  ],
+  "metadata": {
+    "total_tokens": 0,
+    "status": "completed"
+  }
+}

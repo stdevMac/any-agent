@@ -1,0 +1,153 @@
+{
+  "id": "goose",
+  "label": "goose",
+  "vendor": "AAIF (Agentic AI Foundation; formerly Block)",
+  "binary": "goose",
+  "version_checked": "1.30.0 (latest upstream v1.61.1, 2026-11-26; local install is ~31 minors behind)",
+  "install": "Update with `goose update` [local]. Releases: https://github.com/aaif-goose/goose/releases",
+  "sources_legend": "[local] = `goose --help` / `goose run --help` / `goose info` on 1.30.0; [src] = aaif-goose/goose at tag v1.30.0 (crates/goose-cli/src/session/mod.rs, goose/src/conversation/message.rs); [docs] = goose-docs.ai on 2026-11-25",
+  "auth": {
+    "methods": [
+      "`goose configure` (interactive provider + key setup) [local]",
+      "Provider env vars, e.g. GOOSE_PROVIDER, GOOSE_MODEL plus the provider's own key env var [docs]",
+      "Secrets in OS keyring (GOOSE_DISABLE_KEYRING to use file) [docs]",
+      "ACP providers claude-acp, codex-acp, gemini-acp reuse those CLIs' subscriptions [docs]"
+    ],
+    "login_status_cmd": "goose info",
+    "notes": "`goose info` prints config/sessions paths and whether config exists, no model call [local]. On this machine it showed config.yaml present but sessions DB missing: goose looks never used. `goose doctor` also exists [local]."
+  },
+  "headless": {
+    "argv_example": [
+      "goose",
+      "run",
+      "-t",
+      "<prompt>",
+      "--output-format",
+      "json",
+      "--no-session",
+      "-q",
+      "--max-turns",
+      "20"
+    ],
+    "prompt_passing": "-t/--text <prompt>; -i/--instructions <file> ('-' = stdin); --recipe <file> with --params k=v [local]",
+    "output_formats": [
+      "text",
+      "json",
+      "stream-json"
+    ],
+    "json_shape": "From source v1.30.0: pretty-printed single object at end: {messages:[Message], metadata:{total_tokens:int|null, status:'completed'}}. status is always 'completed'; no session_id; no cost. Errors go to stderr ('Error: ...'). Message (camelCase): {id?, role:'user'|'assistant', created, content:[{type:'text',text}|{type:'image',data,mimeType}|{type:'toolRequest',id,toolCall}|{type:'toolResponse',id,toolResult}|{type:'thinking',thinking,signature}|{type:'redactedThinking',data}|{type:'toolConfirmationRequest'...}|{type:'actionRequired'...}|{type:'frontendToolRequest'...}|{type:'systemNotification',notificationType,msg}], metadata{userVisible,agentVisible}}. Answer = text parts of the last assistant message(s).",
+    "stream_format": "stream-json = NDJSON tagged by type: {type:'message',message:Message} (may be streaming chunks sharing an id; group by id, concatenate text) | {type:'notification',extension_id,...} | {type:'error',error} | {type:'complete',total_tokens} [src]"
+  },
+  "modes": {
+    "read_only_flags": [
+      "GOOSE_MODE=chat (env; 'chat only, no tool calls') [src v1.30 GooseMode; no longer listed in current docs]"
+    ],
+    "plan_flags": [],
+    "auto_approve_flags": [
+      "GOOSE_MODE=auto (default!) [src + docs]",
+      "GOOSE_MODE=smart_approve | approve [docs]"
+    ],
+    "sandbox_flags": [
+      "--container <ID> (run extensions in a container) [local]",
+      "--no-profile (skip default extensions) [local]",
+      "--with-builtin / --with-extension / --with-streamable-http-extension (choose tools) [local]"
+    ],
+    "notes": "Mode is set by env var or config, not by a CLI flag. In headless runs approve mode cannot prompt; use auto or chat."
+  },
+  "models": [
+    {
+      "id": "<provider-specific>",
+      "notes": "50+ providers: anthropic, openai, google, bedrock, vertex, azure, databricks, openrouter, ollama, lmstudio, xai, mistral, groq, github copilot, litellm, snowflake, chatgpt codex; local GGUF via `goose local-models` [docs + local]",
+      "default": null
+    }
+  ],
+  "model_flag": "--provider <P> --model <M> [local]; env GOOSE_PROVIDER/GOOSE_MODEL [docs]",
+  "effort_flag": null,
+  "effort_notes": "No flag. Env only: CLAUDE_THINKING_TYPE adaptive|enabled|disabled, GEMINI3_THINKING_LEVEL low|high, GOOSE_CLI_SHOW_THINKING [docs]",
+  "sessions": {
+    "resume_flags": [
+      "-r/--resume with -n/--name or --session-id [local]"
+    ],
+    "continue_flags": [
+      "-r/--resume (latest) [local]"
+    ],
+    "notes": "--no-session for ephemeral runs; `goose session list|export --format json|remove` and `goose session --fork` [local]. JSON output has no session id, so set -n/--name yourself."
+  },
+  "worktree_support": null,
+  "mcp": {
+    "supported": true,
+    "add_cmd": "No `mcp add`; extensions (MCP servers) added via `goose configure` or per run: --with-extension '<cmd>' / --with-streamable-http-extension <url> [local]"
+  },
+  "skills_plugins": {
+    "supported": true,
+    "format": "SKILL.md folders with YAML frontmatter name/description; recipes are YAML [docs]",
+    "location": "~/.agents/skills/, .agents/skills/, ~/.config/goose/skills (exists locally), also reads .claude/skills [docs + local]"
+  },
+  "subagents": "Yes: delegated by natural language through summon/delegate tool, parallel capable, 5-min default timeout; GOOSE_SUBAGENT_MAX_TURNS/PROVIDER/MODEL env [docs]",
+  "web_search": "Not built in; via MCP extensions [docs, inferred]",
+  "multimodal_in": "Image content type exists in messages [src]; no CLI image flag",
+  "unique_powers": [
+    "Recipes (YAML) with params and sub-recipes; `goose schedule` cron runs",
+    "Any provider incl. local models and ACP wrappers of other agents' subscriptions",
+    "Gateways (e.g. Telegram), `goose serve`, ACP server",
+    "--container for extension isolation"
+  ],
+  "quota": {
+    "plans": "Free/open source; cost is the chosen provider's billing",
+    "rate_limits": null,
+    "how_to_inspect_headless": null,
+    "budget_flags": [
+      "--max-turns <N>",
+      "--max-tool-repetitions <N>",
+      "GOOSE_MAX_TURNS env (default 1000)"
+    ],
+    "notes": "Only metadata.total_tokens in output; no cost, no quota view."
+  },
+  "pricing_notes": "No goose charge; provider costs only. GOOSE_DISABLE_SESSION_NAMING=true avoids an extra naming model call [docs].",
+  "strengths": [
+    {
+      "claim": "Broadest provider support incl. local models and ACP reuse of Claude/Codex/Gemini subscriptions",
+      "evidence_url": "https://goose-docs.ai/docs/getting-started/providers",
+      "date": "2026-11-25",
+      "kind": "opinion"
+    },
+    {
+      "claim": "Recipes + scheduling make repeatable headless jobs easy",
+      "evidence_url": "https://goose-docs.ai/docs/tutorials/headless-goose",
+      "date": "2026-11-25",
+      "kind": "opinion"
+    }
+  ],
+  "weaknesses": [
+    {
+      "claim": "No public benchmark rows: absent from Snorkel TB 2.1 and Artificial Analysis harness list; Epoch only mentions it as an agent",
+      "evidence_url": "https://snorkel.ai/leaderboard/terminal-bench-2-1/",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "JSON output lacks session id and cost; status always 'completed'",
+      "evidence_url": "https://github.com/aaif-goose/goose/blob/v1.30.0/crates/goose-cli/src/session/mod.rs",
+      "date": "2026-04-08",
+      "kind": "measured"
+    }
+  ],
+  "gotchas": [
+    "Default GOOSE_MODE=auto = full autonomy; set GOOSE_MODE=chat for no-tools",
+    "Local install 1.30.0 is far behind 1.61.1; flags/shape may have changed upstream",
+    "Detect failure from exit code + stderr, not metadata.status",
+    "Unconfigured here: needs `goose configure` or env provider vars by the user",
+    "Session naming costs an extra model call unless GOOSE_DISABLE_SESSION_NAMING=true",
+    "-q/--quiet needed to keep text output clean"
+  ],
+  "docs_urls": [
+    "https://goose-docs.ai/docs/tutorials/headless-goose",
+    "https://goose-docs.ai/docs/guides/goose-permissions",
+    "https://goose-docs.ai/docs/getting-started/providers",
+    "https://goose-docs.ai/docs/guides/environment-variables",
+    "https://goose-docs.ai/docs/guides/context-engineering/subagents",
+    "https://goose-docs.ai/docs/guides/context-engineering/using-skills",
+    "https://github.com/aaif-goose/goose"
+  ],
+  "last_verified": "2026-11-25"
+}

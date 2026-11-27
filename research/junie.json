@@ -1,0 +1,148 @@
+{
+  "id": "junie",
+  "label": "JetBrains Junie CLI",
+  "vendor": "JetBrains",
+  "binary": "junie",
+  "installed_locally": false,
+  "version_checked": null,
+  "install": [
+    "curl -fsSL https://junie.jetbrains.com/install.sh | bash",
+    "brew tap jetbrains-junie/junie && brew install junie",
+    "npm install -g @jetbrains/junie"
+  ],
+  "auth": {
+    "methods": [
+      "JetBrains account OAuth",
+      "Junie API key (--auth / JUNIE_API_KEY)",
+      "--auth-license",
+      "BYOK: --anthropic-api-key --openai-api-key --google-api-key --grok-api-key --meta-api-key --openrouter-api-key --litellm-url/--litellm-api-key"
+    ],
+    "login_status_cmd": null,
+    "notes": "Beta/EAP since 2026-03."
+  },
+  "headless": {
+    "argv_example": [
+      "junie",
+      "--auth",
+      "$JUNIE_API_KEY",
+      "--output-format",
+      "json",
+      "--trust-project",
+      "Fix the failing test"
+    ],
+    "prompt_passing": {
+      "positional": true,
+      "flag": "--task <text> / --prompt",
+      "stdin": null,
+      "glued_equals": "documented as --auth=\"$KEY\"",
+      "after_double_dash": null
+    },
+    "output_formats": [
+      "text",
+      "json",
+      "json-stream"
+    ],
+    "input_formats": [
+      "text",
+      "json"
+    ],
+    "json_shape": {
+      "text": null,
+      "usage": "--log-prompt-usage writes token count and cost to <Junie Home>/logs/log-prompt-<date>-pid-<pid>.log",
+      "session": null,
+      "cost": null,
+      "errors": null,
+      "notes": "field names not documented; --json-output-file writes JSON to file"
+    },
+    "stream_format": "json-stream (field shape undocumented)"
+  },
+  "modes": {
+    "read_only_flags": null,
+    "plan_flags": [
+      "--plan"
+    ],
+    "auto_approve_flags": [
+      "--brave (interactive only)"
+    ],
+    "sandbox_flags": null,
+    "other": [
+      "--agent-mode classic|chat",
+      "--trust-project"
+    ]
+  },
+  "models": [
+    {
+      "id": "provider/model via --model",
+      "notes": "JUNIE_MODEL env",
+      "default": null
+    }
+  ],
+  "model_flag": "--model (with --provider)",
+  "effort_flag": "--effort",
+  "sessions": {
+    "resume_flags": [
+      "--resume",
+      "--session-id",
+      "--fork-session"
+    ]
+  },
+  "mcp": {
+    "supported": true,
+    "flag": "--mcp-location <path>"
+  },
+  "skills_plugins": "--skill-location, --agent/--agent-location, --command-location, --config-location",
+  "unique_powers": [
+    "--merge/--rebase/--review git workflows",
+    "--max-steps cap",
+    "--acp mode",
+    "--act-as-interactive"
+  ],
+  "quota": {
+    "plans": "JetBrains AI subscription tiers",
+    "rate_limits": null,
+    "how_to_inspect_headless": "--log-prompt-usage log file",
+    "budget_flags": [
+      "--max-steps"
+    ]
+  },
+  "pricing_notes": "Uses JetBrains AI quota or BYOK provider billing.",
+  "strengths": [
+    {
+      "claim": "Broad BYOK provider flags including OpenRouter and LiteLLM",
+      "evidence_url": "https://junie.jetbrains.com/docs/parameters.html",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "json and json-stream output plus JSON input",
+      "evidence_url": "https://junie.jetbrains.com/docs/parameters.html",
+      "date": "2026-11-25",
+      "kind": "measured"
+    }
+  ],
+  "weaknesses": [
+    {
+      "claim": "JSON field schema not documented",
+      "evidence_url": "https://junie.jetbrains.com/docs/parameters.html",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "Untrusted projects are isolated; CI is not auto-trusted",
+      "evidence_url": "https://junie.jetbrains.com/docs/junie-headless.html",
+      "date": "2026-11-25",
+      "kind": "measured"
+    }
+  ],
+  "gotchas": [
+    "Pass --trust-project or JUNIE_TRUST_PROJECT in CI",
+    "--brave only applies interactively",
+    "Beta: flags may change"
+  ],
+  "docs_urls": [
+    "https://junie.jetbrains.com/docs/parameters.html",
+    "https://junie.jetbrains.com/docs/junie-headless.html"
+  ],
+  "last_verified": "2026-11-25",
+  "source_of_flags": "docs"
+}

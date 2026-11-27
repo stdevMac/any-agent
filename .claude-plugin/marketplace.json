@@ -1,0 +1,11 @@
+{
+  "name": "any-agent",
+  "owner": { "name": "blockvantage" },
+  "plugins": [
+    {
+      "name": "any-agent",
+      "source": "./plugins/any-agent",
+      "description": "Call any agent CLI (claude, codex, gemini, agy, grok, vibe, opencode, goose, copilot, ...) headlessly from any agent."
+    }
+  ]
+}

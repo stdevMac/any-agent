@@ -1,0 +1,161 @@
+{
+  "id": "cursor-agent",
+  "label": "Cursor CLI",
+  "vendor": "Cursor (Anysphere)",
+  "binary": "cursor-agent",
+  "installed_locally": false,
+  "version_checked": "2026.11.19 (changelog, released 2026-11-19)",
+  "install": "curl https://cursor.com/install -fsS | bash (Windows: irm 'https://cursor.com/install?win32=true' | iex). Installs ~/.local/bin/agent plus the dedicated ~/.local/bin/cursor-agent symlink.",
+  "auth": {
+    "methods": [
+      "Browser login: agent login",
+      "API key: --api-key <key> or CURSOR_API_KEY env (headless/CI)"
+    ],
+    "login_status_cmd": "cursor-agent status (alias whoami; --format text|json)",
+    "notes": "Use the cursor-agent name, not agent: ~/.local/bin/agent collides with xAI's Grok CLI and the last installer wins (Cursor staff reply on forum thread 166249)."
+  },
+  "headless": {
+    "argv_example": [
+      "cursor-agent",
+      "-p",
+      "--trust",
+      "--output-format",
+      "json",
+      "--model",
+      "auto",
+      "<prompt>"
+    ],
+    "prompt_passing": "Positional prompt (cursor-agent [prompt...]) together with -p/--print. --trust is required to skip the workspace-trust prompt (headless only); --workspace <dir> sets cwd.",
+    "output_formats": [
+      "text",
+      "json",
+      "stream-json"
+    ],
+    "json_shape": {
+      "fields": "{type:'result', subtype:'success', is_error, duration_ms, duration_api_ms, result, session_id, request_id?}",
+      "usage": "result includes usage (per-turn and total); reasoningTokens added in changelog 2026.10.28",
+      "on_error": "non-zero exit, error on stderr, no JSON object emitted"
+    },
+    "stream_format": "NDJSON: system/init {apiKeySource, cwd, session_id, model, permissionMode}, user, assistant, tool_call (subtype started/completed, call_id, readToolCall/writeToolCall...), final result. --stream-partial-output (requires stream-json) adds timestamp_ms/model_call_id deltas; skip duplicate flushes."
+  },
+  "modes": {
+    "read_only_flags": [
+      "--mode ask"
+    ],
+    "plan_flags": [
+      "--mode plan",
+      "--plan"
+    ],
+    "auto_approve_flags": [
+      "-f/--force",
+      "--yolo",
+      "--approve-mcps"
+    ],
+    "sandbox_flags": [
+      "--sandbox enabled|disabled"
+    ]
+  },
+  "models": [
+    {
+      "id": "auto",
+      "notes": "Default for new installs since 2026-07-06",
+      "default": true
+    },
+    {
+      "id": "composer-2.5",
+      "notes": "Cursor in-house model; may run as 'fast' variant"
+    },
+    {
+      "id": "composer-1.5",
+      "notes": "Older Composer"
+    },
+    {
+      "id": "claude-opus-4-8-thinking-high",
+      "notes": "Example third-party slug; reasoning effort is encoded in the slug (~190 models via --list-models)"
+    }
+  ],
+  "model_flag": "--model <id> (list: --list-models or cursor-agent models)",
+  "effort_flag": null,
+  "sessions": {
+    "resume_flags": [
+      "--resume [chatId]",
+      "--continue",
+      "create-chat (subcommand returns new chat id)",
+      "ls (list sessions)"
+    ]
+  },
+  "mcp": "Yes: cursor-agent mcp subcommands; uses .cursor/mcp.json; --approve-mcps auto-approves MCP servers headless.",
+  "skills_plugins": "Skills (/skills), rules + AGENTS.md, hooks, --plugin-dir <dir> for plugins.",
+  "unique_powers": [
+    "Cloud Agents handoff and self-hosted workers",
+    "-w/--worktree isolated git worktree runs",
+    "acp subcommand (Agent Client Protocol)",
+    "Bedrock routing",
+    "-H/--header custom request headers",
+    "~190 models behind one subscription incl. Composer"
+  ],
+  "quota": {
+    "plans": "Cursor subscription (Hobby/Pro/Pro+/Ultra/Teams/Enterprise) usage pool; API-key usage billed to the account",
+    "rate_limits": null,
+    "how_to_inspect_headless": null,
+    "budget_flags": null
+  },
+  "pricing_notes": "Billed against the Cursor plan's usage pool; Auto/Composer cheaper than frontier slugs. Exact per-plan limits not documented in CLI docs.",
+  "strengths": [
+    {
+      "claim": "Three output formats incl. NDJSON stream with tool_call started/completed events and token-level partials",
+      "evidence_url": "https://cursor.com/docs/cli/reference/output-format",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "Result usage reports reasoningTokens per turn and total",
+      "evidence_url": "https://cursor.com/docs/cli/changelog",
+      "date": "2026-10-28",
+      "kind": "measured"
+    },
+    {
+      "claim": "Large model catalog (~190 slugs) selectable per run",
+      "evidence_url": "https://cursor.com/docs/cli/reference/parameters",
+      "date": "2026-11-25",
+      "kind": "opinion"
+    }
+  ],
+  "weaknesses": [
+    {
+      "claim": "Binary name agent collides with xAI Grok CLI; last installer wins",
+      "evidence_url": "https://forum.cursor.com/t/166249",
+      "date": "2026-07-21",
+      "kind": "measured"
+    },
+    {
+      "claim": "Failures emit no JSON result object (stderr + non-zero exit only)",
+      "evidence_url": "https://cursor.com/docs/cli/reference/output-format",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "No separate effort flag; effort baked into model slug",
+      "evidence_url": "https://cursor.com/docs/cli/reference/parameters",
+      "date": "2026-11-25",
+      "kind": "opinion"
+    }
+  ],
+  "gotchas": [
+    "Always invoke cursor-agent (not agent) to avoid Grok collision.",
+    "--output-format requires --print; --stream-partial-output requires stream-json.",
+    "Print mode may write files without --force; actions needing approval are rejected. permissions.deny still applies under --force.",
+    "Headless needs --trust or it blocks on workspace trust.",
+    "/model picker can show empty list; Enterprise may list blocked models."
+  ],
+  "docs_urls": [
+    "https://cursor.com/docs/cli/reference/parameters",
+    "https://cursor.com/docs/cli/reference/output-format",
+    "https://cursor.com/docs/cli/headless",
+    "https://cursor.com/docs/cli/installation",
+    "https://cursor.com/docs/cli/reference/authentication",
+    "https://cursor.com/docs/cli/changelog"
+  ],
+  "last_verified": "2026-11-25",
+  "source_of_flags": "docs"
+}

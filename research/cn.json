@@ -1,0 +1,145 @@
+{
+  "id": "cn",
+  "label": "Continue CLI",
+  "vendor": "Continue Dev",
+  "binary": "cn",
+  "installed_locally": false,
+  "version_checked": "1.5.47 (npm @continuedev/cli, 2026-06-18)",
+  "install": [
+    "npm i -g @continuedev/cli",
+    "curl -fsSL https://raw.githubusercontent.com/continuedev/continue/main/extensions/cli/scripts/install.sh | bash"
+  ],
+  "auth": {
+    "methods": [
+      "cn login (Continue Hub)",
+      "CONTINUE_API_KEY env",
+      "BYOK via config.yaml (e.g. ANTHROPIC_API_KEY in onboarding)"
+    ],
+    "login_status_cmd": null,
+    "notes": "Precedence: CONTINUE_API_KEY > ~/.continue/auth.json > unauthenticated (local config)."
+  },
+  "headless": {
+    "argv_example": [
+      "cn",
+      "-p",
+      "--format",
+      "json",
+      "--auto",
+      "Summarize the repo"
+    ],
+    "prompt_passing": {
+      "positional": true,
+      "flag": "--prompt <prompt> (adds prompt; repeatable)",
+      "stdin": "piped stdin is appended to the prompt inside <stdin> tags",
+      "glued_equals": "commander: --format=json works",
+      "after_double_dash": "commander supports -- before positional"
+    },
+    "output_formats": [
+      "text",
+      "json (--format json, only with -p)"
+    ],
+    "json_shape": {
+      "framing": "single final object",
+      "text": "if final response is valid JSON it is printed as-is; else {response, status:'success', note}",
+      "status_lines": "compaction: {status:'info'|'success'|'warning', message, contextUsage}",
+      "usage": null,
+      "session": null,
+      "cost": null,
+      "errors": "non-zero exit; error text"
+    },
+    "stream_format": null
+  },
+  "modes": {
+    "read_only_flags": [
+      "--readonly"
+    ],
+    "plan_flags": [
+      "--readonly (plan mode)"
+    ],
+    "auto_approve_flags": [
+      "--auto",
+      "--allow <tool>"
+    ],
+    "sandbox_flags": null,
+    "other": [
+      "--ask <tool>",
+      "--exclude <tool>"
+    ]
+  },
+  "models": [
+    {
+      "id": "Hub model slug or config.yaml model",
+      "notes": "from config/assistant",
+      "default": null
+    }
+  ],
+  "model_flag": "--model <slug>",
+  "effort_flag": null,
+  "sessions": {
+    "resume_flags": [
+      "--resume",
+      "--fork <sessionId>"
+    ],
+    "list": "cn ls --json"
+  },
+  "mcp": {
+    "supported": true,
+    "flag": "--mcp <slug>",
+    "config": "config.yaml / Hub"
+  },
+  "skills_plugins": "--rule <rule>, --agent <slug>, --config <path|slug>, --org <slug> (Continue Hub assistants)",
+  "unique_powers": [
+    "Hub-hosted shareable agent configs (--agent, --config slug)",
+    "cn serve for remote/background agent",
+    "cn review / cn checks subcommands",
+    "--silent strips <think> tags"
+  ],
+  "quota": {
+    "plans": null,
+    "rate_limits": null,
+    "how_to_inspect_headless": null,
+    "budget_flags": null
+  },
+  "pricing_notes": "CLI is open source (Apache-2.0); BYOK free; Continue Hub plans priced separately (not verified).",
+  "strengths": [
+    {
+      "claim": "Fine-grained per-tool --allow/--ask/--exclude permission flags",
+      "evidence_url": "https://github.com/continuedev/continue/tree/main/extensions/cli",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "Read-only plan mode via --readonly",
+      "evidence_url": "https://github.com/continuedev/continue/tree/main/extensions/cli",
+      "date": "2026-11-25",
+      "kind": "measured"
+    }
+  ],
+  "weaknesses": [
+    {
+      "claim": "JSON output only wraps final text; no usage, cost, or session fields",
+      "evidence_url": "https://github.com/continuedev/continue/tree/main/extensions/cli",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "No streaming event format",
+      "evidence_url": "https://github.com/continuedev/continue/tree/main/extensions/cli",
+      "date": "2026-11-25",
+      "kind": "measured"
+    }
+  ],
+  "gotchas": [
+    "--format only valid with -p",
+    "--auto conflicts with --readonly",
+    "FORCE_NO_TTY env for non-TTY",
+    "Commits get a Continue signature unless CONTINUE_CLI_DISABLE_COMMIT_SIGNATURE set",
+    "docs.continue.dev unreachable during research; flags from source"
+  ],
+  "docs_urls": [
+    "https://docs.continue.dev/cli/overview",
+    "https://github.com/continuedev/continue/tree/main/extensions/cli"
+  ],
+  "last_verified": "2026-11-25",
+  "source_of_flags": "source"
+}

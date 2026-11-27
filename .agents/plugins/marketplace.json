@@ -1,0 +1,11 @@
+{
+  "name": "any-agent",
+  "plugins": [
+    {
+      "name": "any-agent",
+      "source": { "source": "local", "path": "./plugins/any-agent" },
+      "policy": { "installation": "AVAILABLE" },
+      "category": "Productivity"
+    }
+  ]
+}

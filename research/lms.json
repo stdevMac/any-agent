@@ -1,0 +1,117 @@
+{
+  "id": "lms",
+  "label": "LM Studio CLI",
+  "vendor": "Element Labs (LM Studio)",
+  "binary": "lms",
+  "installed_locally": false,
+  "version_checked": null,
+  "install": "Ships with LM Studio app (run app once) or headless daemon llmster: `curl -fsSL https://lmstudio.ai/install.sh | bash` then `lms daemon up`",
+  "auth": {
+    "methods": [
+      "none for local models",
+      "`lms login` (LM Studio Hub, for publishing/push)"
+    ],
+    "login_status_cmd": null,
+    "notes": "`lms daemon status` / `lms server status` report runtime state, not auth."
+  },
+  "headless": {
+    "argv_example": [
+      "lms",
+      "chat",
+      "openai/gpt-oss-20b",
+      "-p",
+      "Summarize this release note",
+      "-s",
+      "You are terse.",
+      "--stats"
+    ],
+    "prompt_passing": "flag (-p/--prompt); stdin is also read and combined (e.g. `cat f.txt | lms chat -p \"Summarize\"`). Glued --prompt=value not documented.",
+    "output_formats": [
+      "text"
+    ],
+    "json_shape": {
+      "text": "stdout",
+      "usage": "--stats prints prediction statistics (human text)",
+      "session": null,
+      "cost": null,
+      "errors": null
+    },
+    "stream_format": null
+  },
+  "modes": {
+    "read_only_flags": null,
+    "plan_flags": null,
+    "auto_approve_flags": null,
+    "sandbox_flags": null
+  },
+  "models": [
+    {
+      "id": "any downloaded model identifier (`lms ls`, `lms get <model>`)",
+      "notes": "GGUF/MLX; `lms load <model> --gpu=max --context-length=N --identifier=name`",
+      "default": null
+    }
+  ],
+  "model_flag": "positional model identifier: `lms chat <model>` (prompts to choose if omitted - avoid in headless)",
+  "effort_flag": null,
+  "sessions": {
+    "resume_flags": null
+  },
+  "mcp": "Not in `lms chat`; MCP is supported in the LM Studio app, not the CLI one-shot.",
+  "skills_plugins": "`lms clone`/`lms dev`/`lms push` (beta) for LM Studio plugins",
+  "unique_powers": [
+    "Headless daemon (llmster) + `lms server start` exposes an OpenAI-compatible local server for other agents",
+    "MLX runtime on Apple Silicon; fine-grained `lms load --gpu --context-length`",
+    "`lms link` to use models on another LM Studio device",
+    "--ttl to keep model loaded after a scripted chat (default 3600s)"
+  ],
+  "quota": {
+    "plans": [
+      "Free (local)"
+    ],
+    "rate_limits": "Hardware-bound",
+    "how_to_inspect_headless": null,
+    "budget_flags": null
+  },
+  "pricing_notes": "Free for local use.",
+  "strengths": [
+    {
+      "claim": "Single-shot `lms chat -p` with stdin piping for scripts",
+      "evidence_url": "https://lmstudio.ai/docs/cli/local-models/chat",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "Runs fully headless via llmster daemon with no GUI",
+      "evidence_url": "https://lmstudio.ai/docs/developer/core/headless",
+      "date": "2026-11-25",
+      "kind": "measured"
+    }
+  ],
+  "weaknesses": [
+    {
+      "claim": "Not an agent: no tools/file edits/shell in the CLI chat",
+      "evidence_url": "https://lmstudio.ai/docs/cli",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "No JSON output or usage envelope for `lms chat`",
+      "evidence_url": "https://lmstudio.ai/docs/cli/local-models/chat",
+      "date": "2026-11-25",
+      "kind": "measured"
+    }
+  ],
+  "gotchas": [
+    "Must run LM Studio once (or install llmster) before `lms` works",
+    "Always pass the model positionally or chat will prompt for selection",
+    "Install script must add ~/.lmstudio/bin to PATH"
+  ],
+  "docs_urls": [
+    "https://lmstudio.ai/docs/cli",
+    "https://lmstudio.ai/docs/cli/local-models/chat",
+    "https://lmstudio.ai/docs/developer/core/headless",
+    "https://lmstudio.ai/docs/app/basics/lmstudio-vs-llmster-vs-lms"
+  ],
+  "source_of_flags": "docs",
+  "last_verified": "2026-11-25"
+}

@@ -1,0 +1,104 @@
+{
+  "id": "gemini",
+  "label": "Gemini CLI",
+  "vendor": "Google",
+  "binary": "gemini",
+  "version_checked": "0.66.0",
+  "install": "npm install -g @google/gemini-cli (local install is the npm package at ~/.local/lib/node_modules/@google/gemini-cli)",
+  "auth": {
+    "methods": ["Google login (OAuth, interactive)", "GEMINI_API_KEY (Gemini API key)", "Vertex AI (GOOGLE_GENAI_USE_VERTEXAI + project/location)", "Gemini Code Assist Standard/Enterprise (Workspace org license)"],
+    "login_status_cmd": null,
+    "notes": "No login-status subcommand in --help. Since 2026-06-18 Gemini CLI stops serving requests for individual Google AI Pro/Ultra subscribers and free Code Assist for individuals (those users must move to agy). It keeps working with paid Gemini API keys, Gemini Enterprise Agent Platform keys and Code Assist Standard/Enterprise licenses (Google Developers Blog 2026-05-19). A consumer Google login may therefore fail at turn time; only a real turn would tell, which this research did not run."
+  },
+  "headless": {
+    "argv_example": ["gemini", "--prompt=<prompt>", "--output-format", "json", "--approval-mode", "plan", "--skip-trust", "--model=<model>"],
+    "prompt_passing": "-p/--prompt <text> (glue as --prompt=<text> so a leading '-' stays a prompt). Text from stdin is prepended: -p is 'appended to input on stdin'. A bare positional query starts INTERACTIVE mode, not headless.",
+    "output_formats": ["text", "json", "stream-json"],
+    "json_shape": {
+      "text": "response (string)",
+      "usage": "stats.models.<model>.tokens {input|prompt, candidates, cached, thoughts, total}; per-model 'roles' (main vs utility); stats.tools {totalCalls, totalDecisions...}; stats.files {totalLinesAdded...}",
+      "session": "session_id",
+      "cost": null,
+      "errors": "error {type, message, code} present only on failure; exit codes 0 ok, 1 general/API error, 42 input error, 53 turn limit exceeded"
+    },
+    "stream_format": "stream-json = JSONL events: init (session_id, model), message (user/assistant chunks), tool_use, tool_result, error (non-fatal), result (final stats incl. per-model tokens)"
+  },
+  "modes": {
+    "read_only_flags": ["--approval-mode plan"],
+    "plan_flags": ["--approval-mode plan"],
+    "auto_approve_flags": ["--approval-mode auto_edit (edits only)", "--approval-mode yolo", "-y/--yolo"],
+    "sandbox_flags": ["-s/--sandbox"]
+  },
+  "models": [
+    {"id": "auto", "notes": "alias GEMINI_MODEL_ALIAS_AUTO; CLI routes between Pro and Flash (docs: 'Auto (Gemini 3)' = gemini-3-pro-preview + gemini-3-flash-preview)", "default": true},
+    {"id": "pro", "notes": "alias"},
+    {"id": "flash", "notes": "alias"},
+    {"id": "flash-lite", "notes": "alias"},
+    {"id": "gemini-3.1-pro-preview", "notes": "PREVIEW_GEMINI_3_1_MODEL in bundle; strongest Pro reachable here"},
+    {"id": "gemini-3-pro-preview", "notes": "PREVIEW_GEMINI_MODEL"},
+    {"id": "gemini-3.8-flash", "notes": "LATEST_GEMINI_FLASH_MODEL in bundle"},
+    {"id": "gemini-3.5-flash", "notes": "BASE_GEMINI_FLASH_MODEL"},
+    {"id": "gemini-3.5-flash-lite", "notes": "LATEST_GEMINI_FLASH_LITE_MODEL"},
+    {"id": "gemini-3-flash-preview", "notes": "PREVIEW_GEMINI_FLASH_MODEL"},
+    {"id": "gemini-2.5-pro", "notes": "DEFAULT_GEMINI_MODEL constant (legacy fallback)"},
+    {"id": "gemini-2.5-flash", "notes": "legacy"}
+  ],
+  "model_flag": "-m/--model",
+  "effort_flag": null,
+  "sessions": {
+    "resume_flags": ["-r/--resume latest|<index>", "--session-file <json>", "--list-sessions", "--delete-session <index>"],
+    "continue_flags": ["-r latest"]
+  },
+  "worktree_support": "yes: -w/--worktree [name] starts in a new git worktree",
+  "mcp": {"supported": true, "add_cmd": "gemini mcp add <name> <commandOrUrl> [args...] (also remove/list/enable/disable); restrict per run with --allowed-mcp-server-names"},
+  "skills_plugins": {
+    "supported": true,
+    "format": "Agent Skills (SKILL.md) via `gemini skills install|link|enable|disable`; Extensions (gemini-extension.json) via `gemini extensions install|link|new|validate`; hooks via `gemini hooks migrate` (imports Claude Code hooks); policy files via --policy",
+    "location": "~/.gemini/skills, ~/.agents/skills (overrides ~/.gemini on name clash, observed in `gemini skills list`), ~/.gemini/extensions, project .gemini/"
+  },
+  "subagents": "yes: built-in agents seen in bundle (codebase_investigator, generalist); project agents load only in trusted folders",
+  "web_search": "yes: built-in google_web_search and web_fetch tools",
+  "multimodal_in": "images/PDF/audio via @path file references in the prompt (docs; not verified headless)",
+  "unique_powers": [
+    "Policy Engine (--policy/--admin-policy) for fine-grained tool approval",
+    "Local Gemma model routing (`gemini gemma setup|start|status`, LiteRT-LM server)",
+    "ACP server mode (--acp) for editor integration",
+    "--worktree isolation",
+    "Open-source (Apache-2.0) npm package"
+  ],
+  "quota": {
+    "plans": "Per quota-and-pricing page (updated 2026-06-18): Code Assist Standard 1,500 req/user/day; Code Assist Enterprise and Workspace AI Ultra 2,000; free Gemini API key 250/day Flash-only; pay-as-you-go API key / Vertex billed per token. The personal-login tiers (Code Assist Individual 1,000, AI Pro 1,500, AI Ultra 2,000) are listed but individual users lost CLI access on 2026-06-18.",
+    "rate_limits": "Per-user per-minute limits, unspecified; vary with service load",
+    "how_to_inspect_headless": null,
+    "budget_flags": []
+  },
+  "pricing_notes": "Subscription quota for Code Assist orgs; otherwise per-token Gemini API / Vertex pricing. JSON output reports tokens, never cost.",
+  "strengths": [
+    {"claim": "Gemini 3.5 Flash and Gemini 3.1 Pro Preview tie at 67.42% on Terminal-Bench 2.0 (ranks 4-5; Terminus 2 harness, not Gemini CLI)", "evidence_url": "https://www.vals.ai/benchmarks/terminal-bench-2", "date": "2026-06-04", "kind": "measured"},
+    {"claim": "Cheap, scriptable headless JSON with per-model token stats, distinct exit codes and plan (read-only) approval mode", "evidence_url": "https://geminicli.com/docs/cli/headless/", "date": "2026-11-25", "kind": "opinion"},
+    {"claim": "Google Search grounding built in (google_web_search) for current-info lookups", "evidence_url": "https://geminicli.com/docs/", "date": "2026-11-25", "kind": "opinion"}
+  ],
+  "weaknesses": [
+    {"claim": "Google says Gemini CLI 'has not been optimized for Gemini 4 Argon' and points to Antigravity; Gemini 4 models are not in the 0.66.0 bundle", "evidence_url": "https://geminicli.com/docs/cli/model/", "date": "2026-11-25", "kind": "measured"},
+    {"claim": "Product is in maintenance for enterprise only; individual Pro/Ultra/free users were cut off 2026-06-18", "evidence_url": "https://developers.googleblog.com/en/an-important-update-transitioning-gemini-cli-to-antigravity-cli/", "date": "2026-05-19", "kind": "measured"},
+    {"claim": "Legacy default gemini-2.5-pro scores only 30.34% on Terminal-Bench 2.0 (rank 44) — always pin a 3.x model", "evidence_url": "https://www.vals.ai/benchmarks/terminal-bench-2", "date": "2026-06-04", "kind": "measured"}
+  ],
+  "gotchas": [
+    "A positional prompt opens the TUI; always use --prompt=<text> for headless.",
+    "Untrusted folders: project agents/settings skipped; --skip-trust trusts the cwd for the session only (use only for scratch dirs).",
+    "No effort/thinking flag and no turn/budget flag on the CLI (maxSessionTurns exists only as a setting; exit 53 when exceeded).",
+    "--allowed-tools is deprecated in favour of the Policy Engine.",
+    "Broken extension dirs print warnings on stderr (e.g. missing gemini-extension.json); parse stdout only.",
+    "Consumer Google login is no longer served since 2026-06-18; expect auth/entitlement errors unless using a paid API key, Vertex or a Code Assist Standard/Enterprise license."
+  ],
+  "docs_urls": [
+    "https://geminicli.com/docs/",
+    "https://geminicli.com/docs/cli/headless/",
+    "https://geminicli.com/docs/cli/model/",
+    "https://geminicli.com/docs/resources/quota-and-pricing/",
+    "https://developers.googleblog.com/en/an-important-update-transitioning-gemini-cli-to-antigravity-cli/",
+    "https://antigravity.google/docs/cli/gcli-migration"
+  ],
+  "sources_for_flags": "All flags from local `gemini --help` and subcommand help (0.66.0); model ids from constants in the installed bundle; JSON fields from a private local CLI bridge (not public): clis.ts (parseGemini) and geminicli.com headless docs.",
+  "last_verified": "2026-11-25"
+}

@@ -1,0 +1,129 @@
+{
+  "id": "llm",
+  "label": "LLM (Simon Willison)",
+  "vendor": "Simon Willison (open source, Apache-2.0)",
+  "binary": "llm",
+  "installed_locally": false,
+  "version_checked": "0.38 (2026-11-17, from changelog)",
+  "install": "pipx install llm  (or `uv tool install llm` / `brew install llm` / `pip install llm`)",
+  "auth": {
+    "methods": [
+      "`llm keys set <provider>` stores keys in keys.json",
+      "provider env vars (e.g. OPENAI_API_KEY)",
+      "--key per invocation",
+      "plugins for local models (llm-ollama, llm-mlx, llm-gguf)"
+    ],
+    "login_status_cmd": "llm keys list",
+    "notes": "`llm keys list` prints only key names. 0.37.2 fixed keys leaking to custom api_base endpoints - use >=0.37.2."
+  },
+  "headless": {
+    "argv_example": [
+      "llm",
+      "-m",
+      "gpt-6.2-sol",
+      "--no-stream",
+      "-s",
+      "Be concise",
+      "-u",
+      "Explain this error"
+    ],
+    "prompt_passing": "positional (prompt is default subcommand); stdin is piped content followed by the positional arg; click options support --option=value; `--` supported by click",
+    "output_formats": [
+      "text (stream)",
+      "--no-stream",
+      "--json (JSON array of prompt/response records; >1 record when tool calls occur)",
+      "-x/--extract first fenced code block",
+      "--xl last code block",
+      "--schema structured JSON output"
+    ],
+    "json_shape": {
+      "text": "--json records: response field (same shape as `llm logs --json`)",
+      "usage": "-u/--usage prints token usage; logs carry input_tokens/output_tokens/token_details",
+      "session": "conversation_id in records/logs; -c / --cid to continue",
+      "cost": null,
+      "errors": "non-zero exit + stderr"
+    },
+    "stream_format": "plain text token stream (no JSONL event stream)"
+  },
+  "modes": {
+    "read_only_flags": "tools are opt-in only via -T/--functions; without them no side effects",
+    "plan_flags": null,
+    "auto_approve_flags": "tools run without prompting by default; --ta/--tools-approve makes each call interactive",
+    "sandbox_flags": null
+  },
+  "models": [
+    {
+      "id": "OpenAI models built-in (e.g. gpt-6.2-astra, gpt-6.2-sol added in 0.38)",
+      "notes": "`llm models` lists; plugins add Anthropic, Gemini, Ollama, MLX, OpenRouter etc.",
+      "default": "configurable via `llm models default`"
+    }
+  ],
+  "model_flag": "-m/--model (also -q/--query substring match, aliases)",
+  "effort_flag": "-o/--option name value (model-specific, e.g. reasoning options); -R/--hide-reasoning",
+  "sessions": {
+    "resume_flags": [
+      "-c/--continue",
+      "--cid/--conversation <id>"
+    ]
+  },
+  "mcp": "Not core; available via plugins (tool plugins). Tools via -T/--tool and --functions.",
+  "skills_plugins": "Large plugin ecosystem (`llm install llm-<name>`): model providers, tools, fragments loaders, templates (-t), fragments (-f)",
+  "unique_powers": [
+    "Every prompt/response logged to SQLite (`llm logs`, -n to skip) - great audit trail for delegation",
+    "One CLI for hundreds of models via plugins incl. local (Ollama/MLX/GGUF)",
+    "--schema / --schema-multi for structured JSON extraction",
+    "Attachments (-a), fragments (-f), templates (-t), embeddings (`llm embed`)",
+    "--chain-limit for tool-call loops; --async"
+  ],
+  "quota": {
+    "plans": [
+      "Free tool; pay underlying provider"
+    ],
+    "rate_limits": "Provider-defined",
+    "how_to_inspect_headless": null,
+    "budget_flags": "--cl/--chain-limit caps tool-call chain length"
+  },
+  "pricing_notes": "Free; costs are those of the chosen provider API key.",
+  "strengths": [
+    {
+      "claim": "Unified scripting interface across providers with logging and schemas",
+      "evidence_url": "https://llm.datasette.io/en/stable/usage.html",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "Very actively maintained (0.37.2-0.38 shipped within a week in Nov 2026)",
+      "evidence_url": "https://llm.datasette.io/en/stable/changelog.html",
+      "date": "2026-11-25",
+      "kind": "measured"
+    }
+  ],
+  "weaknesses": [
+    {
+      "claim": "Not a coding agent: no built-in file edit/shell tools or repo context; tool use requires plugins/functions",
+      "evidence_url": "https://llm.datasette.io/en/stable/usage.html",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "No JSONL event stream for live progress",
+      "evidence_url": "https://llm.datasette.io/en/stable/help.html",
+      "date": "2026-11-25",
+      "kind": "measured"
+    }
+  ],
+  "gotchas": [
+    "Logs every prompt by default (privacy) - use -n/--no-log",
+    "Tools execute without approval unless --ta is given",
+    "stdin is prepended before the positional prompt",
+    "Upgrade to >=0.37.2 for the api_base key-leak fix"
+  ],
+  "docs_urls": [
+    "https://llm.datasette.io/en/stable/usage.html",
+    "https://llm.datasette.io/en/stable/help.html",
+    "https://llm.datasette.io/en/stable/changelog.html",
+    "https://github.com/simonw/llm"
+  ],
+  "source_of_flags": "docs",
+  "last_verified": "2026-11-25"
+}

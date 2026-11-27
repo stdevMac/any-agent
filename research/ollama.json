@@ -1,0 +1,129 @@
+{
+  "id": "ollama",
+  "label": "Ollama",
+  "vendor": "Ollama",
+  "binary": "ollama",
+  "installed_locally": false,
+  "version_checked": null,
+  "install": "curl -fsSL https://ollama.com/install.sh | sh  (macOS: also the Ollama.app download or `brew install ollama`)",
+  "auth": {
+    "methods": [
+      "none for local models",
+      "`ollama signin` (ollama.com account) for cloud models / private registry"
+    ],
+    "login_status_cmd": null,
+    "notes": "Local inference needs no auth; a running server (`ollama serve` or the desktop app) is required. `ollama signin`/`ollama signout` have no flags."
+  },
+  "headless": {
+    "argv_example": [
+      "ollama",
+      "run",
+      "qwen3.5",
+      "--hidethinking",
+      "--nowordwrap",
+      "Summarize this diff"
+    ],
+    "prompt_passing": "positional (all trailing args joined with spaces) and/or stdin; when stdin is not a TTY its full content is read and placed BEFORE the positional prompt, and interactive mode is disabled. Flags are cobra-style so --format=json glues; `--` ends flag parsing.",
+    "output_formats": [
+      "text (stdout, model output only)",
+      "--format json constrains the MODEL's answer to JSON (not a metadata wrapper)"
+    ],
+    "json_shape": {
+      "text": "raw stdout",
+      "usage": "only via --verbose timing/token stats printed after the response (human text, not JSON); use the REST API /api/generate or /api/chat for JSON with eval_count/prompt_eval_count/total_duration",
+      "session": null,
+      "cost": null,
+      "errors": "non-zero exit + stderr"
+    },
+    "stream_format": "tokens streamed to stdout as plain text; NDJSON streaming only via REST API (http://localhost:11434/api/chat)"
+  },
+  "modes": {
+    "read_only_flags": null,
+    "plan_flags": null,
+    "auto_approve_flags": null,
+    "sandbox_flags": null
+  },
+  "models": [
+    {
+      "id": "any tag from ollama.com/library (e.g. qwen3.5, gemma4, gpt-oss)",
+      "notes": "pulled on first run; `ollama ls` lists local",
+      "default": null
+    },
+    {
+      "id": "*-cloud tags",
+      "notes": "Ollama cloud-hosted models, require `ollama signin`",
+      "default": null
+    }
+  ],
+  "model_flag": "positional model name: `ollama run <model>`",
+  "effort_flag": "--think (true/false or high/medium/low for supported models); --hidethinking hides the trace",
+  "sessions": {
+    "resume_flags": null
+  },
+  "mcp": "Not in `ollama run`. Ollama is a model runtime, not an agent; MCP lives in the agent that calls it.",
+  "skills_plugins": "`ollama launch <integration> [--model M] [--config]` configures and starts third-party agents (e.g. claude, droid, codex) pointed at Ollama models.",
+  "unique_powers": [
+    "Zero-cost, offline, private local inference; OpenAI- and Anthropic-compatible HTTP API on :11434",
+    "`ollama launch` wires popular coding agents to local/cloud Ollama models in one command",
+    "`--ask/--choice/--level` decision-model mode for yes/no or classification answers from a script",
+    "--keepalive to keep a model resident between scripted calls; embedding (--dimensions, --truncate) and speech (--voice) model support"
+  ],
+  "quota": {
+    "plans": [
+      "Free local (unlimited, hardware-bound)",
+      "ollama.com cloud tiers for *-cloud models (see ollama.com/pricing)"
+    ],
+    "rate_limits": "Local: none. Cloud: per-plan usage limits (not exposed in CLI).",
+    "how_to_inspect_headless": null,
+    "budget_flags": null
+  },
+  "pricing_notes": "Local models are free. Cloud model usage is plan-based on ollama.com; exact tiers not verified here.",
+  "strengths": [
+    {
+      "claim": "Runs any open-weights model locally with a single command, no account",
+      "evidence_url": "https://docs.ollama.com/cli",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "Piped stdin + positional prompt makes it trivially scriptable",
+      "evidence_url": "https://github.com/ollama/ollama/blob/main/cmd/cmd.go",
+      "date": "2026-11-25",
+      "kind": "measured"
+    }
+  ],
+  "weaknesses": [
+    {
+      "claim": "`ollama run` is a one-shot LLM call, not a tool-using agent: no file edits, shell, or MCP",
+      "evidence_url": "https://docs.ollama.com/cli",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "No JSON envelope with usage/session on the CLI; token stats only via --verbose text or REST API",
+      "evidence_url": "https://github.com/ollama/ollama/blob/main/cmd/cmd.go",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "Local model quality on agentic coding trails frontier hosted models (see Terminal-Bench, where top entries are hosted models)",
+      "evidence_url": "https://www.tbench.ai/leaderboard",
+      "date": "2026-11-25",
+      "kind": "opinion"
+    }
+  ],
+  "gotchas": [
+    "Server must be running (`ollama serve` or app) or run fails to connect",
+    "First call to a new model triggers a large download",
+    "--format json only constrains model output; it does not add metadata",
+    "stdin is placed before the positional prompt, not after",
+    "No conversation persistence between `ollama run` invocations"
+  ],
+  "docs_urls": [
+    "https://docs.ollama.com/cli",
+    "https://github.com/ollama/ollama/blob/main/cmd/cmd.go",
+    "https://github.com/ollama/ollama/blob/main/docs/api.md"
+  ],
+  "source_of_flags": "source",
+  "last_verified": "2026-11-25"
+}

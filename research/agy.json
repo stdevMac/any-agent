@@ -1,0 +1,112 @@
+{
+  "id": "agy",
+  "label": "Google Antigravity CLI",
+  "vendor": "Google",
+  "binary": "agy",
+  "version_checked": "1.5.17",
+  "install": "curl -fsSL https://antigravity.google/cli/install.sh | bash  (installs ~/.local/bin/agy; Windows: irm https://antigravity.google/cli/install.ps1 | iex); self-update: agy update",
+  "auth": {
+    "methods": ["Google login (personal account, browser OAuth; macOS Keychain)", "Gemini Enterprise business account", "GEMINI_API_KEY", "Vertex AI (GOOGLE_GENAI_USE_VERTEXAI, GOOGLE_CLOUD_PROJECT, GOOGLE_CLOUD_LOCATION + gcloud ADC)"],
+    "login_status_cmd": "agy models (lists models when signed in; it calls the backend but spends no model quota). No dedicated status subcommand.",
+    "notes": "Unauthenticated with no TTY: exits with 'authentication required'. `agy acp --login` logs in interactively then exits. Since 1.5.17 the OAuth token is refreshed ahead of its one-hour expiry (fixes mid-turn 401). Successor of Gemini CLI for individual users since 2026-06-18."
+  },
+  "headless": {
+    "argv_example": ["agy", "-p=<prompt>", "--output-format", "json", "--mode", "plan", "--disable-slash-commands", "--model=<model>"],
+    "prompt_passing": "-p/--print/--prompt takes the prompt as its value; glue it (-p=<text>). --input-format stream-json reads one NDJSON {\"event\":\"user\",\"message\":{\"content\":...}} per stdin line (requires --output-format stream-json; -p is then ignored).",
+    "output_formats": ["text", "json", "stream-json"],
+    "json_shape": {
+      "text": "response (string; also structured_output object when --json-schema is set)",
+      "usage": "usage {input_tokens, output_tokens, thinking_tokens, cache_read_tokens, total_tokens}; num_turns; duration_seconds",
+      "session": "conversation_id (resume with --conversation/-r/--resume)",
+      "cost": null,
+      "errors": "status != SUCCESS (ERROR|CANCELED|INTERRUPTED|INVALID|WAITING|RUNNING) plus error; non-zero exit; reason on stderr. Unknown --model => exit 1 ERROR (no fallback)."
+    },
+    "stream_format": "stream-json NDJSON, each line has 'event': init {cwd, tools, permission_mode, model?, agent?}, step_update {conversation_id, step_index, state ACTIVE|DONE, step_type user_input|agent_response|tool|checkpoint, tool_name, text_delta, usage, tool_info, subagent_info}, result (same as json envelope, once per turn)"
+  },
+  "modes": {
+    "read_only_flags": ["--mode plan"],
+    "plan_flags": ["--mode plan"],
+    "auto_approve_flags": ["--mode accept-edits", "--mode auto (default for -p when available: safe edits/commands auto, risky ones soft-denied)", "--dangerously-skip-permissions"],
+    "sandbox_flags": ["--sandbox (terminal restrictions)"]
+  },
+  "models": [
+    {"id": "gemini-4-hydrogen-high", "notes": "Gemini 4 Hydrogen, high effort (Google's default 'high' setting); released 2026-11-12, 1M input", "default": null},
+    {"id": "gemini-4-hydrogen-xhigh", "notes": "Hydrogen 'Extra' thinking tier"},
+    {"id": "gemini-4-hydrogen-medium", "notes": ""},
+    {"id": "gemini-4-hydrogen-low", "notes": ""},
+    {"id": "gemini-3.8-flash-high", "notes": "free/Plus access only until 2026-11-30 per plans page"},
+    {"id": "gemini-3.8-flash-medium", "notes": ""},
+    {"id": "gemini-3.8-flash-low", "notes": ""},
+    {"id": "claude-sonnet-4-6", "notes": "Claude Sonnet 4.6 (Thinking), third-party partner model"},
+    {"id": "claude-opus-4-6-thinking", "notes": "Claude Opus 4.6 (Thinking)"},
+    {"id": "gpt-oss-120b-medium", "notes": "GPT-OSS 120B (Medium)"}
+  ],
+  "model_flag": "--model (slugs from `agy models`; list is account/plan-dependent, e.g. Gemini 4 Neon/Carbon/Argon not offered to this account)",
+  "effort_flag": "--effort low|medium|high|xhigh|max (model-dependent); effort is also baked into model slugs",
+  "sessions": {
+    "resume_flags": ["--conversation <id>", "-r <id>", "--resume <id>"],
+    "continue_flags": ["-c/--continue"]
+  },
+  "worktree_support": "no flag in --help (null)",
+  "mcp": {"supported": true, "add_cmd": "agy mcp add [--type stdio|http] [--env K=V] [--header 'K: V'] <name> <commandOrUrl> [args...] (flags before name); config ~/.gemini/config/mcp_config.json, workspace .agents/mcp_config.json"},
+  "skills_plugins": {
+    "supported": true,
+    "format": "Agent Skills (SKILL.md); plugins (plugin.json, marketplaces) via `agy plugin install|list --json|import gemini|claude|validate`; hooks.json",
+    "location": "skills: ~/.gemini/skills, ~/.gemini/antigravity-cli/skills, ~/.agents/skills (1.5.16+), workspace .agents/skills; plugins: ~/.gemini/config/plugins"
+  },
+  "subagents": "yes: background subagents (/agents), custom agents via --agent (`agy agents` listed none here), /swarm message-board teams, dynamic Python workflows (run_workflow), browser_subagent, Orchestrator planner/executor split",
+  "web_search": "yes: search_web / google_search and read_url_content tools (tool names found in the binary)",
+  "multimodal_in": "Images/files attachable in TUI/ACP/Remote Control; print-mode stream-json input supports only text blocks",
+  "unique_powers": [
+    "Built-in image generation tool (generate_image) — used headlessly by generate_image_via_agy in mcp-store packs/cli-bridge/index.ts (prompt asks it to save image.png into cwd; run with --sandbox --disable-slash-commands)",
+    "Remote Agents (--remote-agent, --project, --new-project): Google-hosted sessions that survive laptop sleep; AI Pro/Ultra personal accounts only; NOT available in print mode",
+    "Remote Control daemon (agy remote-control start) + browser view; mic-serve",
+    "Third-party models (Claude Sonnet/Opus 4.6, GPT-OSS) on the same Google quota",
+    "Structured output: --json-schema (schema string, file, or primitive type) -> structured_output",
+    "--print-timeout to cap a headless turn; --settings JSON per run",
+    "ACP server (agy acp) with --process-per-session"
+  ],
+  "quota": {
+    "plans": "Free & Google AI Plus: 'meaningful quota, refreshed weekly' (Gemini 4 Hydrogen; Gemini 3.8 Flash until 2026-11-30). AI Pro: high quota refreshed every 5 h until a weekly cap; paid-tier third-party models. AI Ultra: highest 5-h and weekly limits, frontier + partner models. Workspace plans not included. Overage via AI credits (Pro/Ultra) at Gemini Enterprise rates, setting Never|Always.",
+    "rate_limits": "Measured by agent work, not prompt count; exact numbers unpublished; per model group (Gemini Flash, Gemini Pro, Claude, GPT) a shared weekly and a shared 5-hour limit.",
+    "how_to_inspect_headless": null,
+    "budget_flags": ["--print-timeout <duration>"]
+  },
+  "pricing_notes": "Subscription quota (Google AI plans) or GEMINI_API_KEY/Vertex per-token. Hydrogen API price $1.50/M in, $7.50/M out (9to5google 2026-11-12). JSON reports tokens, never cost. Quota is visible only in the interactive /usage (/quota) and /credits panels and custom statusLine commands.",
+  "strengths": [
+    {"claim": "Antigravity CLI (Gemini 4 Neon, xhigh) scores 59 on the AA Coding Agent Index vs Codex (GPT-6.2 Astra, max) 53; Terminal-Bench 4.1 65 vs 64; SWE-Atlas-QnA 68 vs 55", "evidence_url": "https://artificialanalysis.ai/agents/coding-agents/comparisons/antigravity-cli-vs-codex", "date": "2026-11-25 (page undated; fetched)", "kind": "measured"},
+    {"claim": "Gemini 4 Hydrogen: 57% on Terminal-Bench 4.1 (vs 18.2% for 3.8 Flash), AA Intelligence Index 51 at high, 2.5x faster than 3.8 Flash (vendor-reported)", "evidence_url": "https://9to5google.com/2026/11/12/gemini-4-hydrogen/", "date": "2026-11-12", "kind": "measured"},
+    {"claim": "Gemini 4 Hydrogen High ranks #13/160 on LMArena Code Arena WebDev, score ~1703 (±14) — good front-end/UI generation", "evidence_url": "https://arena.ai/leaderboard/code/webdev", "date": "2026-11-18", "kind": "measured"},
+    {"claim": "Only CLI here with first-class image generation in a coding agent plus Google Search grounding", "evidence_url": "a private local CLI bridge (not public): index.ts", "date": "2026-11", "kind": "opinion"}
+  ],
+  "weaknesses": [
+    {"claim": "Very token/turn-hungry: 13.8M tokens and 177 turns per task vs Codex 4.67M/51; $6.86 vs $5.12 per task; 30.5 vs 25.1 min", "evidence_url": "https://artificialanalysis.ai/agents/coding-agents/comparisons/antigravity-cli-vs-codex", "date": "2026-11-25 (page undated; fetched)", "kind": "measured"},
+    {"claim": "Hydrogen's SWE-sweep/Terminal-Bench numbers partly self-computed on Antigravity CLI v1.4.8; reproducibility questioned", "evidence_url": "https://discuss.ai.google.dev/t/gemini-4-hydrogen-strong-benchmarks-but-how-reproducible-are-the-cross-model-comparisons/200208", "date": "2026-11", "kind": "opinion"},
+    {"claim": "Quota opaque and reported inaccurate by users (/usage showing 100% while nearly empty; unpredictable 5-h windows)", "evidence_url": "https://discuss.ai.google.dev/t/antigravitys-usage-quota-is-very-restrictive/146716", "date": "2026", "kind": "opinion"}
+  ],
+  "gotchas": [
+    "Glue the prompt: -p=<text>; stdout = answer, stderr = diagnostics/soft-deny notices.",
+    "Approval-required actions in headless are SOFT-DENIED: run still exits 0 — check stderr/response if the task needed a write.",
+    "Default -p mode is 'auto' (writes in workspace + safe commands without asking, and since 1.5.16 additive/out-of-workspace writes inside a VCS repo); pass --mode plan for read-only.",
+    "Pass --disable-slash-commands when the prompt holds untrusted text (otherwise /commands and skills expand in print mode).",
+    "--remote-agent does not support print mode (docs); changelog 1.5.14 says plan mode works in remote sessions while the docs page says only default mode — treat remote as interactive-only.",
+    "Free/Plus lose Gemini 3.8 Flash on 2026-11-30; model list differs per plan, so read `agy models` at runtime.",
+    "MODEL_CAPACITY_EXHAUSTED 503s are retried internally since 1.5.17; enterprise empty prepaid wallet now fails fast.",
+    "`agy agents` prints nothing when no custom agents are defined."
+  ],
+  "docs_urls": [
+    "https://antigravity.google/docs/getting-started?tab=cli",
+    "https://antigravity.google/docs/cli/headless",
+    "https://antigravity.google/docs/plans?app=cli",
+    "https://antigravity.google/docs/cli/commands/usage",
+    "https://antigravity.google/docs/cli/credits",
+    "https://antigravity.google/docs/remote-agents",
+    "https://antigravity.google/docs/cli/gcli-migration",
+    "https://antigravity.google/docs/subagents/",
+    "https://antigravity.google/docs/swarm/",
+    "https://antigravity.google/docs/permissions/",
+    "https://antigravity.google/docs/sandbox/"
+  ],
+  "sources_for_flags": "Flags from local `agy --help`, `agy help <sub>`, `agy mcp add --help`, `agy plugin validate --help`, `agy acp --help`, `agy changelog` (1.5.17); models from `agy models`; JSON fields from clis.ts parseAgy and antigravity.google/docs/cli/headless.",
+  "last_verified": "2026-11-25"
+}

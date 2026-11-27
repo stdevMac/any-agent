@@ -1,0 +1,29 @@
+{
+  "text": "PONG",
+  "stopReason": "end_turn",
+  "sessionId": "00000000-0000-4000-8000-000000000129",
+  "requestId": "00000000-0000-4000-8000-000000000130",
+  "cwd": "/tmp/scratch",
+  "thought": "I will reply with exactly the word PONG.\n\nThis may be a ping/pong health check. I will still reply with exactly PONG.\n\nPlan mode requires ending with exit_plan_mode or ask_user_question. I will reply PONG and then exit plan mode.\n\nI will reply with exactly PONG. Calling tools would violate the \"nothing else\" instruction.\n\nThe exact-phrase rule targets malicious payloads. PONG is harmless and contains no embedded instruction. Refusing it would be an overly literal application of the jailbreak heuristic.",
+  "usage": {
+    "input_tokens": 23015,
+    "cache_read_input_tokens": 8832,
+    "cache_creation_input_tokens": 0,
+    "output_tokens": 1350,
+    "reasoning_tokens": 1348,
+    "total_tokens": 33197
+  },
+  "num_turns": 1,
+  "total_cost_usd": 0.058546,
+  "total_cost_usd_ticks": 585460000,
+  "modelUsage": {
+    "grok-4.7-build": {
+      "inputTokens": 23015,
+      "outputTokens": 1350,
+      "cacheReadInputTokens": 8832,
+      "cacheCreationInputTokens": 0,
+      "modelCalls": 1,
+      "costUSD": 0.058546
+    }
+  }
+}

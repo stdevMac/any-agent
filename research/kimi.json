@@ -1,0 +1,128 @@
+{
+  "id": "kimi",
+  "label": "Kimi Code CLI",
+  "vendor": "Moonshot AI",
+  "binary": "kimi",
+  "installed_locally": false,
+  "version_checked": "@moonshot-ai/kimi-code 2.8.0 (2026-11-25); legacy Python kimi-cli archived at 1.52.0 (2026-09-22)",
+  "install": "curl -fsSL https://code.kimi.com/kimi-code/install.sh | bash | brew install kimi-code | npm install -g @moonshot-ai/kimi-code",
+  "auth": {
+    "methods": [
+      "kimi login (device code, Kimi Code membership)",
+      "Provider config with API key (KIMI_API_KEY / KIMI_BASE_URL in provider config)",
+      "kimi provider add (models.dev catalog) for third-party providers"
+    ],
+    "login_status_cmd": "kimi doctor",
+    "notes": "Legacy Python kimi-cli is archived and 'will stop working'; migrate with kimi migrate."
+  },
+  "headless": {
+    "argv_example": [
+      "kimi",
+      "-p",
+      "<prompt>",
+      "--output-format",
+      "stream-json",
+      "-m",
+      "<model>"
+    ],
+    "prompt_passing": "-p/--prompt <prompt> only. Positional args rejected ('unknown command'); stdin not supported.",
+    "output_formats": [
+      "text",
+      "stream-json"
+    ],
+    "json_shape": null,
+    "stream_format": "JSONL: {role:'assistant', content, tool_calls?:[{type:'function', id, function:{name, arguments}}]}, {role:'tool', tool_call_id, content}, final {role:'meta', type:'session.resume_hint', session_id, command:'kimi -r <id>', content}. Errors: {type:'error', code, message, details}. No usage/cost fields. Text mode: final reply on stdout ('• ' prefixes), thinking/progress on stderr."
+  },
+  "modes": {
+    "read_only_flags": null,
+    "plan_flags": [
+      "--plan (interactive only; cannot combine with -p)"
+    ],
+    "auto_approve_flags": [
+      "-y/--yolo (interactive only)",
+      "--auto (interactive only)"
+    ],
+    "sandbox_flags": null
+  },
+  "models": [
+    {
+      "id": "kimi-code/kimi-for-coding",
+      "notes": "Membership coding model (docs example)"
+    },
+    {
+      "id": "kimi-k3",
+      "notes": "Bedrock id global.moonshotai.kimi-k3"
+    }
+  ],
+  "model_flag": "-m/--model <alias> (default: default_model in config.toml)",
+  "effort_flag": null,
+  "sessions": {
+    "resume_flags": [
+      "-S/--session [id] (hidden alias -r/--resume)",
+      "-c/--continue"
+    ]
+  },
+  "mcp": "Yes (MCP servers in config).",
+  "skills_plugins": "Skills (--skills-dir), plugins, hooks, custom agents (--agent, --agent-file).",
+  "unique_powers": [
+    "import-sessions from Claude Code/Codex",
+    "/goal mode and tower",
+    "acp + web (--json) subcommands",
+    "kimi provider catalog via models.dev",
+    "Exit code 4 when session held by another process"
+  ],
+  "quota": {
+    "plans": "Kimi Code membership; or BYOK provider",
+    "rate_limits": null,
+    "how_to_inspect_headless": null,
+    "budget_flags": null
+  },
+  "pricing_notes": "/usage shows membership quota in TUI only; no headless equivalent.",
+  "strengths": [
+    {
+      "claim": "Clean OpenAI-message-shaped JSONL stream with resume hint",
+      "evidence_url": "https://github.com/MoonshotAI/kimi-code/blob/main/docs/en/reference/kimi-command.md",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "Session import from Claude Code and Codex",
+      "evidence_url": "https://moonshotai.github.io/kimi-code/en/",
+      "date": "2026-11-25",
+      "kind": "measured"
+    }
+  ],
+  "weaknesses": [
+    {
+      "claim": "No single-object json output and no usage/cost in stream",
+      "evidence_url": "https://github.com/MoonshotAI/kimi-code/blob/main/docs/en/reference/kimi-command.md",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "-p cannot be combined with --plan/--yolo/--auto; no read-only headless mode",
+      "evidence_url": "https://github.com/MoonshotAI/kimi-code/blob/main/docs/en/reference/kimi-command.md",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "CLI rewrite (Python to TS) breaks older scripts",
+      "evidence_url": "https://github.com/MoonshotAI/kimi-cli",
+      "date": "2026-09-22",
+      "kind": "opinion"
+    }
+  ],
+  "gotchas": [
+    "-p runs with auto permission by default (deny rules still apply) -- writes are possible.",
+    "No stdin and no positional prompt.",
+    "Legacy kimi-cli flags (--print etc.) do not apply to Kimi Code CLI.",
+    "Exit codes: 0 ok, 1 error, 4 session locked."
+  ],
+  "docs_urls": [
+    "https://moonshotai.github.io/kimi-code/en/",
+    "https://github.com/MoonshotAI/kimi-code/blob/main/docs/en/reference/kimi-command.md",
+    "https://github.com/MoonshotAI/kimi-code"
+  ],
+  "last_verified": "2026-11-25",
+  "source_of_flags": "source"
+}

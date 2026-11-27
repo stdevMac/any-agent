@@ -1,0 +1,106 @@
+{
+  "id": "codebuddy",
+  "label": "CodeBuddy Code",
+  "vendor": "Tencent",
+  "binary": "codebuddy",
+  "installed_locally": false,
+  "version_checked": null,
+  "install": "npm install -g @tencent-ai/codebuddy-code  (or brew install Tencent-CodeBuddy/tap/codebuddy-code; native beta: curl -fsSL https://www.codebuddy.cn/cli/install.sh | bash)",
+  "auth": {
+    "methods": [
+      "account login (details in IAM docs)"
+    ],
+    "login_status_cmd": null,
+    "notes": "API-key env var name not verified. CODEBUDDY_CONFIG_DIR sets config dir."
+  },
+  "headless": {
+    "argv_example": [
+      "codebuddy",
+      "-p",
+      "Generate unit tests for src/utils",
+      "--output-format",
+      "stream-json",
+      "--permission-mode",
+      "acceptEdits",
+      "--max-turns",
+      "20"
+    ],
+    "prompt_passing": "positional with -p/--print; --input-format stream-json for stdin protocol",
+    "output_formats": [
+      "text",
+      "json",
+      "stream-json"
+    ],
+    "json_shape": {
+      "text": null,
+      "usage": null,
+      "session": "-r/--resume <session-id>",
+      "cost": null,
+      "errors": null
+    },
+    "stream_format": "JSONL aligned with Claude Code 2.1.220 stream-json; task_notification.status=\"stopped\" is authoritative final state; --include-partial-messages"
+  },
+  "modes": {
+    "read_only_flags": null,
+    "plan_flags": "--permission-mode plan",
+    "auto_approve_flags": "-y/--dangerously-skip-permissions; --permission-mode acceptEdits|auto|dontAsk|bypassPermissions",
+    "sandbox_flags": "--sandbox (E2B or container; E2B_API_KEY, CODEBUDDY_SANDBOX_IMAGE)"
+  },
+  "models": [
+    {
+      "id": "aliases sonnet/opus or full names (also Tencent Hunyuan/others)",
+      "notes": null,
+      "default": null
+    }
+  ],
+  "model_flag": "--model",
+  "effort_flag": null,
+  "sessions": {
+    "resume_flags": [
+      "-c/--continue",
+      "-r/--resume <session-id>"
+    ]
+  },
+  "mcp": "Yes: --mcp-config <file|json>",
+  "skills_plugins": "--agent, --tools, --allowedTools, --add-dir; `codebuddy update`",
+  "unique_powers": [
+    "Near drop-in Claude Code-compatible CLI/stream protocol",
+    "Built-in --serve web UI gateway",
+    "E2B sandbox integration"
+  ],
+  "quota": {
+    "plans": null,
+    "rate_limits": null,
+    "how_to_inspect_headless": null,
+    "budget_flags": "--max-turns"
+  },
+  "pricing_notes": "Not verified.",
+  "strengths": [
+    {
+      "claim": "Full Claude-Code-style headless flags incl. stream-json and permission modes",
+      "evidence_url": "https://www.workbuddy.ai/docs/cli/cli-reference",
+      "date": "2026-11-25",
+      "kind": "measured"
+    }
+  ],
+  "weaknesses": [
+    {
+      "claim": "English docs sparse on event schema and auth",
+      "evidence_url": "https://www.workbuddy.ai/docs/cli/headless",
+      "date": "2026-11-25",
+      "kind": "measured"
+    }
+  ],
+  "gotchas": [
+    "Docs split across codebuddy.cn and workbuddy.ai (international); verify edition",
+    "CODEBUDDY_IS_SANDBOX=1 skips confirmations - sandbox only"
+  ],
+  "docs_urls": [
+    "https://www.workbuddy.ai/docs/cli/cli-reference",
+    "https://www.workbuddy.ai/docs/cli/headless",
+    "https://www.workbuddy.ai/docs/cli/installation",
+    "https://www.codebuddy.cn/docs/cli/workflow-stdio-protocol"
+  ],
+  "source_of_flags": "docs",
+  "last_verified": "2026-11-25"
+}

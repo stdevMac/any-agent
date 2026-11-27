@@ -1,0 +1,173 @@
+{
+  "id": "openhands",
+  "label": "OpenHands CLI",
+  "vendor": "All Hands AI (OpenHands)",
+  "binary": "openhands",
+  "installed_locally": false,
+  "version_checked": "1.16.0 (GitHub release 2026-05-08)",
+  "install": [
+    "uv tool install openhands --python 3.12",
+    "curl -fsSL https://install.openhands.dev/install.sh | sh"
+  ],
+  "auth": {
+    "methods": [
+      "LLM API key via settings (configured in TUI)",
+      "env LLM_API_KEY / LLM_MODEL / LLM_BASE_URL applied only with --override-with-envs",
+      "openhands login (OpenHands Cloud)"
+    ],
+    "login_status_cmd": null,
+    "notes": "Env vars are ignored unless --override-with-envs is passed. 'openhands logout' exists."
+  },
+  "headless": {
+    "argv_example": [
+      "openhands",
+      "--headless",
+      "--json",
+      "--override-with-envs",
+      "-t",
+      "Fix the failing test"
+    ],
+    "prompt_passing": {
+      "positional": false,
+      "flag": "-t/--task <text> or -f/--file <path>",
+      "stdin": false,
+      "glued_equals": "argparse: --task=value works",
+      "after_double_dash": false
+    },
+    "output_formats": [
+      "text (default, minimal in headless)",
+      "jsonl (--json, headless only)"
+    ],
+    "json_shape": {
+      "framing": "one JSON object per line: json.dumps(event.model_dump()); SystemPromptEvent skipped",
+      "text": "MessageEvent with source=='agent': llm_message.content[].text (type=='text')",
+      "events": {
+        "MessageEvent": [
+          "id",
+          "timestamp",
+          "source",
+          "llm_message{role,content[{type,text}],thinking_blocks,reasoning_content}",
+          "llm_response_id",
+          "activated_skills",
+          "extended_content",
+          "critic_result",
+          "kind"
+        ],
+        "ActionEvent": [
+          "action",
+          "tool_name",
+          "tool_call_id",
+          "tool_call",
+          "thought",
+          "reasoning_content",
+          "summary",
+          "security_risk",
+          "thinking_blocks",
+          "llm_response_id"
+        ],
+        "ObservationEvent": [
+          "action_id",
+          "observation",
+          "tool_name",
+          "tool_call_id"
+        ]
+      },
+      "usage": null,
+      "session": "conversation ID printed at end of run (text, not JSON)",
+      "cost": null,
+      "errors": "exit code 1 on error"
+    },
+    "stream_format": "JSONL events as they occur"
+  },
+  "modes": {
+    "read_only_flags": null,
+    "plan_flags": null,
+    "auto_approve_flags": [
+      "--headless (implies auto-approve)",
+      "--always-approve",
+      "--yolo",
+      "--llm-approve"
+    ],
+    "sandbox_flags": null
+  },
+  "models": [
+    {
+      "id": "any LiteLLM model string",
+      "notes": "set in settings or LLM_MODEL with --override-with-envs",
+      "default": null
+    }
+  ],
+  "model_flag": null,
+  "effort_flag": null,
+  "sessions": {
+    "resume_flags": [
+      "--resume [id]",
+      "--last"
+    ]
+  },
+  "mcp": {
+    "supported": true,
+    "cmd": "openhands mcp list|add|enable|disable",
+    "config": "~/.openhands/mcp.json"
+  },
+  "skills_plugins": "MessageEvent.activated_skills indicates skills/microagents support; details null",
+  "unique_powers": [
+    "openhands serve / web / acp subcommands",
+    "openhands cloud -t to send a task to OpenHands Cloud",
+    "--llm-approve: LLM-judged approvals",
+    "event stream exposes security_risk per action"
+  ],
+  "quota": {
+    "plans": null,
+    "rate_limits": null,
+    "how_to_inspect_headless": null,
+    "budget_flags": null
+  },
+  "pricing_notes": "Open source (MIT); BYO LLM key costs. OpenHands Cloud priced separately.",
+  "strengths": [
+    {
+      "claim": "Full structured JSONL event stream including tool actions and observations",
+      "evidence_url": "https://github.com/OpenHands/OpenHands-CLI",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "Model-agnostic via LiteLLM",
+      "evidence_url": "https://github.com/OpenHands/OpenHands-CLI",
+      "date": "2026-11-25",
+      "kind": "opinion"
+    }
+  ],
+  "weaknesses": [
+    {
+      "claim": "README states the CLI is no longer actively maintained; recommends Agent Canvas",
+      "evidence_url": "https://github.com/OpenHands/OpenHands-CLI",
+      "date": "2026-08-11",
+      "kind": "measured"
+    },
+    {
+      "claim": "No --model flag; model only via settings or env with --override-with-envs",
+      "evidence_url": "https://github.com/OpenHands/OpenHands-CLI",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "--headless always auto-approves; no read-only headless mode",
+      "evidence_url": "https://github.com/OpenHands/OpenHands-CLI",
+      "date": "2026-11-25",
+      "kind": "measured"
+    }
+  ],
+  "gotchas": [
+    "--json only works with --headless",
+    "--headless requires --task or --file",
+    "Critic disabled in headless",
+    "Env LLM_* ignored without --override-with-envs",
+    "Project unmaintained since 2026-08"
+  ],
+  "docs_urls": [
+    "https://github.com/OpenHands/OpenHands-CLI"
+  ],
+  "last_verified": "2026-11-25",
+  "source_of_flags": "source"
+}

@@ -1,0 +1,202 @@
+{
+  "id": "vibe",
+  "label": "Mistral Vibe",
+  "vendor": "Mistral AI",
+  "binary": "vibe",
+  "version_checked": "3.1.5",
+  "install": "Installed as a uv tool (~/.local/share/uv/tools/mistral-vibe); `uv tool install mistral-vibe` [inferred from install layout]. Self-update: `vibe update`, `vibe --check-upgrade` [local]. Apache-2.0 open source.",
+  "sources_legend": "[local] = `vibe --help` / subcommand --help on 3.1.5 (Rust frontend vibe/_bin/vibe-rs); [src] = installed Python source under site-packages/vibe; [docs] = https://docs.mistral.ai/vibe/code/cli/work-with-cli on 2026-11-25",
+  "auth": {
+    "methods": [
+      "Mistral API key via `vibe --setup` [local]",
+      "MISTRAL_API_KEY env var [docs/src]",
+      "Key stored in macOS Keychain [src]",
+      "Browser sign-in (OIDC) to console.mistral.ai [src: vibe/core/auth, platform_auth]"
+    ],
+    "login_status_cmd": null,
+    "notes": "No documented non-interactive login-status command. Source keeps a whoami/identity cache (vibe/core/identity_cache.py). Do not probe it by running a prompt. A missing key makes a headless run exit 1 (could not start) [docs]."
+  },
+  "headless": {
+    "argv_example": [
+      "vibe",
+      "-p",
+      "<prompt>",
+      "--output",
+      "json",
+      "--output-dir",
+      "<dir>",
+      "--max-turns",
+      "20",
+      "--max-price",
+      "1.0",
+      "--trust",
+      "--workdir",
+      "<cwd>"
+    ],
+    "prompt_passing": "-p/--prompt <text> [local]; --prompt-file <file> [local]; bare `-p` with no text reads stdin [docs]. Positional INITIAL_PROMPT opens the interactive TUI, not headless [local usage line].",
+    "output_formats": [
+      "text",
+      "json",
+      "streaming"
+    ],
+    "json_shape": "INFERRED FROM SOURCE, not observed (verify with one cheap run). `--output json` = one JSON array written at run end of PublicHistoryEntry objects (vibe/app_server/models.py, camelCase aliases). Common fields: id, sessionId, turnId, inputEntryId, createdAt, updatedAt, generationStatus (completed|in_progress), relatedEntryId, type. type='message': role system|user|assistant, content [{type:'text',text}|{type:'image',attachment}], source turn_start|turn_steer|harness, outcome {type committed|discarded, cause}. type='reasoning': text, summary[]. type='effect' (tool call): title, detail{kind:'tool',toolName,...}, state, toolCallId. Also 'callback', 'checkpoint', 'notice' (level info|warning|error, message). Answer = text blocks of assistant 'message' entries with generationStatus completed (and outcome committed), joined. stdout carries NO usage/cost: pass --output-dir DIR and read DIR/export.json (snake_case, vibe/app_server/run_export.py): {schema_version:1, vibe_version, outcome, stop_reason, error{message,code}, session_id, usage{input_tokens,output_tokens,cached_input_tokens,total_tokens}, cost_usd, steps, config(redacted), warnings[{message,source}], journal_dir, started_at, ended_at, limits{max_turns,max_price,max_tokens,time_limit_s}, subagents[{session_id,parent_session_id,agent_name,status,model,usage,cost_usd,...}], exit_code}.",
+    "stream_format": "`--output streaming` = one JSON object per line per history entry as the run progresses (same PublicHistoryEntry shape; NDJSON) [docs + src, inferred]. Entries can be re-emitted as generationStatus moves from in_progress to completed; key by id.",
+    "exit_codes": "0 finished; 1 could not start (usage_error/config_error); 2 API/runtime failure (infrastructure_failure); 3 stopped early (turn_limit, token_limit, price_limit, deadline, terminated, length, refusal); 4 aborted via agent-socket [docs + src run_export.py]",
+    "stderr": "Denied tool calls and 'no answer' are reported on stderr [docs]."
+  },
+  "modes": {
+    "read_only_flags": [
+      "--enabled-tools=read_file (headless: every other tool off) [live 2026-11-25]; `--agent explore` is REFUSED as primary agent in 3.1.5 (it is a subagent profile) [live]",
+      "--enabled-tools <name|glob|re:regex> (repeatable; in headless mode disables every other tool) [local + docs]"
+    ],
+    "plan_flags": [],
+    "auto_approve_flags": [
+      "--auto-approve (alias --yolo) [local]",
+      "--approval-policy auto-approve [local]",
+      "--smart-approve / --approval-policy smart-approve [local]",
+      "--approval-policy accept-edits (default agent behaviour) [local + docs]"
+    ],
+    "sandbox_flags": [
+      "--trust (trust workdir non-interactively) [local]",
+      "--worktree [NAME] (isolated git worktree) [local]",
+      "--add-dir <DIR> [local]",
+      "--disabled-tools <name> [local]"
+    ],
+    "notes": "Default agent is accept-edits: file edits allowed, other approvals denied in headless mode [docs]. Builtin agents: default, explore, lean [src]; the old 'plan' agent was removed and maps to approval policy ask [src REMOVED_BUILTIN_AGENTS]. Admin setting enable_auto_approve=false makes --auto-approve ignored [docs]."
+  },
+  "models": [
+    {
+      "id": "mistral-large-4-0",
+      "notes": "Mistral Large 4; aliases mistral-large-4; 1M ctx; reasoning low/medium/high; vision [~/.vibe/model_catalog_cache.json]",
+      "default": true
+    },
+    {
+      "id": "mistral-medium-latest",
+      "notes": "Mistral Medium 3.5; aliases mistral-medium, mistral-medium-3.5, mistral-vibe-cli-latest; 256k ctx; reasoning none/high; vision"
+    },
+    {
+      "id": "zai-glm-5-3",
+      "notes": "GLM 5.3; aliases glm-5-3, zai-glm-latest; 1M ctx; reasoning low/high/max; no vision"
+    },
+    {
+      "id": "zai-glm-5-3-flash",
+      "notes": "1M ctx; vision"
+    },
+    {
+      "id": "zai-glm-5-3-flash-vibe-free",
+      "notes": "free tier; 256k ctx"
+    },
+    {
+      "id": "deepseek-v4-1-flash-1017",
+      "notes": "1M ctx; reasoning none/low/high/max; vision"
+    }
+  ],
+  "model_flag": "--model <ALIAS> (new sessions only, not persisted) [local]",
+  "effort_flag": "--thinking off|low|medium|high|xhigh|max (new sessions only; valid levels depend on model) [local]",
+  "sessions": {
+    "resume_flags": [
+      "--resume [SESSION_ID] (combine with -p in headless) [local + docs]"
+    ],
+    "continue_flags": [
+      "-c/--continue [local]"
+    ],
+    "notes": "session_id is in export.json and in every streamed entry (sessionId)."
+  },
+  "worktree_support": "--worktree [NAME]: creates a git worktree under $VIBE_HOME/worktrees, trusts it, leaves it after the run [local + docs]",
+  "mcp": {
+    "supported": true,
+    "add_cmd": "vibe mcp add <NAME_OR_URL> [--transport http|streamable-http|stdio] [--command C --arg A] [--env K=V] [--header H] [--api-key-env VAR] [--scope S]; vibe mcp remove <NAME> [local]"
+  },
+  "skills_plugins": {
+    "supported": true,
+    "format": "Skills (SKILL.md folders, builtin `skill` tool) and plugins incl. Codex-plugin compatibility [src vibe/core/skills, vibe/core/plugins/_codex.py]",
+    "location": "~/.vibe/skills (exists locally); custom agents ~/.vibe/agents/NAME.toml [local help]"
+  },
+  "subagents": "Yes: builtin `task` tool spawns subagents; explore is a subagent profile; their usage/cost listed in export.json subagents[] and counted by --max-price [src + local help]",
+  "web_search": "Yes: builtin web_search and web_fetch tools [src vibe/core/tools]",
+  "multimodal_in": "Image content blocks supported in messages (type image, attachment) and vision models [src]; no CLI attachment flag seen in --help",
+  "unique_powers": [
+    "Hard budget limits in one call: --max-price (dollars, incl. subagents), --max-tokens, --max-turns, --time-limit (exit 3)",
+    "--output-dir export.json gives machine-readable outcome, usage, cost, per-subagent cost",
+    "Distinct exit codes per stop reason",
+    "Hidden `vibe run-server`: many headless runs over JSON-RPC on stdio (experimental) [local]",
+    "Mistral Large 4 1M context; cheap per-task cost on AA index",
+    "--enabled-tools glob/regex allowlist for read-only runs",
+    "Voice/TTS and ACP support [src]"
+  ],
+  "quota": {
+    "plans": "Mistral API pay-as-you-go or Le Chat Pro / Team plan sign-in; details not fetched this session",
+    "rate_limits": null,
+    "how_to_inspect_headless": null,
+    "budget_flags": [
+      "--max-price <USD>",
+      "--max-tokens <N>",
+      "--max-turns <N>",
+      "--time-limit <SECONDS>"
+    ],
+    "notes": "No quota / remaining-allowance command. Per-run usage and cost_usd come from export.json; prices come from config and are indicative only [docs]."
+  },
+  "pricing_notes": "cost_usd in export.json is computed from config prices (indicative). AA measured ~$1.34/task median cost for Vibe [AA, 2026]. A free model alias exists (zai-glm-5-3-flash-vibe-free).",
+  "strengths": [
+    {
+      "claim": "Coding Agent Index 41 (above 40 median); best with Mistral Large 4 (High)",
+      "evidence_url": "https://artificialanalysis.ai/agents/coding-agents/mistral-vibe",
+      "date": "2026 (page undated, accessed 2026-11-25)",
+      "kind": "measured"
+    },
+    {
+      "claim": "Cheap: ~$1.34 per task",
+      "evidence_url": "https://artificialanalysis.ai/agents/coding-agents/mistral-vibe",
+      "date": "2026 (accessed 2026-11-25)",
+      "kind": "measured"
+    },
+    {
+      "claim": "Mistral Medium 3.5 scores 77.6% SWE-bench Verified (vendor)",
+      "evidence_url": "https://mistral.ai/news/",
+      "date": "2026-04-29",
+      "kind": "measured"
+    },
+    {
+      "claim": "Best built-in budget control and run export of the three CLIs here",
+      "evidence_url": "https://docs.mistral.ai/vibe/code/cli/work-with-cli",
+      "date": "2026-11-25",
+      "kind": "opinion"
+    }
+  ],
+  "weaknesses": [
+    {
+      "claim": "Slow: ~49 minutes per task on AA index",
+      "evidence_url": "https://artificialanalysis.ai/agents/coding-agents/mistral-vibe",
+      "date": "2026 (accessed 2026-11-25)",
+      "kind": "measured"
+    },
+    {
+      "claim": "Not on Snorkel Terminal-Bench 2.1 leaderboard",
+      "evidence_url": "https://snorkel.ai/leaderboard/terminal-bench-2-1/",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "Model catalog limited to Mistral-hosted models (Mistral, GLM, DeepSeek)",
+      "evidence_url": "local ~/.vibe/model_catalog_cache.json",
+      "date": "2026-11-25",
+      "kind": "opinion"
+    }
+  ],
+  "gotchas": [
+    "JSON stdout shape is inferred from source; verify once before relying on it",
+    "stdout JSON has no usage/cost; always pass --output-dir",
+    "Headless default denies non-edit tool approvals (bash etc.) silently to stderr; use --auto-approve or --enabled-tools",
+    "--enabled-tools in headless disables all other tools",
+    "--model/--thinking only affect new sessions, not --resume",
+    "Untrusted folder may block; pass --trust",
+    "Positional prompt launches TUI; use -p",
+    "--max-price uses indicative config prices"
+  ],
+  "docs_urls": [
+    "https://docs.mistral.ai/vibe/code/cli/work-with-cli",
+    "https://mistral.ai/news/devstral-2-vibe-cli/",
+    "https://artificialanalysis.ai/agents/coding-agents/mistral-vibe"
+  ],
+  "last_verified": "2026-11-25"
+}

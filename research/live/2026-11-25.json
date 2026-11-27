@@ -1,0 +1,45 @@
+{
+  "date": "2026-11-25",
+  "how": "any-agent ask <cli> with a one-word prompt (\"Reply with exactly the word PONG\"), plus read (find a word in notes.txt) and write (create a file) in a temp dir. One run each, macOS, the user's own logins. Raw outputs in tests/fixtures/.",
+  "results": {
+    "codex": [
+      "chat/read/write pass (codex-cli, default model). ~25k input tokens of harness overhead for a one-word answer.",
+      "write mode in a non-git folder is refused by codex itself (\"Not inside a trusted directory\"); any-agent keeps that check for write/yolo (git is the undo) and skips it for chat/read.",
+      "`exec --json` turn.completed carries usage (incl. reasoning_output_tokens) but no rate_limits: remaining quota is not visible headlessly."
+    ],
+    "agy": [
+      "chat pass (~24k input tokens, 10 s).",
+      "Second call in the same hour failed: status ERROR \"Individual quota reached ... Resets in 2h25m\" (exit 3). The consumer quota is small: budget agy calls."
+    ],
+    "grok": [
+      "chat/read pass. A one-word answer cost $0.058-0.069 and 850-1350 reasoning tokens at the default effort: pass `--effort low` for simple asks.",
+      "Reports cost_usd, tokens and stop_reason in JSON; ~23-32k input tokens of overhead."
+    ],
+    "copilot": [
+      "chat/read pass. Each call = 1 premium request regardless of size; default model was claude-sonnet-5.x.",
+      "Remaining premium requests are readable with `gh api /copilot_internal/user` (quota_snapshots.premium_interactions: remaining/entitlement, reset date); `any-agent usage` shows them. Undocumented endpoint, may change."
+    ],
+    "vibe": [
+      "chat/read/write pass, background job + wait pass. Reports cost_usd 0 on this account, ~7.7k input tokens (lightest harness tested).",
+      "`--agent explore` is refused as a primary agent in 3.1.5; `--enabled-tools=<tool>` (headless: disables all others) is the working gate. There is no grep tool (search goes through bash)."
+    ],
+    "kilo": [
+      "yolo pass; output is the opencode NDJSON event shape (verified). ~53k input tokens, cost 0 reported."
+    ],
+    "hermes": [
+      "Without `--cli`, `hermes chat --oneshot` off a TTY hung >3 min in the gateway connection. With `--cli --format stream-json` it answered in ~3 s with a result event carrying tokens and session_id."
+    ],
+    "opencode": [
+      "write run reached the provider and failed with \"Model is unavailable\" (the default model of this install); pass --model from `opencode models`."
+    ],
+    "goose": [
+      "Configured provider here was claude-code (goose shells out to the claude CLI). With that CLI not logged in, goose exits 0 with status completed, 0 tokens and no assistant message; any-agent now reports that as an error."
+    ],
+    "gemini": [
+      "Fails with code 41 \"Please set an Auth method\" on a consumer login, as expected after the 2026-06-18 cutoff; works only with GEMINI_API_KEY, Vertex or GCA. The JSON error comes on stderr."
+    ],
+    "claude-code": [
+      "`claude -p` run from inside the Claude desktop app's own session reported \"Not logged in\": the app authenticates its embedded session itself, so the standalone CLI needs its own `claude /login` before other agents can call it."
+    ]
+  }
+}

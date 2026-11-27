@@ -1,0 +1,108 @@
+{
+  "id": "forgecode",
+  "label": "ForgeCode",
+  "vendor": "Antinomy / Tailcall",
+  "binary": "forge",
+  "installed_locally": false,
+  "version_checked": null,
+  "install": "curl -fsSL https://forgecode.dev/cli | sh",
+  "auth": {
+    "methods": [
+      "`forge provider login` (file-based credentials)",
+      "legacy env vars (OPENAI_API_KEY, ANTHROPIC_API_KEY, FORGE_API_KEY) migrated on first run (deprecated)"
+    ],
+    "login_status_cmd": "forge provider list",
+    "notes": "Binary `forge` COLLIDES with Foundry's `forge` on this machine; must invoke by absolute path or check `forge --version` output."
+  },
+  "headless": {
+    "argv_example": [
+      "forge",
+      "-C",
+      "/path/to/repo",
+      "--agent",
+      "sage",
+      "-p",
+      "Explain the auth flow"
+    ],
+    "prompt_passing": "flag -p/--prompt; also piped stdin (`echo ... | forge`); -e/--event JSON for workflow events",
+    "output_formats": [
+      "text"
+    ],
+    "json_shape": {
+      "text": "stdout",
+      "usage": null,
+      "session": "--conversation-id <ID>; `forge conversation dump <id>` exports JSON",
+      "cost": null,
+      "errors": null
+    },
+    "stream_format": null
+  },
+  "modes": {
+    "read_only_flags": "--agent sage (read-only research agent)",
+    "plan_flags": "--agent muse (writes plans to plans/)",
+    "auto_approve_flags": null,
+    "sandbox_flags": null
+  },
+  "models": [
+    {
+      "id": "300+ models across providers",
+      "notes": "configured via provider login/config",
+      "default": null
+    }
+  ],
+  "model_flag": null,
+  "effort_flag": null,
+  "sessions": {
+    "resume_flags": [
+      "--conversation-id <ID>",
+      "--conversation <file.json>"
+    ]
+  },
+  "mcp": "Yes: `forge mcp list|import|show|remove|reload`; .mcp.json (project) overrides ~/forge/.mcp.json",
+  "skills_plugins": "Custom agents, workflows, ZSH plugin (:ask, :plan, :dump)",
+  "unique_powers": [
+    "Built-in role agents: forge (implement), sage (read-only), muse (plan)",
+    "Conversation dump to JSON/HTML",
+    "Workflow event dispatch via -e JSON"
+  ],
+  "quota": {
+    "plans": null,
+    "rate_limits": null,
+    "how_to_inspect_headless": null,
+    "budget_flags": null
+  },
+  "pricing_notes": "Open source CLI; provider costs apply (Forge-hosted plans not verified).",
+  "strengths": [
+    {
+      "claim": "Read-only and planning agents selectable per run",
+      "evidence_url": "https://github.com/antinomyhq/forge",
+      "date": "2026-11-25",
+      "kind": "measured"
+    }
+  ],
+  "weaknesses": [
+    {
+      "claim": "No documented JSON/stream output for -p runs",
+      "evidence_url": "https://github.com/antinomyhq/forge",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "Binary name `forge` collides with Foundry",
+      "evidence_url": "local `command -v forge` (Foundry present)",
+      "date": "2026-11-25",
+      "kind": "measured"
+    }
+  ],
+  "gotchas": [
+    "Name collision with Foundry forge - detect by `forge --version` text",
+    "No documented model flag for one-shot; set via config",
+    "Env-var keys deprecated and migrated to file storage"
+  ],
+  "docs_urls": [
+    "https://github.com/antinomyhq/forge",
+    "https://forgecode.dev"
+  ],
+  "source_of_flags": "docs",
+  "last_verified": "2026-11-25"
+}

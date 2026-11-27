@@ -1,0 +1,106 @@
+{
+  "id": "acli",
+  "label": "Atlassian Rovo Dev CLI",
+  "vendor": "Atlassian",
+  "binary": "acli",
+  "installed_locally": false,
+  "version_checked": null,
+  "install": "Install ACLI per OS guide (https://developer.atlassian.com/cloud/acli/guides/install-acli/), then `acli rovodev auth login`",
+  "auth": {
+    "methods": [
+      "`acli rovodev auth login` (Atlassian email + scoped API token)"
+    ],
+    "login_status_cmd": null,
+    "notes": "Requires a site with Rovo Dev activated and Rovo Dev credit allocation."
+  },
+  "headless": {
+    "argv_example": [
+      "acli",
+      "rovodev",
+      "run",
+      "--yolo",
+      "Create unit tests for all components without tests"
+    ],
+    "prompt_passing": "positional instruction to `acli rovodev run`",
+    "output_formats": [
+      "text"
+    ],
+    "json_shape": {
+      "text": "stdout",
+      "usage": null,
+      "session": "--restore [session ID]",
+      "cost": null,
+      "errors": null
+    },
+    "stream_format": null
+  },
+  "modes": {
+    "read_only_flags": null,
+    "plan_flags": null,
+    "auto_approve_flags": "--yolo (session-scoped; MCP tools keep configured permissions)",
+    "sandbox_flags": "--worktree [name]"
+  },
+  "models": [
+    {
+      "id": "Atlassian-managed (Anthropic/OpenAI models)",
+      "notes": "selectable in-session",
+      "default": null
+    }
+  ],
+  "model_flag": null,
+  "effort_flag": null,
+  "sessions": {
+    "resume_flags": [
+      "--restore [session ID]"
+    ]
+  },
+  "mcp": "Yes: `acli rovodev mcp` opens MCP config",
+  "skills_plugins": "Built-in Jira/Confluence/Bitbucket context; `acli rovodev serve [port]` server mode",
+  "unique_powers": [
+    "Native Jira/Confluence/Bitbucket integration",
+    "Server mode (`serve`) for programmatic use",
+    "Git worktree runs"
+  ],
+  "quota": {
+    "plans": [
+      "Rovo Dev credits on Atlassian site"
+    ],
+    "rate_limits": "Credit allocation",
+    "how_to_inspect_headless": null,
+    "budget_flags": null
+  },
+  "pricing_notes": "Billed via Atlassian Rovo Dev credits.",
+  "strengths": [
+    {
+      "claim": "Deep Atlassian product context for Jira-driven tasks",
+      "evidence_url": "https://support.atlassian.com/rovo/docs/rovo-dev-cli-commands/",
+      "date": "2026-11-25",
+      "kind": "opinion"
+    }
+  ],
+  "weaknesses": [
+    {
+      "claim": "No JSON output for non-interactive runs documented",
+      "evidence_url": "https://support.atlassian.com/rovo/docs/rovo-dev-cli-commands/",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "--yolo is all-or-nothing",
+      "evidence_url": "https://community.atlassian.com/forums/Rovo-for-Software-Teams-Beta/Rovo-Dev-CLI-improvement-proposals/td-p/3138489",
+      "date": "2026-11-25",
+      "kind": "opinion"
+    }
+  ],
+  "gotchas": [
+    "Usage only visible in-session via /usage",
+    "Requires Atlassian Cloud site with Rovo Dev enabled"
+  ],
+  "docs_urls": [
+    "https://support.atlassian.com/rovo/docs/rovo-dev-cli-commands/",
+    "https://support.atlassian.com/rovo/docs/install-and-run-rovo-dev-cli-on-your-device/",
+    "https://developer.atlassian.com/cloud/acli/reference/commands/rovodev/"
+  ],
+  "source_of_flags": "docs",
+  "last_verified": "2026-11-25"
+}

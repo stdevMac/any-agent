@@ -1,0 +1,73 @@
+{
+  "id": "q",
+  "label": "Amazon Q Developer CLI (DEPRECATED - superseded by Kiro CLI)",
+  "vendor": "AWS",
+  "binary": "q",
+  "installed_locally": false,
+  "version_checked": "1.19.7 (last open-source workspace version in aws/amazon-q-developer-cli Cargo.toml)",
+  "install": "brew install --cask amazon-q",
+  "deprecation": "README: 'Amazon Q Developer CLI is now available as Kiro CLI, a closed-source product'; repo 'no longer being actively maintained and will only receive critical security fixes'. Upgrade rebrands the q installation to kiro-cli (v1.20.0, Nov 2025). Kiro docs say `q` and `q chat` entry points continue to work for compatibility but new features/fixes ship only in Kiro CLI. Use kiro-cli.json instead.",
+  "auth": {
+    "methods": ["q login (AWS Builder ID or IAM Identity Center)"],
+    "login_status_cmd": "q whoami",
+    "notes": "After upgrade to Kiro, auth is handled by kiro-cli. Exact q login/whoami flags not re-verified from source."
+  },
+  "headless": {
+    "argv_example": ["q", "chat", "--no-interactive", "--trust-all-tools", "Summarize open TODOs in src/"],
+    "prompt_passing": {
+      "positional": true,
+      "flag": null,
+      "stdin": null,
+      "glued_flag_value": "clap-based; --trust-tools=fs_read,fs_write glued form shown in source doc comment",
+      "after_double_dash": null
+    },
+    "output_formats": ["text"],
+    "json_shape": null,
+    "stream_format": null
+  },
+  "modes": {
+    "read_only_flags": ["--trust-tools= (empty: trust no tools)"],
+    "plan_flags": null,
+    "auto_approve_flags": ["--trust-all-tools / -a", "--trust-tools=<TOOL_NAMES> (comma-delimited)"],
+    "sandbox_flags": null
+  },
+  "models": [],
+  "model_flag": "--model <MODEL>",
+  "effort_flag": null,
+  "sessions": {
+    "resume_flags": ["--resume / -r (previous conversation from this directory)"]
+  },
+  "mcp": "Yes (MCP servers configured via agent/profile JSON under .amazonq); details not re-verified.",
+  "skills_plugins": "Agents/profiles via --agent (alias --profile).",
+  "unique_powers": [
+    "Backward-compatible entry point that now routes users to Kiro CLI",
+    "--no-interactive has alias --non-interactive"
+  ],
+  "quota": {
+    "plans": ["Amazon Q Developer Free", "Amazon Q Developer Pro (now administered via the Kiro console)"],
+    "rate_limits": null,
+    "how_to_inspect_headless": null,
+    "budget_flags": null
+  },
+  "pricing_notes": "Amazon Q Developer Pro subscriptions are now managed in the Kiro console; new work should use Kiro plans.",
+  "strengths": [
+    {"claim": "Open-source Rust codebase (Apache/MIT) usable for reading flag definitions", "evidence_url": "https://github.com/aws/amazon-q-developer-cli", "date": "2026-11-25", "kind": "measured"}
+  ],
+  "weaknesses": [
+    {"claim": "Superseded by Kiro CLI; only critical security fixes", "evidence_url": "https://github.com/aws/amazon-q-developer-cli", "date": "2026-11-25", "kind": "measured"},
+    {"claim": "No structured (JSON) output for headless chat", "evidence_url": "https://raw.githubusercontent.com/aws/amazon-q-developer-cli/main/crates/chat-cli/src/cli/chat/mod.rs", "date": "2026-11-25", "kind": "measured"}
+  ],
+  "gotchas": [
+    "Deprecated: prefer kiro-cli. Upgrading rebrands the install; project config moves from .amazonq to .kiro.",
+    "Headless output is plain text only; parse stdout.",
+    "--trust-tools= with empty value trusts no tools."
+  ],
+  "docs_urls": [
+    "https://github.com/aws/amazon-q-developer-cli",
+    "https://docs.aws.amazon.com/amazonq/latest/qdeveloper-ug/upgrade-to-kiro.html",
+    "https://kiro.dev/docs/cli/migrating-from-q/",
+    "https://raw.githubusercontent.com/aws/amazon-q-developer-cli/main/crates/chat-cli/src/cli/chat/mod.rs"
+  ],
+  "last_verified": "2026-11-25",
+  "source_of_flags": "source"
+}

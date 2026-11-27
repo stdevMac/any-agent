@@ -1,0 +1,126 @@
+{
+  "id": "devin",
+  "label": "Devin CLI",
+  "vendor": "Cognition",
+  "binary": "devin",
+  "installed_locally": false,
+  "version_checked": "v3000.15.14 (2026-11-25)",
+  "install": [
+    "curl -fsSL https://cli.devin.ai/install.sh | bash",
+    "brew install --cask devin-cli"
+  ],
+  "auth": {
+    "methods": [
+      "devin auth login (Devin account)"
+    ],
+    "login_status_cmd": "devin auth status",
+    "notes": "Print mode fails in untrusted dirs; pass --respect-workspace-trust false in CI."
+  },
+  "headless": {
+    "argv_example": [
+      "devin",
+      "-p",
+      "--permission-mode",
+      "accept-edits",
+      "--",
+      "list all TODO comments"
+    ],
+    "prompt_passing": {
+      "positional": "after -p",
+      "flag": "-p/--print [PROMPT] or --prompt-file",
+      "stdin": "pipe mode supported",
+      "glued_equals": null,
+      "after_double_dash": true
+    },
+    "output_formats": [
+      "text"
+    ],
+    "json_shape": null,
+    "stream_format": "text; --export [PATH] writes ATIF conversation export"
+  },
+  "modes": {
+    "read_only_flags": null,
+    "plan_flags": null,
+    "auto_approve_flags": [
+      "--permission-mode accept-edits|smart|dangerous|bypass"
+    ],
+    "sandbox_flags": [
+      "--sandbox",
+      "--permission-mode autonomous (requires --sandbox)"
+    ]
+  },
+  "models": [
+    {
+      "id": "aliases opus/sonnet/swe/codex/gemini/gpt (e.g. swe-1-6-fast)",
+      "notes": "devin models list --format json",
+      "default": null
+    }
+  ],
+  "model_flag": "--model (DEVIN_MODEL)",
+  "effort_flag": null,
+  "sessions": {
+    "resume_flags": [
+      "-c/--continue",
+      "-r/--resume [ID]"
+    ]
+  },
+  "mcp": {
+    "supported": true,
+    "cmd": "devin mcp add|list|get|remove; devin mcp list --json"
+  },
+  "skills_plugins": "devin skills list|show|paths; devin plugins install|list; devin rules",
+  "unique_powers": [
+    "--cloud hands off to cloud Devin",
+    "OS sandbox (seatbelt/bwrap) with autonomous mode",
+    "ATIF export",
+    "allow/deny rules Read()/Write()/Exec()/Fetch()"
+  ],
+  "quota": {
+    "plans": "ACU / quota billing",
+    "rate_limits": "daily/weekly quotas",
+    "how_to_inspect_headless": null,
+    "budget_flags": null
+  },
+  "pricing_notes": "ACUs and quota; /usage and /session-stats interactive only.",
+  "strengths": [
+    {
+      "claim": "Layered permission modes with OS-level sandbox",
+      "evidence_url": "https://docs.devin.ai/cli/reference/permissions.md",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "Active release cadence",
+      "evidence_url": "https://docs.devin.ai/cli/changelog/stable.md",
+      "date": "2026-11-25",
+      "kind": "measured"
+    }
+  ],
+  "weaknesses": [
+    {
+      "claim": "No JSON output format in print mode",
+      "evidence_url": "https://docs.devin.ai/cli/reference/commands.md",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "Usage only visible interactively via /usage",
+      "evidence_url": "https://docs.devin.ai/cli/changelog/stable.md",
+      "date": "2026-11-25",
+      "kind": "measured"
+    }
+  ],
+  "gotchas": [
+    "Non-zero exit with warning in pipe mode instead of partial output",
+    "Plan mode is slash command only",
+    "Org rules override modes"
+  ],
+  "docs_urls": [
+    "https://docs.devin.ai/cli",
+    "https://docs.devin.ai/cli/reference/commands.md",
+    "https://docs.devin.ai/cli/reference/permissions.md",
+    "https://docs.devin.ai/cli/changelog/stable.md"
+  ],
+  "last_verified": "2026-11-25",
+  "source_of_flags": "docs"
+}

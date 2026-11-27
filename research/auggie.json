@@ -1,0 +1,94 @@
+{
+  "id": "auggie",
+  "label": "Augment Auggie CLI",
+  "vendor": "Augment Code",
+  "binary": "auggie",
+  "installed_locally": false,
+  "version_checked": "1.2.3 (npm latest, published 2026-11-25; 1.3.0-prerelease also on npm)",
+  "install": "npm install -g @augmentcode/auggie",
+  "auth": {
+    "methods": ["auggie auth login [--headless]", "AUGMENT_SESSION_AUTH env var containing session JSON from `auggie token print`", "--augment-session-json <json-or-path>"],
+    "login_status_cmd": "auggie auth status",
+    "notes": "Session tokens are tied to the creating user and use that user's integrations. `auggie token revoke` revokes. Non-interactive mode may be disabled by enterprise agreements. 1.x renamed `auggie login` to `auggie auth login`."
+  },
+  "headless": {
+    "argv_example": ["auggie", "--print", "--mode", "json", "--show-cost", "Summarize the staged changes"],
+    "prompt_passing": {
+      "positional": true,
+      "flag": "@<path> positional reads the instruction from a file (replaces --instruction-file)",
+      "stdin": "Yes, as context alongside a positional instruction (cat build.log | auggie --print \"...\")",
+      "glued_flag_value": null,
+      "after_double_dash": null
+    },
+    "output_formats": ["text (default; ends with a Request ID line)", "stream (--mode stream: text and tool activity live)", "json (--mode json: structured JSON events, no Request ID line)"],
+    "json_shape": null,
+    "stream_format": "--mode json emits structured JSON events; schema not documented"
+  },
+  "modes": {
+    "read_only_flags": ["--permission <rule> (repeatable; e.g. deny edit/write/bash, allow read)", "--tools <list> (only listed built-in tools)", "--no-tools", "--remove-tool <name>"],
+    "plan_flags": null,
+    "auto_approve_flags": null,
+    "sandbox_flags": ["--worktree [slug]", "--cloud / --no-cloud"]
+  },
+  "models": [
+    {"id": "Claude Opus 5.5", "notes": "Display name; $4/$20 per M tokens. Exact ids via `auggie model list`."},
+    {"id": "Claude Sonnet 5.5", "notes": "Display name; $2/$10 per M"},
+    {"id": "Claude Haiku 5.5", "notes": "Display name; 100K context"},
+    {"id": "Claude Fable 5.1", "notes": "Display name; $10/$50 per M"},
+    {"id": "GPT-6.1 Sol", "notes": "Display name"},
+    {"id": "GPT-6.1 Terra", "notes": "Display name"},
+    {"id": "Gemini 4 Neon", "notes": "Display name; 1M context; default effort high"},
+    {"id": "Gemini 3.8 Flash", "notes": "Display name"},
+    {"id": "Grok 4.7", "notes": "Display name"},
+    {"id": "Kimi K3", "notes": "Display name"},
+    {"id": "DeepSeek V4.1 Flash 1017", "notes": "Display name"},
+    {"id": "Prism", "notes": "Augment ensemble routers (Claude+Gemini, GPT)"}
+  ],
+  "model_flag": "--model <name>[:<effort>]",
+  "effort_flag": "--thinking <effort> (or :<effort> suffix on --model; `default` clears)",
+  "sessions": {
+    "resume_flags": ["--continue / -c", "--resume / -r (interactive picker)", "--session <path>", "--fork <path-or-id>", "--session-dir <dir>", "--no-session", "auggie session list --json"]
+  },
+  "mcp": "Yes: `auggie mcp add (--command/--args or --url, -H header)|add-json|list|remove`; --mcp-config <json-or-path>; `auggie --mcp` exposes codebase-retrieval as an MCP server over stdio.",
+  "skills_plugins": "Skills (--skill <path>, --no-skills, /skill:<name>), rules (--rule, --no-rules), plugins via marketplaces (`auggie plugin marketplace add`, --plugin-dir), extensions (-e), hooks, custom commands (.augment/commands).",
+  "unique_powers": [
+    "Augment Context Engine: automatic codebase indexing, multi-repo (--add-workspace, --discover-workspaces)",
+    "Expose codebase-retrieval to other agents via `auggie --mcp`",
+    "Fine-grained permission rules incl. webhook-policy and script-policy",
+    "Per-run cost/credit reporting via --show-cost"
+  ],
+  "quota": {
+    "plans": ["Business $100/month incl. $100 usage, up to 50 seats, then pay-as-you-go", "Enterprise"],
+    "rate_limits": null,
+    "how_to_inspect_headless": "--show-cost adds cost/credit usage to print-mode output; `auggie session stats [sessionId]`",
+    "budget_flags": null
+  },
+  "pricing_notes": "Token-based USD billing at per-model rates plus 40% service fee; compute $0.19/hour (Cosmos). Budgets set in web dashboard.",
+  "strengths": [
+    {"claim": "Context engine indexing as a core feature for large codebases", "evidence_url": "https://docs.augmentcode.com/cli/overview.md", "date": "2026-11-25", "kind": "opinion"},
+    {"claim": "Very granular permission policy system across managed/repo/user settings", "evidence_url": "https://docs.augmentcode.com/cli/permissions.md", "date": "2026-11-25", "kind": "measured"}
+  ],
+  "weaknesses": [
+    {"claim": "--mode json event schema not documented", "evidence_url": "https://docs.augmentcode.com/cli/reference", "date": "2026-11-25", "kind": "measured"},
+    {"claim": "1.x introduced many breaking flag renames (--quiet/--output-format json -> --mode, login -> auth login)", "evidence_url": "https://docs.augmentcode.com/cli/whats-new.md", "date": "2026-11-25", "kind": "measured"},
+    {"claim": "Requires paid Augment plan; non-interactive mode may be disabled by enterprise agreements", "evidence_url": "https://docs.augmentcode.com/cli/automation", "date": "2026-11-25", "kind": "measured"}
+  ],
+  "gotchas": [
+    "`ask-user` permission rules are denied when there is no interactive UI (print mode).",
+    "Permission rules must be objects ({toolName, permission:{type}}); bare strings are dropped with a warning.",
+    "Across sources the most restrictive rule wins.",
+    "Tool names changed in 1.x to read/edit/write/grep/find/bash.",
+    "Default text output appends a Request ID line; use --mode json to avoid it.",
+    "Old 0.x docs (README) still show --quiet and `auggie login`."
+  ],
+  "docs_urls": [
+    "https://docs.augmentcode.com/cli/reference",
+    "https://docs.augmentcode.com/cli/automation",
+    "https://docs.augmentcode.com/cli/whats-new.md",
+    "https://docs.augmentcode.com/cli/permissions.md",
+    "https://docs.augmentcode.com/models/available-models.md",
+    "https://docs.augmentcode.com/models/token-based-pricing.md"
+  ],
+  "last_verified": "2026-11-25",
+  "source_of_flags": "docs"
+}

@@ -1,0 +1,120 @@
+{
+  "id": "plandex",
+  "label": "Plandex",
+  "vendor": "Plandex AI",
+  "binary": "plandex",
+  "installed_locally": false,
+  "version_checked": "cli/v2.2.1 (2025-07-16)",
+  "install": [
+    "curl -sL https://plandex.ai/install.sh | bash"
+  ],
+  "auth": {
+    "methods": [
+      "self-hosted server account",
+      "BYO provider API keys (env)"
+    ],
+    "login_status_cmd": null,
+    "notes": "Plandex Cloud winding down since 2025-10-03; self-host required. Alias pdx."
+  },
+  "headless": {
+    "argv_example": [
+      "plandex",
+      "tell",
+      "Add input validation",
+      "--apply",
+      "--auto-exec",
+      "--skip-menu",
+      "--commit"
+    ],
+    "prompt_passing": {
+      "positional": true,
+      "flag": "-f/--file <path>",
+      "stdin": null,
+      "glued_equals": null,
+      "after_double_dash": null
+    },
+    "output_formats": [
+      "text"
+    ],
+    "json_shape": null,
+    "stream_format": "--bg runs in background; text"
+  },
+  "modes": {
+    "read_only_flags": [
+      "-n/--no-build"
+    ],
+    "plan_flags": [
+      "plandex new --none|--basic"
+    ],
+    "auto_approve_flags": [
+      "plandex new --full",
+      "--apply",
+      "--auto-exec",
+      "--auto-update-context",
+      "--auto-load-context"
+    ],
+    "sandbox_flags": null,
+    "other": [
+      "--no-exec",
+      "set-auto"
+    ]
+  },
+  "models": [
+    {
+      "id": "model packs",
+      "notes": "--daily|--reasoning|--strong|--cheap|--oss|--gemini-planner|--o3-planner|--r1-planner|--perplexity-planner|--opus-planner",
+      "default": "daily"
+    }
+  ],
+  "model_flag": "model pack flags on plandex new",
+  "effort_flag": null,
+  "sessions": {
+    "resume_flags": null,
+    "notes": "plans persist on server; plandex cd / continue plan"
+  },
+  "mcp": null,
+  "skills_plugins": null,
+  "unique_powers": [
+    "Sandboxed diff review before apply",
+    "Large-project context management (--smart-context)",
+    "Multi-model planner/coder packs"
+  ],
+  "quota": {
+    "plans": null,
+    "rate_limits": null,
+    "how_to_inspect_headless": "plandex usage",
+    "budget_flags": null
+  },
+  "pricing_notes": "Open source; BYO keys.",
+  "strengths": [
+    {
+      "claim": "Reviewable cumulative diff sandbox before applying changes",
+      "evidence_url": "https://github.com/plandex-ai/plandex",
+      "date": "2026-11-25",
+      "kind": "opinion"
+    }
+  ],
+  "weaknesses": [
+    {
+      "claim": "No releases since 2025-07; cloud wound down",
+      "evidence_url": "https://github.com/plandex-ai/plandex",
+      "date": "2025-10-03",
+      "kind": "measured"
+    },
+    {
+      "claim": "No JSON output",
+      "evidence_url": "https://github.com/plandex-ai/plandex",
+      "date": "2026-11-25",
+      "kind": "measured"
+    }
+  ],
+  "gotchas": [
+    "Requires running server",
+    "Not truly headless; use --skip-menu --apply --auto-exec"
+  ],
+  "docs_urls": [
+    "https://github.com/plandex-ai/plandex"
+  ],
+  "last_verified": "2026-11-25",
+  "source_of_flags": "source"
+}

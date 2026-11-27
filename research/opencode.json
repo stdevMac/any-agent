@@ -1,0 +1,166 @@
+{
+  "id": "opencode",
+  "label": "OpenCode",
+  "vendor": "Anomaly (anomalyco, formerly SST)",
+  "binary": "opencode",
+  "version_checked": "2.4.1",
+  "install": "Not re-verified this session. Self-manage: `opencode upgrade`, `opencode uninstall` [local]. Repo: https://github.com/anomalyco/opencode",
+  "sources_legend": "[local] = `opencode --help` / subcommand --help / `opencode debug agents` / `opencode models` on 2.4.1; [ref] = a private local CLI bridge (not public): clis.ts",
+  "auth": {
+    "methods": [
+      "Per-provider credentials: `opencode auth login` (interactive) [local]",
+      "`opencode auth import|export|switch` [local]",
+      "Provider env vars (e.g. OPENROUTER_API_KEY) [inferred, not verified]",
+      "opencode Zen / Go hosted models via opencode account [local models list]"
+    ],
+    "login_status_cmd": "opencode auth list --format json",
+    "notes": "`auth list` lists configured providers without spending quota [local]. Not run against credential files in this research."
+  },
+  "headless": {
+    "argv_example": [
+      "opencode",
+      "run",
+      "--format",
+      "json",
+      "--model",
+      "<provider>/<model>",
+      "--",
+      "<prompt>"
+    ],
+    "prompt_passing": "Positional message words after `--` [local + ref]; -f/--file attaches files [local]",
+    "output_formats": [
+      "default",
+      "json"
+    ],
+    "json_shape": "NDJSON events (see clis.ts parseOpencode) [ref]. Each line {type, sessionID, part?...}: step_start; text {part{text}} (answer = concatenated text parts); step_finish {part{tokens{input,output,reasoning,cache{read}}, cost}} (sum across steps for usage and cost_usd); error {error{type,message}} => failure. No events at all => failure. sessionID on every event.",
+    "stream_format": "`--format json` is already streamed line-by-line JSON events (same as json_shape) [ref]"
+  },
+  "modes": {
+    "read_only_flags": [],
+    "plan_flags": [
+      "--agent plan [local + ref; clis.ts uses it for noTools]"
+    ],
+    "auto_approve_flags": [
+      "--auto (global and run flag) [local]"
+    ],
+    "sandbox_flags": [
+      "-w/--worktree[=name] [local]"
+    ],
+    "notes": "Agents from `opencode debug agents` [local]: build (default; browser denied), plan (edit denied except ~/.opencode/plan/*, BUT bash and other tools still allowed: not truly read-only), explore and general (subagents), compaction/summary/title (hidden). Reading .env files needs 'ask'. A truly read-only run needs a custom agent with permission config."
+  },
+  "models": [
+    {
+      "id": "opencode/big-pickle",
+      "notes": "opencode Zen free model [local `opencode models`]"
+    },
+    {
+      "id": "opencode/deepseek-v4.1-flash-free",
+      "notes": "Zen free"
+    },
+    {
+      "id": "opencode-go/kimi-k3",
+      "notes": "opencode Go subscription; others: glm-5.3, gpt-6-luna, grok-4.7, claude-haiku-5-5, qwen4-max, minimax-m3"
+    },
+    {
+      "id": "openrouter/<model>",
+      "notes": "352 OpenRouter models listed locally"
+    },
+    {
+      "id": "google/<model>",
+      "notes": "19 listed; also mistral 17, xai 7, nearai 57"
+    }
+  ],
+  "model_flag": "-m/--model provider/model[#variant] [local]",
+  "effort_flag": "No separate flag; reasoning variant via `#variant` suffix on --model; --thinking toggles showing thinking [local]",
+  "sessions": {
+    "resume_flags": [
+      "-s/--session <id> [local]",
+      "--fork (with -s/-c) [local]"
+    ],
+    "continue_flags": [
+      "-c/--continue [local]"
+    ],
+    "notes": "`opencode session list|export|import|delete` [local]"
+  },
+  "worktree_support": "-w/--worktree[=name] on `run` [local]",
+  "mcp": {
+    "supported": true,
+    "add_cmd": "opencode mcp add <name> [--url URL] [--header k=v] [--env k=v] [--global] [-- command args...]; mcp list|auth|logout [local]"
+  },
+  "skills_plugins": {
+    "supported": true,
+    "format": "Plugins (`opencode plugin list|add|check|update|remove`) [local]; skills format not verified",
+    "location": "~/.config/opencode (config) [local `debug paths`]"
+  },
+  "subagents": "Yes: explore and general subagent agents [local debug agents]",
+  "web_search": null,
+  "multimodal_in": "-f/--file attachments [local]; image support depends on model",
+  "unique_powers": [
+    "Model-agnostic: 493 models across providers incl. free Zen models",
+    "Background service/server (`opencode service`, `serve`, `--server URL`) so runs attach to a warm process",
+    "`opencode stats --cost --json` local usage/cost history",
+    "Session export/import and --fork",
+    "ACP server (`opencode acp`)"
+  ],
+  "quota": {
+    "plans": "Bring-your-own provider keys; opencode Zen (pay-per-use, some free) and opencode Go subscription [local model list]",
+    "rate_limits": null,
+    "how_to_inspect_headless": null,
+    "budget_flags": [],
+    "notes": "No live quota/remaining view. Historical local usage: `opencode stats --cost --json [--days N] [--models]` [local]. Per-run cost from step_finish.cost [ref]."
+  },
+  "pricing_notes": "Cost depends on chosen provider/model. AA measured $5.41/task with its best config, vs $1.34 median [AA].",
+  "strengths": [
+    {
+      "claim": "Coding Agent Index 40 (median); best with GLM-5.3 (Max)",
+      "evidence_url": "https://artificialanalysis.ai/agents/coding-agents/opencode",
+      "date": "2026 (accessed 2026-11-25)",
+      "kind": "measured"
+    },
+    {
+      "claim": "Widest model choice of the three (493 models locally)",
+      "evidence_url": "local `opencode models`",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "Clean NDJSON with per-step tokens and cost; parser already in clis.ts",
+      "evidence_url": "a private local CLI bridge (not public): clis.ts",
+      "date": "2026-11-25",
+      "kind": "opinion"
+    }
+  ],
+  "weaknesses": [
+    {
+      "claim": "Expensive in AA setup: $5.41/task vs $1.34 median; ~52.8 min/task",
+      "evidence_url": "https://artificialanalysis.ai/agents/coding-agents/opencode",
+      "date": "2026 (accessed 2026-11-25)",
+      "kind": "measured"
+    },
+    {
+      "claim": "Not on Snorkel Terminal-Bench 2.1 leaderboard",
+      "evidence_url": "https://snorkel.ai/leaderboard/terminal-bench-2-1/",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "No budget/turn-limit flags on `run`",
+      "evidence_url": "local `opencode run --help`",
+      "date": "2026-11-25",
+      "kind": "measured"
+    }
+  ],
+  "gotchas": [
+    "--agent plan still allows bash; not a read-only sandbox",
+    "Put prompt after `--` so leading dashes are not parsed as flags",
+    "Background service may be started/used; --standalone avoids it [local]",
+    "Effort is a #variant on the model id, not a flag",
+    "Error events must be checked; exit code alone is not enough [ref]"
+  ],
+  "docs_urls": [
+    "https://opencode.ai/docs",
+    "https://github.com/anomalyco/opencode",
+    "https://artificialanalysis.ai/agents/coding-agents/opencode"
+  ],
+  "last_verified": "2026-11-25"
+}

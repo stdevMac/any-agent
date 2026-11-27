@@ -1,0 +1,186 @@
+{
+  "id": "droid",
+  "label": "Factory Droid",
+  "vendor": "Factory",
+  "binary": "droid",
+  "installed_locally": false,
+  "version_checked": null,
+  "install": "curl -fsSL https://app.factory.ai/cli | sh",
+  "auth": {
+    "methods": [
+      "FACTORY_API_KEY=fk-... env (headless)",
+      "Interactive login on first droid launch"
+    ],
+    "login_status_cmd": null,
+    "notes": "Docs moved to docs.factory.com (docs.factory.ai redirects)."
+  },
+  "headless": {
+    "argv_example": [
+      "droid",
+      "exec",
+      "-o",
+      "json",
+      "-m",
+      "claude-opus-5-5",
+      "-r",
+      "medium",
+      "<prompt>"
+    ],
+    "prompt_passing": "droid exec [options] [prompt]: positional prompt, -f/--file <path>, or stdin. --cwd <dir>.",
+    "output_formats": [
+      "text",
+      "json",
+      "stream-json",
+      "stream-jsonrpc"
+    ],
+    "json_shape": {
+      "fields": "{type, subtype, is_error, duration_ms, num_turns, result, session_id, usage{input_tokens, output_tokens, cache_read_input_tokens, cache_creation_input_tokens, factory_credits, ttft_ms}}"
+    },
+    "stream_format": "NDJSON events: system (cwd, model, tools), message, tool_call, tool_result, completion (final text + usage). --input-format stream-jsonrpc for bidirectional (stream-json input deprecated)."
+  },
+  "modes": {
+    "read_only_flags": [],
+    "plan_flags": [
+      "--use-spec",
+      "--spec-model <id>",
+      "--spec-reasoning-effort <level>"
+    ],
+    "auto_approve_flags": [
+      "--auto low",
+      "--auto medium",
+      "--auto high",
+      "--skip-permissions-unsafe"
+    ],
+    "sandbox_flags": null
+  },
+  "models": [
+    {
+      "id": "claude-opus-5-5",
+      "notes": "1.6x credits; reasoning low..max (default medium)"
+    },
+    {
+      "id": "claude-sonnet-5-5",
+      "notes": "0.8x"
+    },
+    {
+      "id": "claude-haiku-5-5",
+      "notes": "0.04x"
+    },
+    {
+      "id": "claude-fable-5.2",
+      "notes": "3.2x; requires 30-day retention opt-in"
+    },
+    {
+      "id": "gpt-6.2-astra",
+      "notes": "3.2x"
+    },
+    {
+      "id": "gpt-6.2-sol",
+      "notes": "0.8x"
+    },
+    {
+      "id": "gpt-6-luna",
+      "notes": "0.04x"
+    },
+    {
+      "id": "gemini-4-neon",
+      "notes": "1.2x"
+    },
+    {
+      "id": "grok-4.7",
+      "notes": "0.8x"
+    },
+    {
+      "id": "glm-5.3",
+      "notes": "0.56x Droid Core open model"
+    },
+    {
+      "id": "kimi-k3.1-pro",
+      "notes": "0.8x"
+    },
+    {
+      "id": "qwen3.8-max",
+      "notes": "0.8x"
+    },
+    {
+      "id": "deepseek-v4.1-flash",
+      "notes": "0.12x"
+    }
+  ],
+  "model_flag": "-m/--model <id or alias e.g. openai-latest-balanced>",
+  "effort_flag": "-r/--reasoning-effort <off|none|minimal|low|medium|high|xhigh|max (per model)>",
+  "sessions": {
+    "resume_flags": [
+      "-s/--session-id <id>"
+    ]
+  },
+  "mcp": null,
+  "skills_plugins": null,
+  "unique_powers": [
+    "Graduated autonomy --auto low|medium|high with read-only default",
+    "--mission multi-agent runs (--worker-model, --validator-model; needs --auto high)",
+    "Spec mode with separate spec model/effort",
+    "Tool allow/deny: --only-tools, --add-tools, --remove-tools, --list-tools",
+    "usage reports factory_credits and ttft_ms per run",
+    "Large multi-vendor catalog with credit multipliers"
+  ],
+  "quota": {
+    "plans": "Factory credits; per-model multipliers (e.g. 0.04x-12x)",
+    "rate_limits": null,
+    "how_to_inspect_headless": null,
+    "budget_flags": null
+  },
+  "pricing_notes": "Credit multipliers per model (docs.factory.com/docs/models); promotional pricing on some Gemini models through 2026-12-01/2027-01-01. Plan prices not checked.",
+  "strengths": [
+    {
+      "claim": "Read-only by default with explicit risk tiers (--auto low/medium/high)",
+      "evidence_url": "https://docs.factory.com/cli/droid-exec/overview",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "JSON result includes factory_credits and ttft_ms",
+      "evidence_url": "https://docs.factory.com/cli/droid-exec/overview",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "Per-model reasoning effort flag across ~80 models from 5+ vendors",
+      "evidence_url": "https://docs.factory.com/docs/models",
+      "date": "2026-11-25",
+      "kind": "measured"
+    }
+  ],
+  "weaknesses": [
+    {
+      "claim": "Exit 0 means the run completed, not that the task succeeded",
+      "evidence_url": "https://docs.factory.com/cli/droid-exec/overview",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "stream-json event fields not documented with examples",
+      "evidence_url": "https://docs.factory.com/cli/droid-exec/overview",
+      "date": "2026-11-25",
+      "kind": "opinion"
+    },
+    {
+      "claim": "No documented default model or headless quota command",
+      "evidence_url": "https://docs.factory.com/docs/models",
+      "date": "2026-11-25",
+      "kind": "opinion"
+    }
+  ],
+  "gotchas": [
+    "Without --auto, edits are blocked (read-only).",
+    "--mission requires --auto high.",
+    "--input-format stream-json is deprecated; use stream-jsonrpc.",
+    "Fable-class models need org 30-day data retention opt-in."
+  ],
+  "docs_urls": [
+    "https://docs.factory.com/cli/droid-exec/overview",
+    "https://docs.factory.com/docs/models"
+  ],
+  "last_verified": "2026-11-25",
+  "source_of_flags": "docs"
+}

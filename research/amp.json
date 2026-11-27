@@ -1,0 +1,148 @@
+{
+  "id": "amp",
+  "label": "Amp",
+  "vendor": "Amp (formerly Sourcegraph)",
+  "binary": "amp",
+  "installed_locally": false,
+  "version_checked": "@sourcegraph/amp 0.0.1795651259-g7cb875 (npm, 2026-11-26)",
+  "install": "curl -fsSL https://ampcode.com/install.sh | bash",
+  "auth": {
+    "methods": [
+      "amp login (browser)",
+      "AMP_API_KEY env (sgamp_ access token; session tokens rejected in execute mode)"
+    ],
+    "login_status_cmd": "amp account list",
+    "notes": "amp account switch for multiple accounts."
+  },
+  "headless": {
+    "argv_example": [
+      "amp",
+      "-x",
+      "<prompt>",
+      "--stream-json",
+      "--model",
+      "<provider/name>",
+      "--effort",
+      "<level>"
+    ],
+    "prompt_passing": "-x/--execute \"<prompt>\"; or pipe stdin; redirecting stdout auto-enables execute mode. -ox runs in an orb (--executor local|orb|runner:<id>).",
+    "output_formats": [
+      "text",
+      "stream-json"
+    ],
+    "json_shape": null,
+    "stream_format": "NDJSON (Claude-Code-like): system init {cwd, session_id, tools, mcp_servers, agent_mode?}, assistant {content, stop_reason, usage?}, user (tool_result), system subagent_finished, result {subtype success|error_during_execution|error_max_turns, is_error, duration_ms, num_turns, result, session_id, usage?{input_tokens, output_tokens, cache_*, service_tier}, permission_denials?, error}. No cost field. --stream-json-thinking adds thinking; --stream-json-input accepts NDJSON input."
+  },
+  "modes": {
+    "read_only_flags": null,
+    "plan_flags": null,
+    "auto_approve_flags": null,
+    "sandbox_flags": [
+      "--executor orb (remote sandbox)",
+      "--executor runner:<id>"
+    ]
+  },
+  "models": [
+    {
+      "id": "Claude Opus 5.5",
+      "notes": "Staff Pick default in Nov 12 2026 model selector (exact CLI id not confirmed)",
+      "default": true
+    },
+    {
+      "id": "openai/gpt-6-astra",
+      "notes": "provider/name form for --model"
+    },
+    {
+      "id": "GPT-6.1 Sol",
+      "notes": "display name"
+    },
+    {
+      "id": "GLM-5.3-Flash",
+      "notes": "display name"
+    },
+    {
+      "id": "Claude Fable 5.2",
+      "notes": "display name"
+    }
+  ],
+  "model_flag": "--model provider/name (also --mode <model id|external-agent:claude-code>, --fast)",
+  "effort_flag": "--effort <level> (requires --model in execute mode; e.g. xhigh)",
+  "sessions": {
+    "resume_flags": [
+      "amp threads continue [threadId] --execute"
+    ]
+  },
+  "mcp": "Yes: amp.mcpServers setting, --mcp-config <file>.",
+  "skills_plugins": "Skills (amp.skills.path), plugin API (incl. amp.permissions plugin), --plugin-ready-timeout.",
+  "unique_powers": [
+    "Remote execution in orbs/runners (--executor)",
+    "external-agent mode delegating to Claude Code",
+    "Routing via ChatGPT/Claude subscriptions; credits at provider cost with no markup",
+    "--attach to a running thread, --timings"
+  ],
+  "quota": {
+    "plans": "Hobby free (BYOK/runners), Individual $20/mo, Megawatt 50 $50/mo; credits at provider prices",
+    "rate_limits": null,
+    "how_to_inspect_headless": "amp usage",
+    "budget_flags": null
+  },
+  "pricing_notes": "Credits billed at provider list price, no markup; can route through existing ChatGPT/Claude subscriptions.",
+  "strengths": [
+    {
+      "claim": "Claude-Code-compatible stream-json incl. bidirectional NDJSON input",
+      "evidence_url": "https://ampcode.com/docs/cli/streaming-json",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "Remote sandboxed execution via orbs/runners from the same CLI",
+      "evidence_url": "https://ampcode.com/docs/cli/execute-mode",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "No markup on model credits",
+      "evidence_url": "https://ampcode.com/docs/pricing",
+      "date": "2026-11-25",
+      "kind": "measured"
+    }
+  ],
+  "weaknesses": [
+    {
+      "claim": "No permission prompts by default since 'Amp, Rebuilt'; no read-only/plan flag",
+      "evidence_url": "https://ampcode.com/news/neo",
+      "date": "2026-05-06",
+      "kind": "measured"
+    },
+    {
+      "claim": "Mode/model taxonomy churned (smart/rush/deep -> Dial -> model selector)",
+      "evidence_url": "https://ampcode.com/news/bye-bye-dial",
+      "date": "2026-11-12",
+      "kind": "opinion"
+    },
+    {
+      "claim": "No cost field in stream result",
+      "evidence_url": "https://ampcode.com/docs/cli/streaming-json",
+      "date": "2026-11-25",
+      "kind": "measured"
+    }
+  ],
+  "gotchas": [
+    "Execute mode runs all tools without approval by default; restrict via amp.permissions plugin/settings.",
+    "Exit 1 if a tool needs approval or the run fails.",
+    "--stream-json requires execute mode; --effort requires --model in execute mode.",
+    "Session tokens are rejected in execute mode; use AMP_API_KEY access token."
+  ],
+  "docs_urls": [
+    "https://ampcode.com/docs/cli",
+    "https://ampcode.com/docs/cli/execute-mode",
+    "https://ampcode.com/docs/cli/streaming-json",
+    "https://ampcode.com/docs/cli/settings",
+    "https://ampcode.com/docs/pricing",
+    "https://ampcode.com/docs/the-dial",
+    "https://ampcode.com/news/neo",
+    "https://ampcode.com/news/bye-bye-dial"
+  ],
+  "last_verified": "2026-11-25",
+  "source_of_flags": "docs"
+}

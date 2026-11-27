@@ -1,0 +1,192 @@
+{
+  "id": "qwen",
+  "label": "Qwen Code",
+  "vendor": "Alibaba (Qwen team)",
+  "binary": "qwen",
+  "installed_locally": false,
+  "version_checked": "0.28.4 stable (2026-11-22); 1.0.0-preview.2 (2026-11-25)",
+  "install": "npm install -g @qwen-code/qwen-code@latest | brew install qwen-code | curl -fsSL https://qwen-code-assets.oss-cn-hangzhou.aliyuncs.com/installation/install-qwen-standalone.sh | bash",
+  "auth": {
+    "methods": [
+      "Qwen OAuth (Plus/Pro subscription; browser only, not CI)",
+      "QwenCloud Token Plan / Standard key: QWENCLOUD_API_KEY",
+      "ModelStudio Coding Plan: BAILIAN_CODING_PLAN_API_KEY",
+      "OpenAI-compatible: OPENAI_API_KEY / OPENAI_BASE_URL / OPENAI_MODEL or --openai-api-key/--openai-base-url",
+      "ANTHROPIC_API_KEY",
+      "GEMINI_API_KEY / Vertex"
+    ],
+    "login_status_cmd": null,
+    "notes": "--auth-type openai|openai-responses|anthropic|qwen-oauth|qwen-subscription|gemini|vertex-ai. `qwen auth` subcommand removed; /doctor (TUI) reports auth."
+  },
+  "headless": {
+    "argv_example": [
+      "qwen",
+      "-p",
+      "<prompt>",
+      "-o",
+      "json",
+      "--approval-mode",
+      "plan",
+      "-m",
+      "<model>",
+      "--max-session-turns",
+      "20"
+    ],
+    "prompt_passing": "-p/--prompt <text> (appended to stdin if piped); positional query (cannot combine with -p); or stdin. --input-format stream-json for streaming input.",
+    "output_formats": [
+      "text",
+      "json",
+      "stream-json"
+    ],
+    "json_shape": {
+      "container": "JSON array of messages; last element is the result message",
+      "result": "{type:'result', subtype:'success'|'error_max_turns'|'error_during_execution', uuid, session_id, is_error, duration_ms, duration_api_ms, num_turns, result, usage{input_tokens, output_tokens, cache_creation_input_tokens?, cache_read_input_tokens?, total_tokens?}, modelUsage, permission_denials, error?{type,message}}",
+      "v1_preview_adds": "total_cost_usd, stop_reason, errors[]",
+      "structured": "--json-schema <schema> puts validated output in structured_output (headless only)",
+      "side_channels": "--json-fd <fd> / --json-file <path>"
+    },
+    "stream_format": "NDJSON Claude-Code-style messages: system init {tools, mcp_servers, model, permission_mode, qwen_code_version, skills}, assistant, user, result; --include-partial-messages adds stream events."
+  },
+  "modes": {
+    "read_only_flags": [
+      "--approval-mode plan"
+    ],
+    "plan_flags": [
+      "--approval-mode plan"
+    ],
+    "auto_approve_flags": [
+      "--approval-mode auto-edit",
+      "--approval-mode auto (LLM classifier)",
+      "--approval-mode yolo",
+      "-y/--yolo"
+    ],
+    "sandbox_flags": [
+      "-s/--sandbox [true|false|docker|podman|sandbox-exec]",
+      "--sandbox-image <image>"
+    ]
+  },
+  "models": [
+    {
+      "id": "qwen3.8-max",
+      "notes": "Flagship"
+    },
+    {
+      "id": "qwen3.7-plus",
+      "notes": ""
+    },
+    {
+      "id": "qwen3-coder-plus",
+      "notes": "Coder line"
+    },
+    {
+      "id": "qwen3-coder-next",
+      "notes": ""
+    },
+    {
+      "id": "qwen3.6-plus",
+      "notes": ""
+    },
+    {
+      "id": "qwen3.5-plus",
+      "notes": ""
+    },
+    {
+      "id": "glm-5",
+      "notes": "Third-party via Coding Plan"
+    },
+    {
+      "id": "kimi-k2.5",
+      "notes": "Third-party via Coding Plan"
+    },
+    {
+      "id": "MiniMax-M2.5",
+      "notes": "Third-party via Coding Plan"
+    }
+  ],
+  "model_flag": "-m/--model <id> (default from settings model.name; --fallback-model, --advisor)",
+  "effort_flag": null,
+  "sessions": {
+    "resume_flags": [
+      "-c/--continue",
+      "-r/--resume [id]",
+      "--session-id <id>",
+      "--fork-session",
+      "--worktree"
+    ]
+  },
+  "mcp": "Yes: --mcp-config, --allowed-mcp-server-names, --disable-mcp-server; servers in settings.json.",
+  "skills_plugins": "Skills (reported in init), extensions (-e/--extensions), --bare / --safe-mode to disable customizations.",
+  "unique_powers": [
+    "--json-schema structured output in headless",
+    "Run budgets: --max-wall-time (exit 55), --max-tool-calls, --max-subagent-depth",
+    "LLM-classifier auto approval mode",
+    "Agent Arena, Dynamic Workflows, channels (Telegram etc.), qwen serve daemon",
+    "SDKs in TS/Python/Java",
+    "Multi-provider auth (OpenAI/Anthropic/Gemini compatible)"
+  ],
+  "quota": {
+    "plans": "Qwen OAuth Plus/Pro subscription; ModelStudio Coding Plan (weekly quota) / Token Plan; QwenCloud Token Plan; BYOK pay-per-token",
+    "rate_limits": "Coding Plan has weekly quota; exact numbers not in CLI docs",
+    "how_to_inspect_headless": null,
+    "budget_flags": [
+      "--max-session-turns",
+      "--max-wall-time",
+      "--max-tool-calls",
+      "--max-subagent-depth"
+    ]
+  },
+  "pricing_notes": "No free tier mentioned in current auth docs. Coding Plan/Token Plan via Alibaba Cloud ModelStudio; BYOK billed by provider.",
+  "strengths": [
+    {
+      "claim": "SWE-bench Verified 76.40-77.80% with Qwen 3.7 Max (vendor-reported)",
+      "evidence_url": "https://github.com/QwenLM/qwen-code",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "Claude-Code-compatible JSON/stream-json result schema with usage and permission_denials",
+      "evidence_url": "https://qwenlm.github.io/qwen-code-docs/en/users/features/headless/",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "Richest headless budget controls of the group (turns, wall time, tool calls)",
+      "evidence_url": "https://github.com/QwenLM/qwen-code/blob/v0.28.4/packages/cli/src/config/top-level-options.ts",
+      "date": "2026-11-25",
+      "kind": "opinion"
+    }
+  ],
+  "weaknesses": [
+    {
+      "claim": "Qwen OAuth is browser-only and unusable in CI; needs API key path for headless",
+      "evidence_url": "https://qwenlm.github.io/qwen-code-docs/en/users/configuration/auth/",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "No headless quota/usage inspection command",
+      "evidence_url": "https://qwenlm.github.io/qwen-code-docs/en/users/features/headless/",
+      "date": "2026-11-25",
+      "kind": "opinion"
+    },
+    {
+      "claim": "Fast release cadence with 1.0 preview changing result fields",
+      "evidence_url": "https://github.com/QwenLM/qwen-code/releases",
+      "date": "2026-11-25",
+      "kind": "opinion"
+    }
+  ],
+  "gotchas": [
+    "-o json emits an ARRAY; take the last element for the result.",
+    "Positional query and -p cannot be combined; -p text is appended to piped stdin.",
+    "--max-wall-time exits with code 55.",
+    "qwen auth subcommand no longer exists."
+  ],
+  "docs_urls": [
+    "https://qwenlm.github.io/qwen-code-docs/en/users/features/headless/",
+    "https://qwenlm.github.io/qwen-code-docs/en/users/configuration/auth/",
+    "https://github.com/QwenLM/qwen-code"
+  ],
+  "last_verified": "2026-11-25",
+  "source_of_flags": "source"
+}

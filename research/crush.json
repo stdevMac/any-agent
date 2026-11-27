@@ -1,0 +1,85 @@
+{
+  "id": "crush",
+  "label": "Charm Crush",
+  "vendor": "Charm (charmbracelet)",
+  "binary": "crush",
+  "installed_locally": false,
+  "version_checked": "v0.102.0 (GitHub release 2026-11-19)",
+  "install": "brew install charmbracelet/tap/crush  (or: npm install -g @charmland/crush; go install github.com/charmbracelet/crush@latest)",
+  "auth": {
+    "methods": ["Provider API key env vars (ANTHROPIC_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY, OPENROUTER_API_KEY, HYPER_API_KEY, ...)", "crush login [hyper|copilot|openai|grok] (-f to force)", "crush.json provider config / top-level env", "Local models (Ollama, LM Studio, llama.cpp) auto-discovered"],
+    "login_status_cmd": null,
+    "notes": "`crush run` fails with 'no providers configured' if none is set up; configure via interactive `crush` once or config/env."
+  },
+  "headless": {
+    "argv_example": ["crush", "run", "--quiet", "Generate a README for this project"],
+    "prompt_passing": {
+      "positional": true,
+      "flag": null,
+      "stdin": "Yes: piped stdin is prepended to the positional prompt (MaybePrependStdin)",
+      "glued_flag_value": "cobra/pflag: --model=value accepted",
+      "after_double_dash": "cobra/pflag: args after -- are positional (prompt words joined by spaces)"
+    },
+    "output_formats": ["text (final response to stdout)"],
+    "json_shape": {
+      "text": null,
+      "usage": "Post-run only: `crush session last --json` / `crush session show <id> --json` -> {id, uuid, title, created, modified, cost, prompt_tokens, completion_tokens, total_tokens, skills[], messages[{id, role, created, model, provider, parts[{type}]}]}",
+      "session": "Post-run: `crush session last --json` .id",
+      "cost": "Post-run: session show/last --json .cost",
+      "errors": null,
+      "notes": "`crush run` itself has no JSON output flag."
+    },
+    "stream_format": null
+  },
+  "modes": {
+    "read_only_flags": null,
+    "plan_flags": null,
+    "auto_approve_flags": ["crush run auto-approves all permission requests for the session (source)", "-y / --yolo (count: -y skip prompts but block dangerous commands, -yy allow them too)"],
+    "sandbox_flags": null
+  },
+  "models": [
+    {"id": "provider/model", "notes": "Any model from configured providers (Catwalk catalog; `crush update-providers`); 'model' or 'provider/model' to disambiguate", "default": null}
+  ],
+  "model_flag": "-m / --model <model|provider/model> (also --small-model)",
+  "effort_flag": "--reasoning-effort <level> (levels depend on model; invalid values rejected listing accepted values)",
+  "sessions": {
+    "resume_flags": ["-s / --session <id>", "-C / --continue (most recent)", "crush session list|show|last|delete|rename [--json]"]
+  },
+  "mcp": "Yes: stdio/http/sse transports, OAuth for http/sse; `mcp add` with --timeout, --header, --env, --disabled-tools.",
+  "skills_plugins": "Agent Skills (SKILL.md) from ~/.config/crush/skills, ~/.agents/skills, ~/.claude/skills, .crush/skills, .claude/skills, .cursor/skills; --prompt name=path overrides built-in prompts; LSP integration (`lsp add`).",
+  "unique_powers": [
+    "LSP-backed code context",
+    "Huge provider catalog incl. local models and Copilot/ChatGPT/Grok subscription logins",
+    "Client/server architecture (crush serve, --host) so runs can attach to a running server",
+    "`crush stats` usage statistics across projects"
+  ],
+  "quota": {
+    "plans": ["BYO provider keys", "Charm Hyper", "GitHub Copilot / ChatGPT / Grok account logins"],
+    "rate_limits": null,
+    "how_to_inspect_headless": "Per-session cost/tokens via `crush session last --json`; aggregate via `crush stats` (--all, --crawl-dir). No provider quota inspection.",
+    "budget_flags": null
+  },
+  "pricing_notes": "Open-source (FSL license); costs are the provider's.",
+  "strengths": [
+    {"claim": "Simple one-shot `crush run` with stdin piping and session continue", "evidence_url": "https://github.com/charmbracelet/crush/blob/main/internal/cmd/run.go", "date": "2026-11-25", "kind": "measured"},
+    {"claim": "Session cost/tokens retrievable as JSON after run", "evidence_url": "https://github.com/charmbracelet/crush/blob/main/internal/cmd/session.go", "date": "2026-11-25", "kind": "measured"}
+  ],
+  "weaknesses": [
+    {"claim": "No JSON/stream-JSON output for `crush run`", "evidence_url": "https://github.com/charmbracelet/crush/blob/main/internal/cmd/run.go", "date": "2026-11-25", "kind": "measured"},
+    {"claim": "No read-only or plan flag for headless runs; run auto-approves all permissions", "evidence_url": "https://github.com/charmbracelet/crush/blob/main/internal/cmd/run.go", "date": "2026-11-25", "kind": "measured"}
+  ],
+  "gotchas": [
+    "`crush run` auto-approves every permission request; restrict via crush.json permissions (allow/deny tools) instead.",
+    "Use --quiet to hide the spinner in scripts; --verbose sends logs to stderr.",
+    "If attaching to an older server lacking auto-approve endpoint, tool calls needing permission wait forever (warning logged).",
+    "Concurrent runs: use -s/--session to target a session; --continue picks most recent."
+  ],
+  "docs_urls": [
+    "https://github.com/charmbracelet/crush",
+    "https://github.com/charmbracelet/crush/blob/main/internal/cmd/run.go",
+    "https://github.com/charmbracelet/crush/blob/main/internal/cmd/root.go",
+    "https://github.com/charmbracelet/crush/releases"
+  ],
+  "last_verified": "2026-11-25",
+  "source_of_flags": "source"
+}

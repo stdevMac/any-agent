@@ -1,0 +1,52 @@
+{
+  "date": "2026-11-26",
+  "how": "any-agent ask/fanout with short prompts on macOS with the user's own logins: cross-host calls (each CLI as the host running any-agent), resume with a secret word, --image with a red PNG, write mode without --cwd, quota commands. One run each.",
+  "results": {
+    "codex": [
+      "As host: ran any-agent itself, route skipped codex, calling codex from codex was refused without --allow-self, ANY_AGENT_MAX_DEPTH=1 refused the nested call.",
+      "--resume works (`exec ... resume <id> -- P`, recalled a secret word). --image works (named the colour of a PNG).",
+      "write mode with no --cwd runs in a scratch folder and any-agent returns the files it made (scratch_dir, files)."
+    ],
+    "vibe": [
+      "As host: called codex and got the answer back; route skipped vibe.",
+      "--resume works. write mode with no --cwd returned the created file."
+    ],
+    "grok": [
+      "As host: ran any-agent and the nested call answered.",
+      "--resume works, and a resumed call cost $0.017 (cached) against $0.064 for a fresh one. --effort low did not cut a fresh call's cost: ~30k input tokens of system prompt dominate.",
+      "`grok usage --json` exists but says the plan limit is not available headless.",
+      "write mode passed in a temp git folder (created the file, $0.078, 24 s)."
+    ],
+    "copilot": [
+      "As host: ran any-agent and the nested call answered, but its summary first misquoted the inner JSON (invented a field) and then corrected itself: check relayed numbers.",
+      "--resume works.",
+      "write mode passed in a temp git folder (created the file, 15 s, 1 premium request)."
+    ],
+    "hermes": [
+      "--resume works.",
+      "`hermes usage --json` gives provider limit windows (used percent and reset time); any-agent usage now shows them.",
+      "--image is not supported with --cli (\"Unsupported gateway CLI options: --image\"), so any-agent refuses images for hermes."
+    ],
+    "agy": [
+      "Quota error \"Resets in 1h20m32s\" put agy on a cooldown: the next ask was refused and route listed it under cooling_down until the stated time.",
+      "read/write still unverified: the cooldown was still active when the write test ran."
+    ],
+    "kilo": [
+      "Failed: api.kilo.ai refused connections, then \"Model not found: kilo/stealth/glyph-cluster\". Resume and image are not verified."
+    ],
+    "opencode": [
+      "Has `opencode stats` (local token and cost totals) but no remaining-quota command."
+    ],
+    "ollama": [
+      "Installed via Homebrew (0.40.18). chat passes with `--model gemma3:270m` (291 MB pull): ~1-2 s per answer, local, no cost or quota. `ollama serve` must be running.",
+      "A prompt of `--help` after `--` is passed as text, not a flag. ollama writes terminal control codes even into a pipe; any-agent strips them.",
+      "gemma3:270m scored 0/6 on the mini eval: fine for plumbing checks, useless for real answers. Pull a bigger model for real work."
+    ],
+    "llm": [
+      "Installed via Homebrew (0.38) with the llm-ollama plugin; local models are named `ollama/<model>` (e.g. `--model ollama/gemma3:270m`). chat passes in ~1-2 s.",
+      "Without a plugin model the default is OpenAI and fails with \"No key found\"; any-agent shows that error.",
+      "llm logs every prompt and answer to logs.db by default; any-agent passes `--no-log` (verified: 0 threads logged).",
+      "Homebrew gotcha: pydantic's link step stopped on a conflict, leaving broken package metadata, so `llm install llm-ollama` failed with \"No package metadata was found\". Workaround: install the plugin with llm's own pip and `--no-deps`."
+    ]
+  }
+}

@@ -1,0 +1,156 @@
+{
+  "id": "muse",
+  "label": "Muse Code",
+  "vendor": "Meta",
+  "binary": "muse",
+  "installed_locally": false,
+  "version_checked": null,
+  "install": "curl -fsSL https://dev.meta.ai/install.sh | bash  (Windows: irm https://dev.meta.ai/install.ps1 | iex)",
+  "auth": {
+    "methods": [
+      "browser sign-in (interactive /login)",
+      "API key via META_API_KEY (checked first; required for CI)",
+      "Meta Managed Account must use API key"
+    ],
+    "login_status_cmd": null,
+    "notes": "`muse logout` clears stored session/key (does not unset META_API_KEY)."
+  },
+  "headless": {
+    "argv_example": [
+      "muse",
+      "exec",
+      "--json",
+      "--disable-approval",
+      "--max-model-steps",
+      "200",
+      "--model",
+      "muse-spark-1.2",
+      "Refactor the auth module and run the tests."
+    ],
+    "prompt_passing": "positional to `muse exec`, or --prompt-file PATH; stdin/-- behavior not documented",
+    "output_formats": [
+      "text",
+      "--json (JSONL events on stdout)",
+      "`muse export --session <uuid> --out run.json`"
+    ],
+    "json_shape": {
+      "text": null,
+      "usage": null,
+      "session": "session uuid usable with --session-id",
+      "cost": null,
+      "errors": "exit codes 0 ok / 1 failed or cancelled (incl. --max-model-steps hit) / 2 usage / 130,143 signals"
+    },
+    "stream_format": "JSONL events (`muse schema` prints the session protocol JSON schema)"
+  },
+  "modes": {
+    "read_only_flags": "permission profile Read-only (settings permissions.default_profile)",
+    "plan_flags": null,
+    "auto_approve_flags": "--disable-approval (keeps sandbox); --approval-mode never; --yolo (no approval, no sandbox, trusts workspace)",
+    "sandbox_flags": "--sandbox-network proxy-only|restricted|unrestricted; --disable-sandbox; --approval-mode on-request|untrusted|never; --approval-judge off"
+  },
+  "models": [
+    {
+      "id": "muse-spark-1.2",
+      "notes": "documented default",
+      "default": true
+    },
+    {
+      "id": "muse-spark-1.3",
+      "notes": "listed on pricing page; 1M ctx",
+      "default": false
+    },
+    {
+      "id": "muse-ember-1.0",
+      "notes": "cheap tier",
+      "default": false
+    },
+    {
+      "id": "Muse Wonder",
+      "notes": "flagship (exact id not verified); Terminal-Bench 4.1 #18 at 47.0%",
+      "default": false
+    }
+  ],
+  "model_flag": "--model <id>",
+  "effort_flag": "--reasoning-effort none|minimal|low|medium|high(default)|xhigh|max|ultra (Meta provider rejects none)",
+  "sessions": {
+    "resume_flags": [
+      "--session-id <uuid>",
+      "--allow-workspace-switch"
+    ]
+  },
+  "mcp": "Yes: mcp_servers in ~/.config/muse/settings.json (stdio/streamable_http, mode required|optional); `muse mcp login|logout <server>`",
+  "skills_plugins": "Skills (.agents/skills/<id>/SKILL.md; `muse skills list|inspect|enable|install|validate|import --from claude|codex`), hooks (.muse/hooks.json), custom agents, TypeScript SDK @muse-code/sdk, `muse serve`",
+  "unique_powers": [
+    "Built-in OS sandbox with network proxy approval per destination",
+    "Auto-review approval judge",
+    "Imports skills from Claude/Codex",
+    "3D asset generation",
+    "Reads AGENTS.md or CLAUDE.md",
+    "Cheap 'contributor' model tiers ($0.10/$0.20 per M)"
+  ],
+  "quota": {
+    "plans": [
+      "Everyday $5/mo",
+      "High $15/mo (5x)",
+      "Power $50/mo (20x)",
+      "Maximum $200/mo (80x)",
+      "pay-as-you-go API"
+    ],
+    "rate_limits": "Everyday: 10-50 prompts per 5 hours; higher tiers multiply",
+    "how_to_inspect_headless": null,
+    "budget_flags": "--max-model-steps"
+  },
+  "pricing_notes": "muse-spark-1.2/1.3 $1.25 in / $0.15 cached / $4.25 out per M tokens; contributor variants $0.10/$0.002/$0.20 (data used for training).",
+  "strengths": [
+    {
+      "claim": "Muse Code + Muse Wonder scores 47.0% on Terminal-Bench 4.1 (rank 18)",
+      "evidence_url": "https://www.tbench.ai/leaderboard",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "Documented CI flow with exit codes, JSONL, step cap, sandbox",
+      "evidence_url": "https://dev.meta.ai/docs/muse-code/extending",
+      "date": "2026-11-25",
+      "kind": "measured"
+    }
+  ],
+  "weaknesses": [
+    {
+      "claim": "Trails Claude Code/Codex/Copilot/Antigravity by ~15-25 points on Terminal-Bench 4.1",
+      "evidence_url": "https://www.tbench.ai/leaderboard",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "Linux sandbox needs bubblewrap and non-musl build in CI",
+      "evidence_url": "https://dev.meta.ai/docs/muse-code/extending",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "No headless command to check remaining usage; dashboard only",
+      "evidence_url": "https://dev.meta.ai/docs/muse-code/auth",
+      "date": "2026-11-25",
+      "kind": "measured"
+    }
+  ],
+  "gotchas": [
+    "Untrusted checkout ignores AGENTS.md/CLAUDE.md until trusted",
+    "Required MCP servers abort the run if they fail (default mode=required)",
+    "Hooks and MCP tools run outside the sandbox",
+    "settings.json must contain \"schema_version\": 1",
+    "Exit 0 means the turn completed, not that the work is correct",
+    "Contributor model tiers send data for training"
+  ],
+  "docs_urls": [
+    "https://dev.meta.ai/docs/muse-code",
+    "https://dev.meta.ai/docs/muse-code/extending",
+    "https://dev.meta.ai/docs/muse-code/permissions",
+    "https://dev.meta.ai/docs/muse-code/configuration",
+    "https://dev.meta.ai/docs/muse-code/auth",
+    "https://dev.meta.ai/lp/muse-code/"
+  ],
+  "source_of_flags": "docs",
+  "last_verified": "2026-11-25"
+}

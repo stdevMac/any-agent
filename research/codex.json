@@ -1,0 +1,114 @@
+{
+  "id": "codex",
+  "label": "OpenAI Codex CLI",
+  "vendor": "OpenAI",
+  "binary": "codex",
+  "version_checked": "codex-cli 0.171.0",
+  "install": "Not verified this session. A local `codex update` subcommand exists [local]. Docs: https://learn.chatgpt.com/docs (developers.openai.com/codex/* now 308-redirects there).",
+  "sources_legend": "[local] = seen in `codex --help`, `codex exec --help` or `codex debug models` on 0.171.0; [docs] = seen at learn.chatgpt.com/docs on 2026-11-25",
+  "auth": {
+    "methods": [
+      "ChatGPT account login: `codex login` (browser) or `codex login --device-auth` [local]",
+      "API key: `codex login --with-api-key` (reads stdin) [local]; or CODEX_API_KEY set inline for one `codex exec` run [docs]",
+      "Access token: `codex login --with-access-token` (stdin) [local]"
+    ],
+    "login_status_cmd": "codex login status",
+    "notes": "Prints 'Logged in using <method>' or 'Not logged in' [local; observed 'Logged in using ChatGPT']. This matches clis.ts. The docs warn not to set CODEX_API_KEY job-wide in CI that runs repository-controlled code [docs]."
+  },
+  "headless": {
+    "argv_example": ["codex", "exec", "--json", "--sandbox", "read-only", "-m", "gpt-6.2-sol", "--", "<prompt>"],
+    "prompt_passing": "Positional PROMPT after `exec`. `-` reads the prompt from stdin. Piped stdin plus a prompt argument appends the stdin as a <stdin> context block [local + docs]. Progress goes to stderr; only the final agent message goes to stdout [docs].",
+    "output_formats": ["text (final message on stdout)", "jsonl (--json)", "file (-o/--output-last-message FILE)", "schema-constrained final message (--output-schema FILE)"],
+    "json_shape": "JSONL events: thread.started{thread_id}; turn.started; item.started / item.completed{item{id, type, text|command|status...}}, where item types are agent_message, reasoning, command execution, file change, MCP tool call, web search, plan update; turn.completed{usage{input_tokens, cached_input_tokens, output_tokens, reasoning_output_tokens}}; turn.failed{error}; error{message} [docs + clis.ts]. The answer is the last item.completed whose item.type is agent_message.",
+    "stream_format": "Same JSONL on stdout, one event per line, in real time [docs]."
+  },
+  "modes": {
+    "read_only_flags": ["-s/--sandbox read-only (this is the DEFAULT for codex exec) [local + docs]"],
+    "plan_flags": [],
+    "plan_notes": "No plan flag in local help. A `plan_mode_reasoning_effort` config key is mentioned only in community configs (unverified).",
+    "auto_approve_flags": [
+      "--approve-for-me (routes approval requests through automatic review, with the workspace-write sandbox) [local + docs]",
+      "--dangerously-bypass-approvals-and-sandbox [local]",
+      "-a/--ask-for-approval on-request|never (top-level `codex` only; not listed in `codex exec --help`) [local]",
+      "-c approval_policy=\"never\" (config key) [docs]"
+    ],
+    "sandbox_flags": ["-s/--sandbox read-only|workspace-write|danger-full-access [local]", "--add-dir <dir> (extra writable root) [local]", "`codex sandbox` subcommand runs a command under the Codex sandbox [local]"]
+  },
+  "models": [
+    {"id": "gpt-6.2-sol", "notes": "Priority 1 in the catalog: 'fast, go-to model for coding and everyday work'. 500k context (max 872k), default effort low, text+image input. The 'priority'/Fast service tier gives 2x speed at higher usage [local debug models]. The real default is unconfirmed: config.toml sets none and the docs example uses gpt-6.1-sol.", "default": true},
+    {"id": "gpt-6.2-astra", "notes": "'Most capable model for complex coding and professional work'. 272k context, default effort low [local]"},
+    {"id": "gpt-6.1-terra", "notes": "Strongest at visual understanding and computer use. 500k context [local]"},
+    {"id": "gpt-6.1-sol", "notes": "Previous generation, 500k [local]"},
+    {"id": "gpt-6-astra", "notes": "Previous generation, 272k. Tops Terminal-Bench 2.1 inside Codex CLI [local + leaderboard]"},
+    {"id": "gpt-6-sol", "notes": "Legacy, default effort medium [local]"},
+    {"id": "gpt-6-luna", "notes": "Fast and affordable; the most messages per plan window. No `ultra` effort [local + docs pricing]"},
+    {"id": "gpt-5.6-sol / gpt-5.6-terra / gpt-5.6-luna / gpt-5.5", "notes": "Legacy. gpt-5.5 supports efforts low-xhigh only [local]"},
+    {"id": "gpt-daybreak-blue-latest / gpt-daybreak-red-latest", "notes": "Hidden cyber models, used with --cyber-access-program [local]"}
+  ],
+  "model_flag": "-m/--model <slug> [local]; --oss with --local-provider lmstudio|ollama for local models [local]; -p/--profile <name> for a config profile [local]",
+  "effort_flag": "No dedicated flag. Use `-c model_reasoning_effort=\"<level>\"` (key shown in docs config-basic). Per-model levels from `codex debug models`: low, medium, high, xhigh, max, plus `ultra` ('maximum reasoning with automatic task delegation') on most non-luna models [local + docs].",
+  "sessions": {
+    "resume_flags": ["codex exec resume <SESSION_ID> [PROMPT] [local + docs]", "codex exec resume --last [PROMPT] [local + docs]", "codex exec resume --all (any cwd) [local]", "codex exec fork [local]"],
+    "continue_flags": ["codex exec resume --last [local]"],
+    "notes": "A resumed session keeps its cwd, workspace roots and sandbox. Put -C/--sandbox/--add-dir BEFORE `resume` to override them [docs]. --ephemeral skips writing the rollout, so the run cannot be resumed [local + docs]."
+  },
+  "worktree_support": "--worktree on `codex exec` and `codex exec resume` [local]; -C/--cd <dir> [local]. Must run in a git repo unless --skip-git-repo-check is passed [local + docs].",
+  "mcp": {
+    "supported": true,
+    "add_cmd": "codex mcp add <NAME> (--url <URL> | -- <COMMAND...>) [--env K=V] [--bearer-token-env-var VAR] [--oauth-client-id ..] [--oauth-client-registration auto|cimd|dcr] [local]. Also list/get/remove/login/logout. Project-defined MCP servers load only in trusted projects (--trust). A failing server with `required = true` aborts the run [docs]."
+  },
+  "skills_plugins": {
+    "supported": true,
+    "format": "Plugins from marketplaces: `codex plugin add|list|remove|marketplace` [local]. AGENTS.md instructions. Skill folder format not verified this session.",
+    "location": "$CODEX_HOME (default ~/.codex)/config.toml for config [docs]. Plugin and skill paths not verified."
+  },
+  "subagents": "`codex agents` subcommand [local]; `ultra` effort performs 'automatic task delegation' [local debug models]. Details not verified.",
+  "web_search": "Top-level `codex --search` enables live web search (not listed under exec) [local]. Config `web_search = \"cached\"|\"indexed\"|\"live\"|\"disabled\"`, default \"cached\" (on by default for local chats) [docs]. In exec use `-c web_search=\"live\"` (config override; not tested).",
+  "multimodal_in": "Images: -i/--image <FILE>... on exec and resume [local]. Catalog models accept text+image [local].",
+  "unique_powers": [
+    "`codex review` / `codex exec review` for non-interactive code review: --uncommitted, --base BRANCH, --commit SHA [local]",
+    "--output-schema FILE gives a JSON-Schema-constrained final answer [local + docs]",
+    "`ultra` effort with automatic task delegation [local]",
+    "Read-only sandbox by default in exec: safe to delegate analysis [docs]",
+    "OS-level sandbox modes (workspace-write) that most rivals lack [local]",
+    "codex cloud tasks; app-server / exec-server for embedding [local]",
+    "Local OSS models through --oss --local-provider ollama|lmstudio [local]"
+  ],
+  "quota": {
+    "plans": "Included in ChatGPT Free, Go, Plus, Pro, Business, Edu and Enterprise. API-key use is billed separately at API rates [docs pricing].",
+    "rate_limits": "Plus and Standard Business get estimated local messages per 5-hour window (e.g. GPT-6.2 Sol about 17-180; GPT-6 Luna about 350-3,000). Pro currently has no 5-hour limit. Weekly limits may apply. Cloud tasks use more of the allowance. Plus/Pro can extend with ChatGPT credits; Enterprise/Edu flexible pricing has no fixed limits [docs pricing].",
+    "how_to_inspect_headless": null,
+    "how_to_inspect_notes": "`/status` only inside an interactive session; dashboard at chatgpt.com/codex/settings/usage [docs]. exec JSONL gives per-turn token usage only, with no remaining-quota field [docs].",
+    "budget_flags": []
+  },
+  "pricing_notes": "Usage counts against the ChatGPT plan when logged in with ChatGPT. The 'priority'/Fast service tier on gpt-6.2-sol is 2x speed with increased usage [local]. No per-run spend cap flag.",
+  "strengths": [
+    {"claim": "Codex CLI + GPT-6 Astra is #1 on Terminal-Bench 2.1 at 87.4% +/-1.8. Codex CLI + GPT-5.5 is #3 at 83.2%.", "evidence_url": "https://snorkel.ai/leaderboard/terminal-bench-2-1/", "date": "entries 2026-09-03 / 2026-04-23; retrieved 2026-11-25", "kind": "measured"},
+    {"claim": "Codex CLI was the top-ranked named CLI agent on Terminal-Bench 2.0 (82.2% with GPT-5.5).", "evidence_url": "https://ssojet.com/blog/best-cli-coding-agents-ranked", "date": "2026-06-07", "kind": "measured (third-party compilation)"},
+    {"claim": "It is the safest default for unattended delegation: exec is read-only sandboxed unless widened, with JSONL events and schema output.", "evidence_url": "https://learn.chatgpt.com/docs/non-interactive-mode", "date": "2026-11-25", "kind": "opinion"},
+    {"claim": "It has large context windows: 500k on gpt-6.2-sol and gpt-6.1-*, max 872k.", "evidence_url": "local: codex debug models (0.171.0)", "date": "2026-11-25", "kind": "documented"}
+  ],
+  "weaknesses": [
+    {"claim": "Plus-tier 5-hour windows are tight on the flagship model (about 17-180 local messages for GPT-6.2 Sol).", "evidence_url": "https://learn.chatgpt.com/docs/pricing", "date": "2026-11-25", "kind": "documented"},
+    {"claim": "There is no standardized SWE-bench Pro entry for GPT-6.x models (Claude Opus 5.5 reports 89.9%, vendor-reported).", "evidence_url": "https://www.morphllm.com/swe-bench-pro", "date": "2026-10", "kind": "measured (absence)"},
+    {"claim": "Claude Opus 5.5 leads LMArena WebDev (Oct 2026), and one Sept 2026 aggregator puts GPT 6 Astra Max at #1, so evidence for frontend work is mixed.", "evidence_url": "https://www.developersdigest.tech/benchmarks/lmarena", "date": "2026-10-17", "kind": "measured (conflicting sources)"},
+    {"claim": "There are no headless quota visibility, budget flag, or dedicated effort flag.", "evidence_url": "local: codex exec --help (0.171.0)", "date": "2026-11-25", "kind": "documented"}
+  ],
+  "gotchas": [
+    "codex exec has no hard no-tools flag (clis.ts comment holds on 0.171.0). The read-only sandbox is already the default, so clis.ts passing `--sandbox read-only` is redundant but harmless.",
+    "Fails outside a git repo unless --skip-git-repo-check (clis.ts passes it for scratch dirs).",
+    "-a/--ask-for-approval and --search are top-level `codex` flags and are NOT in `codex exec --help`. Use -c approval_policy=... / -c web_search=... instead.",
+    "`--full-auto` is no longer supported; use --sandbox workspace-write and/or --approve-for-me [docs].",
+    "Global options such as -C and --sandbox must come BEFORE the `resume` subcommand to apply [docs].",
+    "Project config and project MCP servers load only for trusted projects; pass --trust or they are skipped silently [docs].",
+    "--ignore-user-config and --ignore-rules give reproducible runs [local + docs].",
+    "The final message is on stdout and the progress log is on stderr even without --json [docs]."
+  ],
+  "docs_urls": [
+    "https://learn.chatgpt.com/docs/non-interactive-mode",
+    "https://learn.chatgpt.com/docs/pricing",
+    "https://learn.chatgpt.com/docs/config-file/config-basic",
+    "https://developers.openai.com/codex (redirects to learn.chatgpt.com/docs)"
+  ],
+  "last_verified": "2026-11-25"
+}

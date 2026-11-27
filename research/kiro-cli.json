@@ -1,0 +1,108 @@
+{
+  "id": "kiro-cli",
+  "label": "Kiro CLI",
+  "vendor": "AWS (Kiro)",
+  "binary": "kiro-cli",
+  "installed_locally": false,
+  "version_checked": "3.6.2 (changelog, released 2026-11-25)",
+  "install": "curl -fsSL https://cli.kiro.dev/install | bash",
+  "auth": {
+    "methods": [
+      "kiro-cli login (Builder ID / Google / GitHub social login for free license; IAM Identity Center for pro license via --license pro --identity-provider <URL> --region <REGION>)",
+      "kiro-cli login --use-device-flow (remote/SSH)",
+      "KIRO_API_KEY env var for headless (Pro, Pro+, Pro Max, Power subscribers only; admins of managed subscriptions must enable key generation)"
+    ],
+    "login_status_cmd": "kiro-cli whoami --format json",
+    "notes": "A stored login takes precedence over KIRO_API_KEY; run `kiro-cli logout` to force the key, or unset the key to keep the stored login. Org governance (MCP restrictions, model access, web fetch) applies to headless sessions."
+  },
+  "headless": {
+    "argv_example": ["kiro-cli", "chat", "--no-interactive", "--v3", "--trust-all-tools", "--output-format", "stream-json", "Summarize open TODOs in src/"],
+    "prompt_passing": {
+      "positional": true,
+      "flag": null,
+      "stdin": "Yes: if stdin is piped and no positional is given, the whole stream is the instruction. On V2/V3 do not supply both; stdin is read only when no positional exists.",
+      "glued_flag_value": "Documented for --trust-tools=<ids>; not applicable to the prompt itself (positional).",
+      "after_double_dash": null
+    },
+    "output_formats": ["text (default, first response printed to stdout)", "stream-json (JSON Lines; requires --v2/--v3 or --agent-engine v2|v3)"],
+    "json_shape": {
+      "text": null,
+      "usage": null,
+      "session": "runError.data.sessionId (string|null); 3.5.0+ cloud runs emit a `cloudSession` record (fields undocumented). Session id otherwise not printed machine-readably (GitHub issue #9066, closed not planned).",
+      "cost": null,
+      "errors": "{\"type\":\"runError\",\"data\":{\"sessionId\",\"stage\",\"message\",\"errorType?\",\"retryErrorType?\"}} ends a failed V3 run; errorType/retryErrorType (e.g. THROTTLING) omitted when unclassified and absent on V2.",
+      "notes": "Each line is a self-contained JSON object with a `type`. Completion and interruption records exist but their schemas are undocumented. Only runError and cloudSession are documented."
+    },
+    "stream_format": "JSON Lines on stdout via --output-format stream-json (V2/V3 only)"
+  },
+  "modes": {
+    "read_only_flags": null,
+    "plan_flags": ["--mode spec (V3, 3.5.0+, local only; spec-driven planning mode)"],
+    "auto_approve_flags": ["--trust-all-tools", "--trust-tools=<ids>"],
+    "sandbox_flags": ["--sandbox (require local command sandbox; exit if it cannot start)", "--cloud (run V3 task in managed cloud sandbox)", "--repo <owner/repository>"]
+  },
+  "models": [
+    {"id": "auto", "notes": "Model router labeled 'recommended'; may route outside approved list / outside EU on EU profiles", "default": null},
+    {"id": "Claude Opus 5.5", "notes": "Display name; 2.0x credits; 1M context. Exact CLI id via `kiro-cli chat --list-models --format json`"},
+    {"id": "Claude Sonnet 5.5", "notes": "Display name; 1.3x credits; 1M context"},
+    {"id": "Claude Haiku 5.5", "notes": "Display name; 0.06x credits up to 100K tokens, 0.3x above"},
+    {"id": "Claude Fable 5.1", "notes": "Display name; 6x credits; Enterprise; US inference only"},
+    {"id": "GPT-5.6 Sol", "notes": "Display name; 4.4x credits up to 272K, 8.8x above"},
+    {"id": "GPT-5.6 Terra", "notes": "Display name; 2.2x credits up to 272K"},
+    {"id": "GPT-5.6 Luna", "notes": "Display name; 0.6x credits up to 272K"},
+    {"id": "Grok 4.7", "notes": "Display name; experimental; not on Free tier"},
+    {"id": "Kimi K3", "notes": "Display name; 2.4x; US only"},
+    {"id": "Qwen3 Coder Next", "notes": "Display name; open weight; 0.05x; experimental"}
+  ],
+  "model_flag": "--model <MODEL>",
+  "effort_flag": "--effort <low|medium|high|xhigh|max>",
+  "sessions": {
+    "resume_flags": ["--resume / -r (newest session in this directory; with --cloud the newest cloud session)", "--resume-id <ID>", "--resume-picker (interactive)", "--list-sessions", "--delete-session <ID>"]
+  },
+  "mcp": "Yes. `kiro-cli mcp add|remove|list|import|status|idp`; workspace/global scope; OAuth modes browser/enterprise/auto; --require-mcp-startup exits code 3 if any server fails.",
+  "skills_plugins": "Skills (kiro.dev/docs/skills), custom agents (`kiro-cli agent list|create|edit|validate|set-default`, --agent), hooks (PreToolUse can rewrite inputs, PermissionRequest, SubagentStop, Pre/PostCompact).",
+  "unique_powers": [
+    "Spec mode (--mode spec) for spec-driven development",
+    "Managed cloud sandbox sessions (--cloud, --repo) including VPC connectivity (3.5.0)",
+    "Hook system that can rewrite tool inputs and answer permission prompts",
+    "Credit-based access to many vendors' models (Claude, GPT, Grok, Kimi, open-weight) under one subscription"
+  ],
+  "quota": {
+    "plans": ["Free $0 / 50 credits", "Pro $20 / 1,000 credits", "Pro+ $40 / 2,000", "Pro Max $100 / 5,000", "Power $200 / 10,000", "Teams/Enterprise $20/seat, 500 pooled credits per seat", "Add-on credits $0.04/credit"],
+    "rate_limits": "Throttling surfaced as runError retryErrorType THROTTLING; numeric limits not documented.",
+    "how_to_inspect_headless": null,
+    "budget_flags": null
+  },
+  "pricing_notes": "Credits consumed per request with per-model multipliers (e.g. Opus 5.5 2.0x, Haiku 5.5 0.06x). Session credit usage shown in /usage and status line (3.1.0) but interactive only; dashboard updates at least every 5 minutes.",
+  "strengths": [
+    {"claim": "Rich documented headless mode with API-key auth, stream-json, explicit exit codes (3 MCP failure, 4 agent/mode not found)", "evidence_url": "https://kiro.dev/docs/cli/headless/", "date": "2026-11-25", "kind": "measured"},
+    {"claim": "Very fast release cadence (3.0.0 to 3.6.2 in November 2026)", "evidence_url": "https://kiro.dev/changelog/cli/", "date": "2026-11-25", "kind": "measured"},
+    {"claim": "Broad multi-vendor model catalog with transparent credit multipliers", "evidence_url": "https://kiro.dev/docs/models/available-models/", "date": "2026-11-25", "kind": "measured"}
+  ],
+  "weaknesses": [
+    {"claim": "No single-JSON result for chat and no machine-readable session id/credits in headless; feature request closed as not planned", "evidence_url": "https://github.com/kirodotdev/Kiro/issues/9066", "date": "2026-09-15", "kind": "measured"},
+    {"claim": "stream-json event schema largely undocumented beyond runError", "evidence_url": "https://kiro.dev/docs/cli/headless/", "date": "2026-11-25", "kind": "measured"},
+    {"claim": "Closed-source binary", "evidence_url": "https://github.com/aws/amazon-q-developer-cli", "date": "2026-11-25", "kind": "measured"}
+  ],
+  "gotchas": [
+    "Headless default harness is V2 unless --v3/--agent-engine v3 is passed; name the harness explicitly.",
+    "--output-format stream-json requires V2 or V3 engine; not in the chat flag table, documented only in headless guide.",
+    "Stored login overrides KIRO_API_KEY.",
+    "--trust-tools cannot approve Hook confirmations; without --trust-all-tools they are denied.",
+    "--agent overrides --mode (warning on stderr); --mode spec with --cloud exits 4.",
+    "New V2/V3 prompt exceeding context window exits 1.",
+    "KIRO_HEADLESS_WORKFLOW_TIMEOUT_SECS default 21600; invalid values silently fall back.",
+    "V3 enables knowledge and code intelligence by default; saved compaction/toolSearch settings apply to headless."
+  ],
+  "docs_urls": [
+    "https://kiro.dev/docs/cli/headless/",
+    "https://kiro.dev/docs/reference/cli-commands/",
+    "https://kiro.dev/changelog/cli/",
+    "https://kiro.dev/docs/models/available-models/",
+    "https://kiro.dev/pricing/",
+    "https://kiro.dev/docs/mcp/",
+    "https://kiro.dev/docs/skills/"
+  ],
+  "last_verified": "2026-11-25",
+  "source_of_flags": "docs"
+}

@@ -1,0 +1,69 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+process.env.ANY_AGENT_HOME = mkdtempSync(join(tmpdir(), "aa-guard-"));
+const G = await import("../plugins/any-agent/scripts/lib/guard.mjs");
+const { buildArgs, readHermesUsage, CLIS } = await import("../plugins/any-agent/scripts/lib/registry.mjs");
+
+test("quota reset text becomes a delay", () => {
+  assert.equal(G.parseResetMs("Individual quota reached. Resets in 1h24m39s."), (3600 + 24 * 60 + 39) * 1000);
+  assert.equal(G.parseResetMs("rate limited, retry after 30s"), 30000);
+  assert.equal(G.parseResetMs("try again in 5 minutes"), 300000);
+  assert.equal(G.parseResetMs("no hint here"), null);
+});
+
+test("quota failure sets a cooldown that preflight honours", () => {
+  const now = Date.now();
+  assert.equal(G.noteFailure({ ok: false, cli: "x1", error: "syntax error" }), null);
+  const c = G.noteFailure({ ok: false, cli: "agy", error: "RESOURCE_EXHAUSTED (code 429): Resets in 2m" }, now);
+  assert.ok(Math.abs(Date.parse(c.until) - (now + 120000)) < 1000);
+  assert.match(G.preflight("agy"), /cooling down/);
+  assert.equal(G.preflight("agy", { ignoreCooldown: true }), null);
+  const d = G.noteFailure({ ok: false, cli: "grok", error: "429 too many requests" }, now);
+  assert.equal(d.stated, false);
+  G.clearCooldown("agy");
+  assert.equal(G.preflight("agy"), null);
+});
+
+test("daily cap reads reported cost from today's ledger", () => {
+  const today = new Date().toISOString();
+  writeFileSync(join(process.env.ANY_AGENT_HOME, "ledger.jsonl"),
+    [{ ts: today, cost_usd: 0.4 }, { ts: today, cost_usd: 0.2 }, { ts: "2020-01-01T00:00:00Z", cost_usd: 9 }].map((r) => JSON.stringify(r)).join("\n") + "\n");
+  assert.equal(G.spentToday(), 0.6);
+  process.env.ANY_AGENT_DAILY_USD = "0.5";
+  assert.match(G.preflight("codex"), /reached ANY_AGENT_DAILY_USD/);
+  process.env.ANY_AGENT_DAILY_USD = "1";
+  assert.equal(G.preflight("codex"), null);
+  delete process.env.ANY_AGENT_DAILY_USD;
+});
+
+test("resume and image flags land before the prompt; unsupported ones refused", () => {
+  const c = buildArgs("codex", { prompt: "P", mode: "chat", scratch: true, resume: "abc", images: ["/tmp/a.png"] });
+  // codex: resume is a subcommand after the exec flags
+  assert.deepEqual(c.slice(-4), ["resume", "abc", "--", "P"]);
+  assert.ok(c.indexOf("--sandbox") < c.indexOf("resume"));
+  const k = buildArgs("kilo", { prompt: "P", mode: "yolo", resume: "ses_1", images: ["/tmp/a.png"] });
+  assert.deepEqual(k.slice(-4), ["--session=ses_1", "--file=/tmp/a.png", "--", "P"]);
+  assert.ok(buildArgs("grok", { prompt: "P", mode: "chat", resume: "s" }).includes("--resume=s"));
+  assert.throws(() => buildArgs("goose", { prompt: "P", mode: "chat", resume: "s" }), /no verified resume/);
+  assert.throws(() => buildArgs("grok", { prompt: "P", mode: "chat", images: ["/tmp/a.png"] }), /no verified image/);
+  assert.throws(() => buildArgs("vibe", { prompt: "P", mode: "chat", resume: "--yolo" }));
+  assert.throws(() => buildArgs("kilo", { prompt: "P", mode: "yolo", images: ["rel.png"] }), /absolute/);
+});
+
+test("grok defaults to low effort for chat/read only", () => {
+  assert.ok(buildArgs("grok", { prompt: "P", mode: "chat" }).includes("--reasoning-effort=low"));
+  assert.ok(buildArgs("grok", { prompt: "P", mode: "chat", effort: "high" }).includes("--reasoning-effort=high"));
+  assert.ok(!buildArgs("grok", { prompt: "P", mode: "write", cwd: "/tmp" }).some((a) => a.startsWith("--reasoning-effort")));
+});
+
+test("hermes usage reader keeps windows only", () => {
+  const r = readHermesUsage(JSON.stringify({ provider: "anthropic", plan: null, windows: [{ label: "Current week", used_percent: 69, resets_at: "2026-11-29T20:59:59Z", detail: null }], account: "me" }));
+  assert.deepEqual(r.windows[0], { label: "Current week", used_percent: 69, resets_at: "2026-11-29T20:59:59Z" });
+  assert.ok(!JSON.stringify(r).includes("me\""));
+  assert.throws(() => readHermesUsage(JSON.stringify({ unavailable_reason: "no credential" })), /no credential/);
+  assert.deepEqual(CLIS.hermes.quota.args, ["usage", "--json"]);
+});

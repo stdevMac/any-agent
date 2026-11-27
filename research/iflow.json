@@ -1,0 +1,135 @@
+{
+  "id": "iflow",
+  "label": "iFlow CLI",
+  "vendor": "iFlow (Alibaba)",
+  "binary": "iflow",
+  "installed_locally": false,
+  "version_checked": "0.5.19 (npm @iflow-ai/iflow-cli)",
+  "install": [
+    "npm i -g @iflow-ai/iflow-cli",
+    "bash -c \"$(curl -fsSL https://cloud.iflow.cn/iflow-cli/install.sh)\""
+  ],
+  "auth": {
+    "methods": [
+      "iFlow web login",
+      "IFLOW_API_KEY env (+ IFLOW_BASE_URL, IFLOW_MODEL_NAME)"
+    ],
+    "login_status_cmd": null,
+    "notes": "Service announced shutdown on 2026-04-17; likely non-functional now."
+  },
+  "headless": {
+    "argv_example": [
+      "iflow",
+      "-p",
+      "Explain this repo",
+      "-y",
+      "-o",
+      "exec-info.json"
+    ],
+    "prompt_passing": {
+      "positional": false,
+      "flag": "-p/--prompt <text>",
+      "stdin": "stdin is read and -p text appended",
+      "glued_equals": "yargs: --prompt=value works",
+      "after_double_dash": null
+    },
+    "output_formats": [
+      "text",
+      "--stream"
+    ],
+    "json_shape": {
+      "text": "plain stdout",
+      "execution_info": "stderr block <Execution Info>{...}</Execution Info> and -o file: {session-id, conversation-id, assistantRounds, executionTimeMs, tokenUsage{input,output,total}, terminationReason?}",
+      "usage": "tokenUsage",
+      "session": "session-id",
+      "cost": null,
+      "errors": "terminationReason"
+    },
+    "stream_format": "--stream streams text"
+  },
+  "modes": {
+    "read_only_flags": null,
+    "plan_flags": [
+      "--plan"
+    ],
+    "auto_approve_flags": [
+      "-y/--yolo"
+    ],
+    "sandbox_flags": [
+      "-s/--sandbox",
+      "--sandbox-image"
+    ],
+    "other": [
+      "--default"
+    ]
+  },
+  "models": [
+    {
+      "id": "Kimi K2 / Qwen3 Coder / DeepSeek v3",
+      "notes": "former free hosted models",
+      "default": null
+    }
+  ],
+  "model_flag": "-m/--model",
+  "effort_flag": "--thinking",
+  "sessions": {
+    "resume_flags": [
+      "-c/--continue",
+      "-r/--resume"
+    ]
+  },
+  "mcp": {
+    "supported": true,
+    "flag": "--allowed-mcp-server-names"
+  },
+  "skills_plugins": "-e extensions (Gemini CLI style)",
+  "unique_powers": [
+    "Execution info JSON with token usage",
+    "--max-turns/--max-tokens/--timeout budgets",
+    "--checkpointing",
+    "--experimental-acp"
+  ],
+  "quota": {
+    "plans": "free hosted models",
+    "rate_limits": null,
+    "how_to_inspect_headless": "tokenUsage in Execution Info",
+    "budget_flags": [
+      "--max-turns",
+      "--max-tokens",
+      "--timeout"
+    ]
+  },
+  "pricing_notes": "Was free; service shut down 2026-04-17.",
+  "strengths": [
+    {
+      "claim": "Headless run emits token usage and session id",
+      "evidence_url": "https://github.com/iflow-ai/iflow-cli",
+      "date": "2026-11-25",
+      "kind": "measured"
+    }
+  ],
+  "weaknesses": [
+    {
+      "claim": "README announces service shutdown on April 17, 2026",
+      "evidence_url": "https://github.com/iflow-ai/iflow-cli",
+      "date": "2026-04-17",
+      "kind": "measured"
+    },
+    {
+      "claim": "Gemini CLI fork; little differentiation",
+      "evidence_url": "https://github.com/iflow-ai/iflow-cli",
+      "date": "2026-11-25",
+      "kind": "opinion"
+    }
+  ],
+  "gotchas": [
+    "Dead service: treat as unusable",
+    "Execution info goes to stderr, not stdout"
+  ],
+  "docs_urls": [
+    "https://github.com/iflow-ai/iflow-cli",
+    "https://github.com/iflow-ai/iflow-cli/blob/main/docs_en/configuration/settings.md"
+  ],
+  "last_verified": "2026-11-25",
+  "source_of_flags": "source"
+}

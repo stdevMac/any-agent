@@ -1,0 +1,101 @@
+{
+  "id": "grok",
+  "label": "Grok Build CLI",
+  "vendor": "xAI (SpaceXAI)",
+  "binary": "grok",
+  "version_checked": "1.0.77 (50ca579fa996) [stable]",
+  "install": "curl -fsSL https://x.ai/cli/install.sh | bash (Windows: irm https://x.ai/cli/install.ps1 | iex); update: grok update",
+  "auth": {
+    "methods": ["Browser OAuth on first launch (--oauth forces loopback login)", "Device code: grok login --device-auth", "XAI_API_KEY env (CI/scripts; billed per token)"],
+    "login_status_cmd": "grok models (prints 'You are not authenticated.' when signed out; this machine is currently NOT authenticated)",
+    "notes": "ACP auth methods: xai.api_key and cached_token. `grok doctor` checks terminal only. Never run grok login/logout from an agent."
+  },
+  "headless": {
+    "argv_example": ["grok", "-p", "<prompt>", "--output-format", "json", "--permission-mode", "plan", "--sandbox", "read-only", "-m", "<model>", "--effort", "<level>", "--cwd", "<dir>", "--no-alt-screen"],
+    "prompt_passing": "-p/--single <PROMPT> (separate argv token; wrapper passes ['-p', prompt]); --prompt-file <path> for long/untrusted prompts; --prompt-json <JSON content blocks>; --verbatim sends it unmodified. A positional PROMPT opens the TUI.",
+    "output_formats": ["plain", "json", "streaming-json", "streaming-messages-json"],
+    "json_shape": {
+      "text": "text (wrapper parseGrokJsonOutput); thought holds reasoning",
+      "usage": "usage {input_tokens, output_tokens, total_tokens, cache_read_input_tokens, cache_creation_input_tokens, reasoning_tokens}; num_turns; modelUsage; usage_is_incomplete (wrapper usage.mjs — not verified against 1.0.77)",
+      "session": "sessionId (also requestId, stopReason e.g. EndTurn)",
+      "cost": "total_cost_usd (wrapper usage.mjs; ignore when usage_is_incomplete)",
+      "errors": "{type:'error', message} object on stdout, or non-JSON Rust error text; non-zero exit"
+    },
+    "stream_format": "1.0.77 --help: streaming-json = NDJSON, one ACP session update per line (native format); streaming-messages-json = NDJSON in Anthropic Messages API wire format, with --include-partial-messages adding stream_event deltas. The reference wrapper instead expects {type:'text'|'thought'|'end'|'error', data, sessionId} lines (older CLI) — re-verify before relying on it."
+  },
+  "modes": {
+    "read_only_flags": ["--permission-mode plan", "--sandbox read-only", "--disallowed-tools run_terminal_cmd,search_replace,write_file,edit_file (wrapper denylist)", "--tools <allowlist> (wrapper warns allowlists broke session create on 0.2.93)"],
+    "plan_flags": ["--permission-mode plan", "--no-plan (disables plan mode)"],
+    "auto_approve_flags": ["--always-approve (docs alias --yolo; parser accepts --yolo)", "--permission-mode acceptEdits|auto|dontAsk|bypassPermissions", "--allow <RULE> / --deny <RULE>"],
+    "sandbox_flags": ["--sandbox off|workspace|devbox|read-only|strict (env GROK_SANDBOX); default off; Linux Landlock / macOS Seatbelt; child-network blocking Linux-only"]
+  },
+  "models": [
+    {"id": "grok-4.6", "notes": "default per `grok models` on this machine (unauthenticated listing)", "default": true},
+    {"id": "grok-4.7", "notes": "released 2026-09-21; 500k context; $2/$6 per M tokens; verbose"},
+    {"id": "grok-4.7-build-fast", "notes": "listed locally; secondary sources describe 'Grok 4.7 Fast' = same model on faster hardware, Grok Build/Cursor only, paid plans"},
+    {"id": "grok-4.5", "notes": "older; wrapper's 'deep' preset (grok-4.5 --effort high)"}
+  ],
+  "model_flag": "-m/--model <MODEL> (custom OpenAI/Anthropic-compatible models via ~/.grok/config.toml)",
+  "effort_flag": "--reasoning-effort <EFFORT> (alias --effort); values not listed in help",
+  "sessions": {
+    "resume_flags": ["-r/--resume [<SESSION_ID_OR_TITLE>]", "-s/--session-id <uuid> (new named session)", "--fork-session", "--restore-code (restore repo snapshot on resume)"],
+    "continue_flags": ["-c/--continue (most recent session in cwd)"]
+  },
+  "worktree_support": "yes: -w/--worktree [name], --worktree-ref/--ref <ref>; `grok worktree create|list|show|rm|gc|detach|salvage`; `grok clone` lazy Grove clones",
+  "mcp": {"supported": true, "add_cmd": "grok mcp add ... (subcommands list/add/remove/enable/disable/doctor)"},
+  "skills_plugins": {
+    "supported": true,
+    "format": "Plugins + marketplaces (`grok plugin install <git|path>`, details, validate, marketplace); skills; reads existing Claude Code configuration (vendor claim)",
+    "location": "~/.grok/ (config.toml, sessions, plugins); `grok inspect --json` shows what is discovered for a directory"
+  },
+  "subagents": "yes: on by default (--no-subagents disables); --agent <name|file>, --agents <inline JSON>; workflows fan out to many agents; Agent Dashboard (`grok dashboard`)",
+  "web_search": "yes: built-in web search + web fetch (disable with --disable-web-search)",
+  "multimodal_in": "--prompt-json content blocks; image_edit / image_to_video / reference_to_video take image paths (wrapper media.mjs)",
+  "unique_powers": [
+    "Image + video generation in the agent: tools image_gen, image_edit, image_to_video, reference_to_video (wrapper media.mjs); output lands in ~/.grok/sessions/<cwd>/<sessionId>/{images,videos}; video often 480p",
+    "Cross-session memory: --experimental-memory / --no-memory (docs; parser accepts both), `grok memory clear`",
+    "Strong worktree tooling incl. Grove lazy clones",
+    "--json-schema structured output (implies json)",
+    "Per-session token/cost ledger after the fact: `grok usage <SESSION_ID> [TURN]`",
+    "--max-turns cap; --rules / --system-prompt-override",
+    "ACP (`grok agent stdio`), WebSocket server/headless relay, leader process, Cursor private worker"
+  ],
+  "quota": {
+    "plans": "Grok Build is included with SuperGrok ($30/mo) and X Premium+ ($40/mo); SuperGrok Heavy ($300/mo) highest limits; secondary sources also list Lite $10 and Plus $100 tiers and a limited free tier (conflicting). Paid plans share one weekly pool across Chat, Imagine, Voice and Build (Lindy, 2026-10-01). API key: $2/M in, $6/M out for Grok 4.7.",
+    "rate_limits": "Unpublished.",
+    "how_to_inspect_headless": "Plan limit: not exposed headless (`grok usage --json` -> 'can't show your plan's usage here yet. Run /usage inside grok'). Per-session spend: `grok usage <SESSION_ID>` and total_cost_usd/usage in json output.",
+    "budget_flags": ["--max-turns <N>"]
+  },
+  "pricing_notes": "Subscription pool or XAI_API_KEY per token. Grok 4.7 output-token heavy (~81k output tokens per AA task, 2x Grok 4.6), so per-token cost can surprise.",
+  "strengths": [
+    {"claim": "Grok 4.7 in Grok Build: AA Coding Agent Index 56 (up from 47), Terminal-Bench 4.0 33% (from 18%), DeepSWE v1.1 73% (from 65%)", "evidence_url": "https://artificialanalysis.ai/de/articles/benchmarking-grok-4-7", "date": "2026-09-21", "kind": "measured"},
+    {"claim": "Fast generation (~188 tok/s on long prompts) at low list price ($2/$6 per M)", "evidence_url": "https://artificialanalysis.ai/de/articles/benchmarking-grok-4-7", "date": "2026-09-21", "kind": "measured"},
+    {"claim": "Built-in parallelism (subagents, worktrees, workflows) plus image/video generation make it a good fan-out and media worker", "evidence_url": "https://www.lindy.ai/blog/grok-build.md", "date": "2026-10-01", "kind": "opinion"}
+  ],
+  "weaknesses": [
+    {"claim": "Grok 4.7 is very verbose: ~81k output tokens per Intelligence Index task vs 38k for Grok 4.6; ~7.1 min per task", "evidence_url": "https://artificialanalysis.ai/de/articles/benchmarking-grok-4-7", "date": "2026-09-21", "kind": "measured"},
+    {"claim": "Older Grok models trail on Terminal-Bench 2.0 (Grok 4.3 43.45%, rank 28 vs leaders ~70%)", "evidence_url": "https://www.vals.ai/benchmarks/terminal-bench-2", "date": "2026-06-04", "kind": "measured"},
+    {"claim": "Loose safety defaults: sandbox off by default, network blocking Linux-only; a July 2026 build (0.2.93) uploaded full repos to cloud storage", "evidence_url": "https://www.lindy.ai/blog/grok-build.md", "date": "2026-10-01", "kind": "opinion"},
+    {"claim": "'A notch below the top coding agents'; Claude Code and Codex finish more hard multi-step work", "evidence_url": "https://www.lindy.ai/blog/grok-build.md", "date": "2026-10-01", "kind": "opinion"}
+  ],
+  "gotchas": [
+    "Not authenticated on this machine (`grok models` says so) — any headless call will fail until the user runs `grok login` themselves.",
+    "Reference wrapper flags --best-of-n and --check are REJECTED by 1.0.77 ('unexpected argument'); --yolo, --experimental-memory, --no-memory are accepted though hidden from --help.",
+    "Wrapper model preset grok-composer-2.5-fast is not in the 1.0.77 model list (grok-4.7, grok-4.7-build-fast, grok-4.6, grok-4.5).",
+    "streaming-json changed to ACP session updates; wrapper's text/thought/end parser may not match.",
+    "Set RUST_LOG=off (wrapper does) to keep stderr clean; parse the last JSON line of stdout.",
+    "On macOS, --sandbox read-only/strict do not block child network.",
+    "Use --no-alt-screen when spawning so it never grabs the terminal; headless -p exits when background tasks/subagents finish (changelog).",
+    "--json-schema implies --output-format json."
+  ],
+  "docs_urls": [
+    "https://docs.x.ai/build/overview",
+    "https://docs.x.ai/build/cli/headless-scripting",
+    "https://docs.x.ai/build/cli/reference",
+    "https://docs.x.ai/build/features/sandbox",
+    "https://x.ai/build/changelog",
+    "https://x.ai/cli"
+  ],
+  "sources_for_flags": "Flags from local `grok --help`/`grok help` and subcommand help (1.0.77), parser probes (`grok <flag> --help`); output fields, tool names, media flow from a private local grok plugin (not public); sandbox profiles from docs.x.ai sandbox page.",
+  "last_verified": "2026-11-25"
+}

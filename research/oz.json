@@ -1,0 +1,123 @@
+{
+  "id": "oz",
+  "label": "Warp Oz CLI",
+  "vendor": "Warp",
+  "binary": "oz",
+  "installed_locally": false,
+  "version_checked": "0.2026.11.18.08.17.stable_06 (Homebrew cask)",
+  "install": [
+    "brew tap warpdotdev/warp && brew install --cask oz",
+    "sudo apt install oz-stable"
+  ],
+  "auth": {
+    "methods": [
+      "oz login",
+      "WARP_API_KEY env",
+      "--api-key"
+    ],
+    "login_status_cmd": "oz whoami --output-format json",
+    "notes": "Separate interactive binary 'warp' (Warp Agent CLI: brew install --cask warp-agent-cli) has no headless mode; oz is legacy but still supported (formerly warp-cli)."
+  },
+  "headless": {
+    "argv_example": [
+      "oz",
+      "agent",
+      "run",
+      "--prompt",
+      "Fix the lint errors",
+      "-C",
+      "/path/to/repo"
+    ],
+    "prompt_passing": {
+      "positional": false,
+      "flag": "--prompt <text> or --saved-prompt <id>",
+      "stdin": null,
+      "glued_equals": null,
+      "after_double_dash": null
+    },
+    "output_formats": [
+      "text"
+    ],
+    "json_shape": null,
+    "stream_format": "text streamed to stdout; --output-format documented only for whoami"
+  },
+  "modes": {
+    "read_only_flags": null,
+    "plan_flags": null,
+    "auto_approve_flags": [
+      "--profile <ID> (profile permissions: agent_decides|always_ask|always_allow)"
+    ],
+    "sandbox_flags": [
+      "oz agent run-cloud (runs in cloud environment, -e/--environment)"
+    ]
+  },
+  "models": [
+    {
+      "id": "see oz model list",
+      "notes": "Warp-hosted models",
+      "default": null
+    }
+  ],
+  "model_flag": "--model <MODEL_ID>",
+  "effort_flag": null,
+  "sessions": {
+    "resume_flags": null,
+    "inspect": "oz run list | oz run get | oz run conversation get"
+  },
+  "mcp": {
+    "supported": true,
+    "flag": "--mcp <UUID|json file|inline json> (repeatable)"
+  },
+  "skills_plugins": "--skill <SPEC>; -f/--file YAML/JSON run config",
+  "unique_powers": [
+    "oz agent run-cloud with --harness oz|claude|codex",
+    "--computer-use in cloud runs",
+    "--share and -n/--name for shareable runs",
+    "--parent-run-id for orchestration"
+  ],
+  "quota": {
+    "plans": "Warp credits-based plans",
+    "rate_limits": null,
+    "how_to_inspect_headless": null,
+    "budget_flags": null
+  },
+  "pricing_notes": "Consumes Warp AI credits; /usage shows credits interactively.",
+  "strengths": [
+    {
+      "claim": "Cloud runs can host third-party harnesses (claude, codex)",
+      "evidence_url": "https://docs.warp.dev/agents/cli/reference.md",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "Inline MCP and skill specs per run",
+      "evidence_url": "https://docs.warp.dev/agents/cli/reference.md",
+      "date": "2026-11-25",
+      "kind": "measured"
+    }
+  ],
+  "weaknesses": [
+    {
+      "claim": "No documented JSON output for agent run",
+      "evidence_url": "https://docs.warp.dev/agents/cli/reference.md",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "oz is labelled legacy; new warp CLI is interactive only",
+      "evidence_url": "https://docs.warp.dev/agents/cli/oz-cli.md",
+      "date": "2026-11-25",
+      "kind": "measured"
+    }
+  ],
+  "gotchas": [
+    "Two binaries: warp (interactive, --auto-approve, --resume) vs oz (headless)",
+    "No session resume flag on oz agent run"
+  ],
+  "docs_urls": [
+    "https://docs.warp.dev/agents/cli/oz-cli.md",
+    "https://docs.warp.dev/agents/cli/reference.md"
+  ],
+  "last_verified": "2026-11-25",
+  "source_of_flags": "docs"
+}

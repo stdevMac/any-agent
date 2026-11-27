@@ -1,0 +1,124 @@
+{
+  "id": "claude",
+  "label": "Claude Code",
+  "vendor": "Anthropic",
+  "binary": "claude",
+  "version_checked": "2.1.332 (Claude Code)",
+  "install": "Not verified this session. Local subcommands `claude install` and `claude update` exist [local --help]. Setup docs: https://code.claude.com/docs/en/setup",
+  "sources_legend": "[local] = seen in `claude --help` or subcommand --help on 2.1.332; [docs] = seen in official docs at code.claude.com on 2026-11-25",
+  "auth": {
+    "methods": [
+      "claude.ai subscription login: `claude auth login --claudeai` [local]",
+      "Console / API billing login: `claude auth login --console` [local]",
+      "SSO: `claude auth login --sso` [local]",
+      "ANTHROPIC_API_KEY env var (the only auth `--bare` accepts) [local + docs]",
+      "Long-lived token: `claude setup-token` [local]",
+      "Cloud providers (Bedrock, Google Cloud Agent Platform, Microsoft Foundry) [docs]"
+    ],
+    "login_status_cmd": "claude auth status --json",
+    "notes": "`claude auth status --json` prints keys loggedIn, authMethod, apiProvider, analyticsDisabled, projectsDirectory, configDirectory, loginExpiresAt, consoleProfileSignInOffered [local; observed loggedIn=false, authMethod=none on this machine]. `--text` gives human output. This matches clis.ts, which reads `loggedIn`. It spends no quota."
+  },
+  "headless": {
+    "argv_example": ["claude", "-p", "--output-format", "json", "--model", "sonnet", "--", "<prompt>"],
+    "prompt_passing": "Positional prompt after `-p`, with `--` before the prompt so a leading dash is safe (as clis.ts does). Piped stdin is also read; it is capped at 10MB [docs]. `--input-format stream-json` takes streamed user messages [local].",
+    "output_formats": ["text", "json", "stream-json"],
+    "json_shape": "A single object {type:'result', subtype:'success'|'error_*', is_error, result, session_id, total_cost_usd, usage{input_tokens, output_tokens, cache_read_input_tokens, ...}, modelUsage (per-model cost breakdown), permission_denials, structured_output (only with --json-schema)} [docs + clis.ts]. A failure prints its message as `result`, exits non-zero, and may still say subtype 'success' (e.g. 'Not logged in'), so check is_error and the exit code [clis.ts + docs].",
+    "stream_format": "`--output-format stream-json` requires `--verbose`. It prints NDJSON events: system/init (model, tools, mcp_servers, mcp_server_errors, plugins, plugin_errors, capabilities), assistant/user messages, system/api_retry (error categories include rate_limit and billing_error), permission_denied, and a final result event. `--include-partial-messages` adds stream_event text_delta chunks [docs + local]."
+  },
+  "modes": {
+    "read_only_flags": [
+      "--permission-mode plan [local]",
+      "--tools \"\" (no built-in tools) [local]",
+      "--restricted (removes code-running tools and WebFetch, ignores user/project/local settings, refuses bypassPermissions) [local]",
+      "--disallowedTools <names> [local]",
+      "--strict-mcp-config (only MCP servers from --mcp-config) [local]"
+    ],
+    "plan_flags": ["--permission-mode plan [local]"],
+    "auto_approve_flags": [
+      "--permission-mode acceptEdits|auto|dontAsk|bypassPermissions [local]",
+      "--allowedTools <names/patterns> [local]",
+      "--dangerously-skip-permissions [local]",
+      "--allow-dangerously-skip-permissions (makes bypass available without enabling it) [local]",
+      "--permission-prompts host|none [local]"
+    ],
+    "sandbox_flags": [
+      "No dedicated --sandbox flag in local help. Isolation comes from `--worktree`, `--cloud`/remote runs, or `--bare` + `--restricted` [local]."
+    ]
+  },
+  "models": [
+    {"id": "default", "notes": "Alias for the plan default. Opus 5.5 on Pro/Max/Ultra/Team/Enterprise/API; Microsoft Foundry defaults to Sonnet 4.5 [docs]", "default": true},
+    {"id": "opus", "notes": "Alias for Opus 5.5 on the Anthropic API (claude-opus-5-5). `best` is also an alias for opus [docs]"},
+    {"id": "sonnet", "notes": "Alias for Sonnet 5.5 on the Anthropic API. Cheaper; recommended by the docs for most coding tasks and for subagents [docs]"},
+    {"id": "haiku", "notes": "Alias for Haiku 5.5 (claude-haiku-5-5) [docs]"},
+    {"id": "fable", "notes": "Alias for Fable 5.2 (claude-fable-5-2). May bill to usage credits, and in -p mode it bills WITHOUT a consent prompt [docs]"},
+    {"id": "opusplan", "notes": "Opus while planning, Sonnet while executing [docs]"},
+    {"id": "sonnet[1m] / opus[1m]", "notes": "1M-context variants. Native 1M context on Fable, Sonnet 5+, Haiku 5.5 and Opus 4.7+ [docs]"},
+    {"id": "claude-fable-5-1, claude-fable-5, claude-opus-5, claude-opus-4-8, claude-opus-4-7, claude-opus-4-6, claude-opus-4-1, claude-sonnet-5, claude-sonnet-4-6, claude-sonnet-4-5-20250929, claude-haiku-4-5", "notes": "Full model IDs that can be pinned [docs]"}
+  ],
+  "model_flag": "--model <alias|full-id> [local]; --fallback-model <comma-separated list> [local]",
+  "effort_flag": "--effort low|medium|high|xhigh|max [local]. The default is medium on the 5.5-generation models [docs]. The docs also describe an `ultracode` effort setting that starts at xhigh [docs]; it is not listed in local --help choices.",
+  "sessions": {
+    "resume_flags": ["-r/--resume [id|name] [local]", "--fork-session (with resume or continue) [local]", "--session-id <uuid> (choose the id up front) [local]", "--from-pr [local]"],
+    "continue_flags": ["-c/--continue (most recent session in this cwd) [local]"]
+  },
+  "worktree_support": "-w/--worktree [name] creates and runs in a git worktree; --tmux [local]. Also --bg/--background, --cloud, --teleport and --remote-control for runs off this terminal [local].",
+  "mcp": {
+    "supported": true,
+    "add_cmd": "claude mcp add [-s local|user|project] [-t stdio|sse|http] [-e K=V] [-H 'Header: v'] <name> <commandOrUrl> [args...] [local]. Also: add-json, add-from-claude-desktop, list, get, remove, login, logout, serve (Claude Code itself as an MCP server). Per run: --mcp-config <file|json> plus --strict-mcp-config [local]."
+  },
+  "skills_plugins": {
+    "supported": true,
+    "format": "Skills are SKILL.md folders. Plugins bundle skills, agents, hooks and MCP servers, and are installed from marketplaces [local `claude plugin` + docs]",
+    "location": "~/.claude/skills, .claude/skills, and plugins via `claude plugin install` or per run with --plugin-dir / --plugin-url [local]. --disable-slash-commands turns skills off [local]."
+  },
+  "subagents": "Yes. Subagents are defined in .claude/agents or per run with --agents '<json>'; --agent <name> runs the main thread as an agent; `claude agents --json` lists them [local]. Agent teams are experimental (CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1) [docs]. --forward-subagent-text streams subagent text [local].",
+  "web_search": "Built-in WebSearch and WebFetch tools. --restricted removes WebFetch [local].",
+  "multimodal_in": "Images and files: --file [local]; images can be referenced in the prompt. --chrome adds browser control [local].",
+  "unique_powers": [
+    "--json-schema gives validated structured output in result.structured_output [local + docs]",
+    "--max-budget-usd hard-stops spend per -p run [local]",
+    "--bare gives a reproducible scripted run: no hooks, plugins, CLAUDE.md or keychain; API key only. Docs say it will become the default for -p [docs]",
+    "claude mcp serve exposes Claude Code as an MCP server [local]",
+    "--cloud / --bg / --teleport hand work to background or cloud sessions [local]",
+    "ultrareview subcommand: cloud multi-agent code review [local]",
+    "OpenTelemetry export of usage and cost [docs]"
+  ],
+  "quota": {
+    "plans": "Pro, Max, Ultra, Team (Standard/Premium seats), Enterprise; or Console API pay-per-token; or cloud providers. Team/Enterprise seats use a rolling 5-hour window plus a weekly window shared with Claude chat and Cowork. Usage credits extend usage past plan limits [docs costs page].",
+    "rate_limits": "Subscription: session (5-hour) and weekly limits plus model-specific limits ('You've hit your Opus limit'). API: org TPM/RPM limits [docs].",
+    "how_to_inspect_headless": null,
+    "how_to_inspect_notes": "No headless quota or remaining-limit command was found. /usage (interactive) shows plan usage bars and a usage-credits row; the status line can show cost. In -p runs, total_cost_usd and modelUsage are client-side estimates at list price, and resumed sessions report a cumulative total. stream-json system/api_retry events with category rate_limit or billing_error indicate a hit limit [docs].",
+    "budget_flags": ["--max-budget-usd <amount> (print mode only) [local]", "--fallback-model <list> [local]"]
+  },
+  "pricing_notes": "Subscription pricing is at claude.com/pricing. Enterprise average is about $13 per developer per active day, $150-250 per month [docs costs page]. Fable may draw on usage credits silently in -p mode [docs model-config].",
+  "strengths": [
+    {"claim": "Claude Code + Claude Fable 5 scores 83.8% +/-2.3 on Terminal-Bench 2.1 (#2 overall; best non-Codex harness). Claude Code + Opus 4.8 scores 78.9%.", "evidence_url": "https://snorkel.ai/leaderboard/terminal-bench-2-1/", "date": "entries 2026-06-09 / 2026-05-28; retrieved 2026-11-25", "kind": "measured"},
+    {"claim": "Claude Opus 5.5 (Max) is #1 on LMArena WebDev / Code Arena at 1807 Elo, which is strong for UI and frontend work.", "evidence_url": "https://www.developersdigest.tech/benchmarks/lmarena", "date": "2026-10-17 (third-party snapshot of lmarena.ai)", "kind": "measured"},
+    {"claim": "Claude Opus 5.5 reports 89.9% on SWE-bench Pro (vendor-reported; not a Scale standardized entry).", "evidence_url": "https://benchlm.ai/benchmarks/swe-bench-pro", "date": "2026-10 update", "kind": "measured (vendor-reported)"},
+    {"claim": "It has the richest headless controls of the three CLIs: JSON schema output, dollar budget cap, granular permission modes, bare mode, and a per-run agents and MCP config.", "evidence_url": "https://code.claude.com/docs/en/headless", "date": "2026-11-25", "kind": "opinion"}
+  ],
+  "weaknesses": [
+    {"claim": "It trails Codex CLI + GPT-6 Astra (87.4%) on Terminal-Bench 2.1.", "evidence_url": "https://snorkel.ai/leaderboard/terminal-bench-2-1/", "date": "2026-09-03 entry; retrieved 2026-11-25", "kind": "measured"},
+    {"claim": "Since v2.1.302, -p starts in Manual mode: tool permission prompts are denied unless pre-approved, so edits silently fail without --permission-mode or --allowedTools.", "evidence_url": "https://code.claude.com/docs/en/headless", "date": "2026-11-25", "kind": "documented"},
+    {"claim": "Without --bare, -p runs project hooks and .mcp.json servers even in untrusted folders, which is a risk when delegating into unknown repos.", "evidence_url": "https://code.claude.com/docs/en/headless", "date": "2026-11-25", "kind": "documented"},
+    {"claim": "Opus is the default on all plans and is the costliest model. Long sessions climb in usage fast; the docs recommend Sonnet for most tasks.", "evidence_url": "https://code.claude.com/docs/en/costs", "date": "2026-11-25", "kind": "documented"}
+  ],
+  "gotchas": [
+    "Always pass `--` before the prompt (clis.ts does this).",
+    "Check is_error AND the exit code: subtype can read 'success' on a failed turn (clis.ts).",
+    "stream-json requires --verbose. Older builds with --verbose and json print an array of events (clis.ts handles both).",
+    "--bare ignores OAuth/keychain and needs ANTHROPIC_API_KEY, so it is unusable for subscription-only users.",
+    "Fable in -p bills usage credits without a consent prompt. Pin --model explicitly.",
+    "--restricted --tools '' --strict-mcp-config is the clis.ts no-tools recipe; all three flags are confirmed in local 2.1.332 help.",
+    "Background work in -p waits up to a 10-minute cap (CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS). SIGTERM exits 143 [docs].",
+    "--no-session-persistence skips saving the session, so the run cannot be resumed [local]."
+  ],
+  "docs_urls": [
+    "https://code.claude.com/docs/en/headless",
+    "https://code.claude.com/docs/en/cli-reference",
+    "https://code.claude.com/docs/en/model-config",
+    "https://code.claude.com/docs/en/costs",
+    "https://code.claude.com/docs/llms.txt"
+  ],
+  "last_verified": "2026-11-25"
+}

@@ -1,0 +1,125 @@
+{
+  "id": "pi",
+  "label": "Pi coding agent (pi-mono)",
+  "vendor": "Mario Zechner / Earendil Works (open source)",
+  "binary": "pi",
+  "installed_locally": false,
+  "version_checked": null,
+  "install": "curl -fsSL https://pi.dev/install.sh | sh  (or npm install -g --ignore-scripts @earendil-works/pi-coding-agent; Node >= 22.19)",
+  "auth": {
+    "methods": [
+      "/login inside pi (subscription OAuth or API key for built-in providers)",
+      "provider API key env vars",
+      "--api-key (non-persistent, needs --model)"
+    ],
+    "login_status_cmd": null,
+    "notes": null
+  },
+  "headless": {
+    "argv_example": [
+      "pi",
+      "--mode",
+      "json",
+      "--model",
+      "anthropic/claude-sonnet-4.6:high",
+      "--no-session",
+      "Review this change"
+    ],
+    "prompt_passing": "positional; piped stdin prepended to first prompt; `--` stops option parsing; -p/--print for text-only",
+    "output_formats": [
+      "text (-p/--print final assistant text)",
+      "json (--mode json, JSONL events)",
+      "rpc (--mode rpc, JSONL commands on stdin)"
+    ],
+    "json_shape": {
+      "text": "message_end.message (authoritative final message); text_delta events",
+      "usage": "message_update.usage {input, output, cacheRead, cacheWrite, totalTokens}",
+      "session": "first record `session` {version, id, timestamp, cwd}",
+      "cost": "usage.cost {input, output, cacheRead, cacheWrite, total}",
+      "errors": "assistantMessageEvent type=error; auto_retry_end.finalError; agent_settled.aborted"
+    },
+    "stream_format": "JSONL: session, agent_start/end, turn_start/end, message_start/update/end, tool_execution_start/update/end, compaction_*, auto_retry_*"
+  },
+  "modes": {
+    "read_only_flags": "-t/--tools <allowlist> (e.g. read,grep,find,ls); -nt/--no-tools",
+    "plan_flags": null,
+    "auto_approve_flags": "no approval prompts by design (YOLO by default)",
+    "sandbox_flags": null
+  },
+  "models": [
+    {
+      "id": "provider/id with optional :<thinking> suffix",
+      "notes": "unified multi-provider LLM API; --models scope for cycling",
+      "default": null
+    }
+  ],
+  "model_flag": "--model <pattern> (+ --provider, --models)",
+  "effort_flag": "--thinking off..max (or :<level> suffix on --model)",
+  "sessions": {
+    "resume_flags": [
+      "-c/--continue",
+      "-r/--resume (selector, interactive)",
+      "--session <path|id>",
+      "--no-session"
+    ]
+  },
+  "mcp": "Not built in by design; available via extensions/packages",
+  "skills_plugins": "Extensions (-e), skills (--skill), prompt templates, themes, Pi packages via npm/git",
+  "unique_powers": [
+    "Minimal system prompt / small tool set; highly hackable TypeScript harness",
+    "Best-documented JSONL event schema incl. per-message cost",
+    "RPC mode + TypeScript SDK for embedding",
+    "Subscription logins for several providers"
+  ],
+  "quota": {
+    "plans": [
+      "Free OSS; pay provider"
+    ],
+    "rate_limits": "Provider-defined",
+    "how_to_inspect_headless": null,
+    "budget_flags": null
+  },
+  "pricing_notes": "Free; cost reported per message in JSON mode.",
+  "strengths": [
+    {
+      "claim": "Precise JSON event stream with usage and cost fields",
+      "evidence_url": "https://github.com/badlogic/pi-mono/blob/main/packages/coding-agent/docs/json.md",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "Popular minimal harness referenced in 2026 harness comparisons",
+      "evidence_url": "https://medium.com/tech-stackups/coding-agent-harness-comparison-2026-claude-code-codex-amp-opencode-gemini-cli-pi-command-ba441d499bc3",
+      "date": "2026-11-25",
+      "kind": "opinion"
+    }
+  ],
+  "weaknesses": [
+    {
+      "claim": "No sub-agents, plan mode, or MCP out of the box",
+      "evidence_url": "https://github.com/badlogic/pi-mono/blob/main/packages/coding-agent/README.md",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "No permission/sandbox layer - tools run unprompted",
+      "evidence_url": "https://github.com/badlogic/pi-mono/blob/main/packages/coding-agent/docs/cli.md",
+      "date": "2026-11-25",
+      "kind": "opinion"
+    }
+  ],
+  "gotchas": [
+    "Binary name `pi` is generic and may collide",
+    "Redirected stdin/stdout implies print mode unless --mode json/rpc",
+    "usage may stay 0 until completion for some providers",
+    "--api-key requires --model"
+  ],
+  "docs_urls": [
+    "https://github.com/badlogic/pi-mono/tree/main/packages/coding-agent",
+    "https://github.com/badlogic/pi-mono/blob/main/packages/coding-agent/docs/cli.md",
+    "https://github.com/badlogic/pi-mono/blob/main/packages/coding-agent/docs/json.md",
+    "https://pi.dev"
+  ],
+  "source_of_flags": "docs",
+  "last_verified": "2026-11-25"
+}

@@ -1,0 +1,13 @@
+{
+  "name": "any-agent",
+  "version": "0.1.0",
+  "description": "Call any agent CLI headlessly from any agent.",
+  "type": "module",
+  "bin": { "any-agent": "plugins/any-agent/scripts/any-agent.mjs" },
+  "scripts": { "test": "node --test tests/*.test.mjs",
+    "build-data": "node scripts/build-data.mjs",
+    "drift": "node scripts/drift.mjs",
+    "eval": "node scripts/eval.mjs" },
+  "engines": { "node": ">=18.18" },
+  "license": "MIT"
+}

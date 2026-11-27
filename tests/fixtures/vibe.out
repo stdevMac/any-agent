@@ -1,0 +1,62 @@
+[
+  {
+    "id": "user-turn-00000000000000000000000000000135-1",
+    "sessionId": "00000000-0000-4000-8000-000000000133",
+    "turnId": "turn-00000000000000000000000000000135",
+    "inputEntryId": null,
+    "createdAt": 1795661256223,
+    "updatedAt": 1795661256223,
+    "generationStatus": "completed",
+    "relatedEntryId": null,
+    "type": "message",
+    "role": "user",
+    "content": [
+      {
+        "type": "text",
+        "text": "Reply with exactly the word PONG and nothing else."
+      }
+    ],
+    "source": "turn_start",
+    "userDisplayContent": null,
+    "outcome": null
+  },
+  {
+    "id": "reasoning-00000000-0000-4000-8000-000000000134-0",
+    "sessionId": "00000000-0000-4000-8000-000000000133",
+    "turnId": "turn-00000000000000000000000000000135",
+    "inputEntryId": "user-turn-00000000000000000000000000000135-1",
+    "createdAt": 1795661259095,
+    "updatedAt": 1795661259095,
+    "generationStatus": "completed",
+    "relatedEntryId": null,
+    "type": "reasoning",
+    "text": "The user wants exactly \"PONG\" and nothing else. Simple.",
+    "summary": [],
+    "outcome": {
+      "type": "committed"
+    }
+  },
+  {
+    "id": "assistant-00000000-0000-4000-8000-000000000134",
+    "sessionId": "00000000-0000-4000-8000-000000000133",
+    "turnId": "turn-00000000000000000000000000000135",
+    "inputEntryId": "user-turn-00000000000000000000000000000135-1",
+    "createdAt": 1795661259095,
+    "updatedAt": 1795661259095,
+    "generationStatus": "completed",
+    "relatedEntryId": null,
+    "type": "message",
+    "role": "assistant",
+    "content": [
+      {
+        "type": "text",
+        "text": "PONG"
+      }
+    ],
+    "source": "harness",
+    "userDisplayContent": null,
+    "outcome": {
+      "type": "committed"
+    }
+  }
+]

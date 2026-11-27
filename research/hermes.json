@@ -1,0 +1,129 @@
+{
+  "id": "hermes",
+  "label": "Hermes Agent",
+  "vendor": "Nous Research (MIT)",
+  "binary": "hermes",
+  "installed_locally": true,
+  "version_checked": "Hermes Agent v0.23.1 (2026.9.24) stable",
+  "install": "curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash",
+  "auth": {
+    "methods": [
+      "Nous Portal OAuth (`hermes setup --portal`, `hermes portal`)",
+      "pooled provider credentials (`hermes auth add <provider>`)",
+      "provider API keys in ~/.hermes/.env",
+      "--api-key per launch",
+      "OAuth providers (Codex, Anthropic) via `hermes proxy`/auth"
+    ],
+    "login_status_cmd": "hermes auth status",
+    "notes": "`hermes status` shows all components; `hermes usage --json` shows account rate-limit windows."
+  },
+  "headless": {
+    "argv_example": [
+      "hermes",
+      "chat",
+      "--query=PROMPT",
+      "--oneshot",
+      "--cli",
+      "--format",
+      "stream-json",
+      "--yolo"
+    ],
+    "prompt_passing": "flag: -z/--oneshot PROMPT (top-level) or `hermes chat -q QUERY` / `--query-file PATH` ('-' = stdin, no shell interpretation). argparse, so --query=value glues.",
+    "output_formats": [
+      "text (final response only with -z)",
+      "stream-json (`hermes chat -q ... --format stream-json`, JSONL, implies --quiet)"
+    ],
+    "json_shape": {
+      "text": "stdout final response",
+      "usage": "--usage-file PATH writes JSON report: estimated cost, token counts, model, api_calls (written even on failure)",
+      "session": "-Q prints session info; --pass-session-id; resume by --resume <id>",
+      "cost": "estimated cost in --usage-file report",
+      "errors": null
+    },
+    "stream_format": "JSONL events via --format stream-json (event schema not documented in help)"
+  },
+  "modes": {
+    "read_only_flags": "-t/--toolsets to restrict toolsets",
+    "plan_flags": null,
+    "auto_approve_flags": "-z auto-bypasses approvals; --yolo bypasses dangerous-command prompts; --accept-hooks",
+    "sandbox_flags": "--worktree/-w isolated git worktree; --checkpoints filesystem checkpoints; --safe-mode/--ignore-user-config/--ignore-rules for isolation"
+  },
+  "models": [
+    {
+      "id": "any provider/model (e.g. anthropic/claude-sonnet-4.6, OpenRouter, Nous Portal, custom OpenAI-compatible)",
+      "notes": "default from config.yaml model.provider; fallback providers configurable",
+      "default": null
+    }
+  ],
+  "model_flag": "-m/--model (plus --provider, --base-url for custom)",
+  "effort_flag": "--reasoning none|minimal|low|medium|high|xhigh|max|ultra",
+  "sessions": {
+    "resume_flags": [
+      "--resume/-r <id|title|latest>",
+      "--continue/-c [name]",
+      "--create-if-missing",
+      "--in DIR"
+    ]
+  },
+  "mcp": "Yes: `hermes mcp` manages MCP server connections; `hermes acp` runs as an ACP server",
+  "skills_plugins": "Self-created/improving skills (agentskills.io standard), `hermes skills`, `hermes bundles`, `hermes plugins`, curator, hooks",
+  "unique_powers": [
+    "Persistent agent memory + auto-created skills that improve over use",
+    "Messaging gateway (Telegram/Discord/Slack/WhatsApp/Signal/Email), cron, webhooks, kanban, peer bot-to-bot DMs",
+    "--usage-file JSON cost/token report for every one-shot, even on failure",
+    "--run-budget SECONDS wall-clock cap and --max-turns",
+    "Mixture-of-Agents (`hermes moa`) and fallback providers",
+    "`hermes usage --json` exposes provider rate-limit windows headlessly"
+  ],
+  "quota": {
+    "plans": [
+      "Free OSS; pay chosen provider or Nous Portal"
+    ],
+    "rate_limits": "Provider-defined",
+    "how_to_inspect_headless": "hermes usage --json [--provider P]",
+    "budget_flags": "--max-turns N, --run-budget SECONDS, --usage-file PATH"
+  },
+  "pricing_notes": "Free/MIT; inference billed by provider (or Nous Portal subscription).",
+  "strengths": [
+    {
+      "claim": "Rich scripting surface: one-shot, stream-json, usage report, run budget, worktree isolation",
+      "evidence_url": "local `hermes --help` / `hermes chat --help` v0.23.1",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "Self-improving memory and skills across sessions",
+      "evidence_url": "https://github.com/NousResearch/hermes-agent",
+      "date": "2026-11-25",
+      "kind": "opinion"
+    }
+  ],
+  "weaknesses": [
+    {
+      "claim": "Loads user memory/AGENTS.md/skills by default, so runs are less reproducible unless --ignore-rules/--ignore-user-config is used",
+      "evidence_url": "local `hermes --help` v0.23.1",
+      "date": "2026-11-25",
+      "kind": "measured"
+    },
+    {
+      "claim": "stream-json event schema not documented in CLI help",
+      "evidence_url": "local `hermes chat --help` v0.23.1",
+      "date": "2026-11-25",
+      "kind": "measured"
+    }
+  ],
+  "gotchas": [
+    "Off a TTY, `hermes chat -q ... --oneshot` without `--cli` hung >3 min in gateway_connection; add `--cli` (classic REPL path) [live 2026-11-25]",
+    "-z auto-bypasses approvals - run in a worktree/sandbox",
+    "--usage-file only works with -z/--oneshot",
+    "On a TTY `hermes chat -q` seeds an interactive session unless --oneshot/-Q or non-TTY",
+    "Use --source tool to keep delegated runs out of user session lists",
+    "Default max-turns is 500"
+  ],
+  "docs_urls": [
+    "https://github.com/NousResearch/hermes-agent",
+    "https://hermes-agent.nousresearch.com"
+  ],
+  "source_of_flags": "local-help",
+  "last_verified": "2026-11-25"
+}

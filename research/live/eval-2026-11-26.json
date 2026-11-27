@@ -1,0 +1,424 @@
+{
+  "date": "2026-11-26",
+  "runs": [
+    "node scripts/eval.mjs codex,grok,copilot,vibe (default model and effort of each CLI, chat mode)",
+    "node scripts/eval.mjs ollama:gemma3:270m,llm:ollama/gemma3:270m (chat mode; default model and effort unless cli:model)"
+  ],
+  "results": {
+    "codex": [
+      "Mini eval (6 one-line checkable tasks: math, code-reading, debugging, tokenization, knowledge, extraction): 6/6 correct, 6/6 answer-only as asked, 0 failed, median 30.6s. Too small to rank agents; a smoke check only"
+    ],
+    "grok": [
+      "Mini eval (6 one-line checkable tasks: math, code-reading, debugging, tokenization, knowledge, extraction): 6/6 correct, 5/6 answer-only as asked, 0 failed, median 40.1s, reported $0.4004 total. Too small to rank agents; a smoke check only"
+    ],
+    "copilot": [
+      "Mini eval (6 one-line checkable tasks: math, code-reading, debugging, tokenization, knowledge, extraction): 5/6 correct, 4/6 answer-only as asked, 1 failed, median 36.7s. Missed arith: \"ERROR copilot finished with exit code 1 (exit 1:   • If the \". Too small to rank agents; a smoke check only"
+    ],
+    "vibe": [
+      "Mini eval (6 one-line checkable tasks: math, code-reading, debugging, tokenization, knowledge, extraction): 6/6 correct, 6/6 answer-only as asked, 0 failed, median 30.2s. Too small to rank agents; a smoke check only"
+    ],
+    "ollama": [
+      "Mini eval (6 one-line checkable tasks: math, code-reading, debugging, tokenization, knowledge, extraction): 0/6 correct, 6/6 answer-only as asked, 0 failed, median 1.1s. Missed arith: \"35\"; py-slice: \"`[3, 1, 2]`\"; bug-line: \"2\"; letters: \"1\"; weekday: \"Monday\"; json-path: \"1\". Too small to rank agents; a smoke check only"
+    ],
+    "llm": [
+      "Mini eval (6 one-line checkable tasks: math, code-reading, debugging, tokenization, knowledge, extraction): 0/6 correct, 6/6 answer-only as asked, 0 failed, median 1.2s. Missed arith: \"33\"; py-slice: \"`[3, 1, 2]`\"; bug-line: \"1\"; letters: \"1\"; weekday: \"Monday\"; json-path: \"1\". Too small to rank agents; a smoke check only"
+    ]
+  },
+  "rows": [
+    {
+      "task": "arith",
+      "kind": "math",
+      "cli": "codex",
+      "ok": true,
+      "correct": true,
+      "ms": 38880,
+      "cost_usd": null,
+      "answer": "402",
+      "terse": true
+    },
+    {
+      "task": "arith",
+      "kind": "math",
+      "cli": "grok",
+      "ok": true,
+      "correct": true,
+      "ms": 51696,
+      "cost_usd": 0.062932,
+      "answer": "402",
+      "terse": true
+    },
+    {
+      "task": "arith",
+      "kind": "math",
+      "cli": "copilot",
+      "ok": false,
+      "correct": false,
+      "ms": 41231,
+      "cost_usd": null,
+      "answer": "ERROR copilot finished with exit code 1 (exit 1:   • If the problem persists, retry la"
+    },
+    {
+      "task": "arith",
+      "kind": "math",
+      "cli": "vibe",
+      "ok": true,
+      "correct": true,
+      "ms": 38267,
+      "cost_usd": 0,
+      "answer": "402",
+      "terse": true
+    },
+    {
+      "task": "py-slice",
+      "kind": "code-reading",
+      "cli": "codex",
+      "ok": true,
+      "correct": true,
+      "ms": 30583,
+      "cost_usd": null,
+      "answer": "[3, 2, 1]",
+      "terse": true
+    },
+    {
+      "task": "py-slice",
+      "kind": "code-reading",
+      "cli": "grok",
+      "ok": true,
+      "correct": true,
+      "ms": 31057,
+      "cost_usd": 0.063112,
+      "answer": "[3, 2, 1]",
+      "terse": true
+    },
+    {
+      "task": "py-slice",
+      "kind": "code-reading",
+      "cli": "copilot",
+      "ok": true,
+      "correct": true,
+      "ms": 33037,
+      "cost_usd": null,
+      "answer": "[3, 2, 1]",
+      "terse": true
+    },
+    {
+      "task": "py-slice",
+      "kind": "code-reading",
+      "cli": "vibe",
+      "ok": true,
+      "correct": true,
+      "ms": 25453,
+      "cost_usd": 0,
+      "answer": "[3, 2, 1]",
+      "terse": true
+    },
+    {
+      "task": "bug-line",
+      "kind": "debugging",
+      "cli": "codex",
+      "ok": true,
+      "correct": true,
+      "ms": 22656,
+      "cost_usd": null,
+      "answer": "3",
+      "terse": true
+    },
+    {
+      "task": "bug-line",
+      "kind": "debugging",
+      "cli": "grok",
+      "ok": true,
+      "correct": true,
+      "ms": 45733,
+      "cost_usd": 0.063152,
+      "answer": "3",
+      "terse": true
+    },
+    {
+      "task": "bug-line",
+      "kind": "debugging",
+      "cli": "copilot",
+      "ok": true,
+      "correct": true,
+      "ms": 54053,
+      "cost_usd": null,
+      "answer": "3",
+      "terse": true
+    },
+    {
+      "task": "bug-line",
+      "kind": "debugging",
+      "cli": "vibe",
+      "ok": true,
+      "correct": true,
+      "ms": 30165,
+      "cost_usd": 0,
+      "answer": "3",
+      "terse": true
+    },
+    {
+      "task": "letters",
+      "kind": "tokenization",
+      "cli": "codex",
+      "ok": true,
+      "correct": true,
+      "ms": 31866,
+      "cost_usd": null,
+      "answer": "6",
+      "terse": true
+    },
+    {
+      "task": "letters",
+      "kind": "tokenization",
+      "cli": "grok",
+      "ok": true,
+      "correct": true,
+      "ms": 40074,
+      "cost_usd": 0.063402,
+      "answer": "6",
+      "terse": true
+    },
+    {
+      "task": "letters",
+      "kind": "tokenization",
+      "cli": "copilot",
+      "ok": true,
+      "correct": true,
+      "ms": 36665,
+      "cost_usd": null,
+      "answer": "strawberry: s-t-r-a-w-b-e-r-r-y → 3. raspberry: r-a-s-p-b-e-r-r-y → 3.\n\n6",
+      "terse": false
+    },
+    {
+      "task": "letters",
+      "kind": "tokenization",
+      "cli": "vibe",
+      "ok": true,
+      "correct": true,
+      "ms": 32355,
+      "cost_usd": 0,
+      "answer": "6",
+      "terse": true
+    },
+    {
+      "task": "weekday",
+      "kind": "knowledge",
+      "cli": "codex",
+      "ok": true,
+      "correct": true,
+      "ms": 15832,
+      "cost_usd": null,
+      "answer": "Saturday",
+      "terse": true
+    },
+    {
+      "task": "weekday",
+      "kind": "knowledge",
+      "cli": "grok",
+      "ok": true,
+      "correct": true,
+      "ms": 29721,
+      "cost_usd": 0.08249,
+      "answer": "I'll check the calendar for 2000-01-01.\n\nSaturday.",
+      "terse": false
+    },
+    {
+      "task": "weekday",
+      "kind": "knowledge",
+      "cli": "copilot",
+      "ok": true,
+      "correct": true,
+      "ms": 21770,
+      "cost_usd": null,
+      "answer": "Saturday",
+      "terse": true
+    },
+    {
+      "task": "weekday",
+      "kind": "knowledge",
+      "cli": "vibe",
+      "ok": true,
+      "correct": true,
+      "ms": 17129,
+      "cost_usd": 0,
+      "answer": "Saturday",
+      "terse": true
+    },
+    {
+      "task": "json-path",
+      "kind": "extraction",
+      "cli": "codex",
+      "ok": true,
+      "correct": true,
+      "ms": 20520,
+      "cost_usd": null,
+      "answer": "x7",
+      "terse": true
+    },
+    {
+      "task": "json-path",
+      "kind": "extraction",
+      "cli": "grok",
+      "ok": true,
+      "correct": true,
+      "ms": 21544,
+      "cost_usd": 0.065344,
+      "answer": "x7",
+      "terse": true
+    },
+    {
+      "task": "json-path",
+      "kind": "extraction",
+      "cli": "copilot",
+      "ok": true,
+      "correct": true,
+      "ms": 17248,
+      "cost_usd": null,
+      "answer": "x7",
+      "terse": true
+    },
+    {
+      "task": "json-path",
+      "kind": "extraction",
+      "cli": "vibe",
+      "ok": true,
+      "correct": true,
+      "ms": 13289,
+      "cost_usd": 0,
+      "answer": "x7",
+      "terse": true
+    },
+    {
+      "task": "arith",
+      "kind": "math",
+      "cli": "ollama",
+      "ok": true,
+      "correct": false,
+      "terse": true,
+      "ms": 1096,
+      "cost_usd": null,
+      "answer": "35"
+    },
+    {
+      "task": "arith",
+      "kind": "math",
+      "cli": "llm",
+      "ok": true,
+      "correct": false,
+      "terse": true,
+      "ms": 957,
+      "cost_usd": null,
+      "answer": "33"
+    },
+    {
+      "task": "py-slice",
+      "kind": "code-reading",
+      "cli": "ollama",
+      "ok": true,
+      "correct": false,
+      "terse": true,
+      "ms": 944,
+      "cost_usd": null,
+      "answer": "`[3, 1, 2]`"
+    },
+    {
+      "task": "py-slice",
+      "kind": "code-reading",
+      "cli": "llm",
+      "ok": true,
+      "correct": false,
+      "terse": true,
+      "ms": 1041,
+      "cost_usd": null,
+      "answer": "`[3, 1, 2]`"
+    },
+    {
+      "task": "bug-line",
+      "kind": "debugging",
+      "cli": "ollama",
+      "ok": true,
+      "correct": false,
+      "terse": true,
+      "ms": 943,
+      "cost_usd": null,
+      "answer": "2"
+    },
+    {
+      "task": "bug-line",
+      "kind": "debugging",
+      "cli": "llm",
+      "ok": true,
+      "correct": false,
+      "terse": true,
+      "ms": 1213,
+      "cost_usd": null,
+      "answer": "1"
+    },
+    {
+      "task": "letters",
+      "kind": "tokenization",
+      "cli": "ollama",
+      "ok": true,
+      "correct": false,
+      "terse": true,
+      "ms": 1003,
+      "cost_usd": null,
+      "answer": "1"
+    },
+    {
+      "task": "letters",
+      "kind": "tokenization",
+      "cli": "llm",
+      "ok": true,
+      "correct": false,
+      "terse": true,
+      "ms": 1078,
+      "cost_usd": null,
+      "answer": "1"
+    },
+    {
+      "task": "weekday",
+      "kind": "knowledge",
+      "cli": "ollama",
+      "ok": true,
+      "correct": false,
+      "terse": true,
+      "ms": 1064,
+      "cost_usd": null,
+      "answer": "Monday"
+    },
+    {
+      "task": "weekday",
+      "kind": "knowledge",
+      "cli": "llm",
+      "ok": true,
+      "correct": false,
+      "terse": true,
+      "ms": 1610,
+      "cost_usd": null,
+      "answer": "Monday"
+    },
+    {
+      "task": "json-path",
+      "kind": "extraction",
+      "cli": "ollama",
+      "ok": true,
+      "correct": false,
+      "terse": true,
+      "ms": 1486,
+      "cost_usd": null,
+      "answer": "1"
+    },
+    {
+      "task": "json-path",
+      "kind": "extraction",
+      "cli": "llm",
+      "ok": true,
+      "correct": false,
+      "terse": true,
+      "ms": 1243,
+      "cost_usd": null,
+      "answer": "1"
+    }
+  ]
+}

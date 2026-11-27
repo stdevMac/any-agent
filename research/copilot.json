@@ -1,0 +1,122 @@
+{
+  "id": "copilot",
+  "label": "GitHub Copilot CLI",
+  "vendor": "GitHub (Microsoft)",
+  "binary": "copilot",
+  "version_checked": "1.0.92",
+  "install": "Not verified this session. A local `copilot update` command exists, and --no-auto-update / COPILOT_AUTO_UPDATE=false disable self-updates [local + docs].",
+  "sources_legend": "[local] = seen in `copilot --help` or `copilot help <topic>` on 1.0.92; [docs] = seen at docs.github.com on 2026-11-25",
+  "auth": {
+    "methods": [
+      "`copilot login` (OAuth web flow --web-flow, or --device-code; --host for GHE) [local]",
+      "`copilot login --with-token` [local]",
+      "Env tokens, in precedence order COPILOT_GITHUB_TOKEN > GH_TOKEN > GITHUB_TOKEN. A fine-grained PAT needs the 'Copilot Requests' permission; classic ghp_ tokens are NOT supported [local + docs]",
+      "BYOK: COPILOT_PROVIDER_BASE_URL / COPILOT_PROVIDER_TYPE (openai|azure|anthropic) / COPILOT_PROVIDER_API_KEY; COPILOT_OFFLINE [local]"
+    ],
+    "login_status_cmd": null,
+    "notes": "No login-status command exists in 1.0.92 help, and clis.ts has no copilot login reader either. Cheap proxies (unverified as auth checks): whether COPILOT_GITHUB_TOKEN/GH_TOKEN/GITHUB_TOKEN is set, or `gh auth status` if gh is used. A real check needs a prompt, which spends credits."
+  },
+  "headless": {
+    "argv_example": ["copilot", "--prompt=<prompt>", "--output-format", "json", "--no-ask-user", "--model=<model>"],
+    "prompt_passing": "-p/--prompt <text> runs non-interactively and exits. Use the `--prompt=<p>` form so a leading dash is safe (as clis.ts does). Piped stdin is used when there is no -p and ignored when -p is given [docs]. -i/--interactive starts the TUI with a prompt [local].",
+    "output_formats": ["text", "json (JSONL)"],
+    "json_shape": "JSONL events per clis.ts (verified Nov 2026): assistant.message{data{content, model}}, then result{sessionId, exitCode, usage{premiumRequests}}, plus session.error and error. The docs document only workflow.result for `copilot workflow run`. On AI-credit accounts the usage field name is UNVERIFIED (premiumRequests is the legacy field) [local + docs + clis.ts].",
+    "stream_format": "--output-format json is the event stream. --stream on|off toggles token streaming. -s/--silent prints only the agent response, without session metadata; with json it suppresses progress and other event records [local + docs]."
+  },
+  "modes": {
+    "read_only_flags": [
+      "Default in -p: tools that are not pre-approved are denied (clis.ts behaviour; help says --allow-all-tools is 'required for non-interactive mode')",
+      "--deny-tool 'write' / 'shell(...)' patterns [local]",
+      "--available-tools / --excluded-tools [local]",
+      "--disable-builtin-mcps (github-mcp-server, githubiq) [local]",
+      "--disallow-temp-dir [local]"
+    ],
+    "plan_flags": ["--plan [local]", "--mode plan [local]"],
+    "auto_approve_flags": [
+      "--allow-all-tools (env COPILOT_ALLOW_ALL=true) [local + docs]",
+      "--allow-all-paths [local]",
+      "--allow-all-urls [local]",
+      "--allow-all / --yolo (all three above) [local]",
+      "--allow-tool 'shell(git:*)' / 'write(src/**)' / '<mcp>(tool)' / 'url(...)' patterns [local]",
+      "--allow-url <url> [local]",
+      "--assisted-approval (model-judged approvals; experimental; needs --experimental) [local + docs]",
+      "--autopilot / --mode autopilot with --max-autopilot-continues N (default 5) [local]"
+    ],
+    "sandbox_flags": [
+      "Command sandboxing (experimental, OFF by default; macOS Seatbelt or Linux bwrap via Microsoft Execution Containers). Turned on with /sandbox enable or settings `sandbox.enabled` [local help sandbox]",
+      "`--sandbox` is named in `copilot help sandbox` text but is NOT in the 1.0.92 options list, so treat it as unverified [local]"
+    ]
+  },
+  "models": [
+    {"id": "auto", "notes": "Copilot picks the model. --auto-tier efficiency|balance|intelligence steers it [local]", "default": true},
+    {"id": "claude-sonnet-5.5, claude-sonnet-5, claude-fable-5.1, claude-fable-5, claude-opus-5.5, claude-opus-5, claude-opus-4.8, claude-opus-4.8-fast, claude-sonnet-4.6, claude-haiku-4.5", "notes": "Anthropic models [local help config]"},
+    {"id": "gpt-6.1-sol, gpt-6-sol, gpt-6-luna, gpt-6-astra, gpt-5.6-sol, gpt-5.6-terra, gpt-5.6-luna, gpt-5.5, gpt-5.4, gpt-5.4-mini, gpt-5.3-codex, gpt-5-mini", "notes": "OpenAI models. No gpt-6.2-* yet, unlike codex 0.171.0 [local help config]"},
+    {"id": "gemini-3.8-flash, gemini-3.7-flash, grok-4.6, grok-4.5, kimi-k3, mai-code-1.1-flash", "notes": "Google, xAI, Moonshot and Microsoft models [local help config]"}
+  ],
+  "model_flag": "--model <id|auto> [local]; env COPILOT_MODEL [docs]; --context default|long_context [local]",
+  "effort_flag": "--reasoning-effort none|minimal|low|medium|high|xhigh|max [local]",
+  "sessions": {
+    "resume_flags": ["-r/--resume [id|prefix|name] [local]", "--session-id <id> [local]", "--connect [local]"],
+    "continue_flags": ["--continue (most recent session) [local]"],
+    "notes": "The exit summary of a -p run includes a `copilot --resume=SESSION-ID` hint, and clis.ts reads result.sessionId [docs + clis.ts]. -n/--name names a session [local]."
+  },
+  "worktree_support": "Interactive /worktree command. Help text mentions a '--resume/--worktree/-C directory', but `--worktree` is NOT in the 1.0.92 options list. -C <dir> sets the working directory [local].",
+  "mcp": {
+    "supported": true,
+    "add_cmd": "copilot mcp add <name> -- <command...>  |  copilot mcp add --transport http|sse <name> <url>  [--env K=V] [--header 'K: V'] [--tools ...] [--timeout ms] [--json] [local]. Also list/get/remove/enable/disable. Per run: --additional-mcp-config <json|@file>, --enable-mcp-server, --disable-mcp-server. Config lives in ~/.copilot/mcp-config.json, .mcp.json and .github/mcp.json [local]. The GitHub MCP server is built in: --enable-all-github-mcp-tools, --add-github-mcp-toolset, --add-github-mcp-tool [local]."
+  },
+  "skills_plugins": {
+    "supported": true,
+    "format": "Skills are SKILL.md folders, and plugins come from marketplaces (default marketplace github/awesome-copilot) [local]",
+    "location": "Project: .github/skills, .agents/skills, .claude/skills. Personal: ~/.copilot/skills, ~/.agents/skills. Per run: --plugin-dir; --add-dir also loads that dir's .github/skills and .github/agents. Manage with `copilot plugin`, `copilot skill` [local]."
+  },
+  "subagents": "Yes: custom agents via --agent and .github/agents, and /subagents. --fleet runs parallel subagent orchestration. Config subagents.agents.<name> sets model, effort and context per subagent [local].",
+  "web_search": "No dedicated web-search flag was seen. A web-fetch tool is governed by url(...) permissions and --allow-url / --allow-all-urls. The interactive /research command exists [local].",
+  "multimodal_in": "--attachment <file> (image or document; non-interactive only) [local].",
+  "unique_powers": [
+    "Multi-vendor model catalog in one CLI (Claude, GPT, Gemini, Grok, Kimi, MAI) plus `auto` routing [local]",
+    "GitHub-native: built-in GitHub MCP server, /delegate to the cloud coding agent (opens a PR), --share-gist, --remote control from GitHub web and mobile [local]",
+    "--fleet parallel subagents; autopilot mode with a continue cap [local]",
+    "--acp runs as an Agent Client Protocol server [local]",
+    "`copilot workflow run` dynamic workflows with a JSONL workflow.result record and documented exit codes 0/1/2/130 [docs]",
+    "Fine-grained tool permission patterns (shell(cmd:*), write(path), url(...)) [local]",
+    "--secret-env-vars masks secrets from the agent [local]"
+  ],
+  "quota": {
+    "plans": "Usage-based AI credits (1 credit = $0.01). Pro $10/mo = 1,000 base + 500 flex = 1,500 credits; Pro+ $39/mo = 3,900 + 3,100 = 7,000; Max $100/mo = 10,000 + 10,000 = 20,000. Credits reset on the 1st of each month at 00:00 UTC and do not roll over. Annual Pro/Pro+ subscribers stay on legacy premium requests until renewal. Business/Enterprise use org budgets [docs].",
+    "rate_limits": "Per-model, weekly and integration rate limits exist. Config `continueOnAutoMode` switches to `auto` when a limit is hit [local help config].",
+    "how_to_inspect_headless": "--usage-output-file <file> writes final usage statistics as JSON (shape unverified) [local]. The JSONL result event carries usage (premiumRequests per clis.ts). Remaining allowance is NOT exposed headlessly; use /usage, /statusline quota or the footer interactively [local help billing].",
+    "budget_flags": ["--max-ai-credits <n> (soft cap per response; minimum 30; resets per user message) [local + docs]", "--max-autopilot-continues <n> [local]"]
+  },
+  "pricing_notes": "Code completions and next-edit suggestions are not billed in credits. Credits are charged per token processed in both interactive and -p use. Additional-usage budgets can be set [docs]. /model shows per-token costs [local].",
+  "strengths": [
+    {"claim": "It gives the widest model choice of any of the three CLIs, including frontier Claude and GPT models, under one GitHub subscription.", "evidence_url": "local: copilot help config (1.0.92)", "date": "2026-11-25", "kind": "documented"},
+    {"claim": "It has the best GitHub integration: built-in GitHub MCP server, /delegate to the cloud agent for PRs, and gists and remote sessions.", "evidence_url": "https://docs.github.com/en/copilot/how-tos/copilot-cli", "date": "2026-11-25", "kind": "documented"},
+    {"claim": "Claude Opus 5.5 (available through Copilot) leads LMArena WebDev, so Copilot can reach top frontend models without an Anthropic account.", "evidence_url": "https://www.developersdigest.tech/benchmarks/lmarena", "date": "2026-10-17", "kind": "opinion (model is measured, harness is not)"}
+  ],
+  "weaknesses": [
+    {"claim": "Copilot CLI has no entries on Terminal-Bench 2.1, so the harness quality is unmeasured against Claude Code and Codex CLI.", "evidence_url": "https://snorkel.ai/leaderboard/terminal-bench-2-1/", "date": "retrieved 2026-11-25", "kind": "measured (absence)"},
+    {"claim": "Allowances are small for heavy agent use: Pro gives 1,500 AI credits ($15 of tokens) per month.", "evidence_url": "https://docs.github.com/en/copilot/concepts/billing-and-usage/individuals/billing", "date": "2026-11-25", "kind": "documented"},
+    {"claim": "The command sandbox is experimental and off by default; shell commands run with full user access.", "evidence_url": "local: copilot help sandbox (1.0.92)", "date": "2026-11-25", "kind": "documented"},
+    {"claim": "Newest OpenAI models lag: there is no gpt-6.2-* in the catalog while Codex already ships them.", "evidence_url": "local: copilot help config vs codex debug models", "date": "2026-11-25", "kind": "documented"}
+  ],
+  "gotchas": [
+    "Without --allow-all-tools or --allow-tool patterns, every tool needing approval is DENIED in -p, so the agent cannot edit or run shell. Choose permissions deliberately.",
+    "Add --no-ask-user for headless runs so the agent does not stall on clarifying questions [local + docs].",
+    "-p exits non-zero only when interrupted or the final response is completely empty. Parse result.exitCode and session.error/error events too [docs + clis.ts].",
+    "--disable-builtin-mcps is the clis.ts no-tools lever. It removes the GitHub MCP servers but NOT shell/write; those stay denied only because nothing is approved.",
+    "Classic ghp_ PATs are rejected; use a fine-grained PAT with 'Copilot Requests' or OAuth login.",
+    "Billing moved to AI credits. clis.ts reads usage.premiumRequests (legacy); confirm the field name on a credit-billed account before relying on it.",
+    "Auto-update downloads new binaries at launch. Pin with --no-auto-update for reproducibility.",
+    "AGENTS.md and custom instructions load by default; --no-custom-instructions disables them."
+  ],
+  "docs_urls": [
+    "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-programmatic-reference",
+    "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference",
+    "https://docs.github.com/en/copilot/how-tos/copilot-cli/automate-copilot-cli/run-cli-programmatically",
+    "https://docs.github.com/en/copilot/concepts/billing-and-usage/individuals/billing",
+    "https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing",
+    "https://docs.github.com/en/copilot/reference/copilot-billing/request-based-billing-legacy"
+  ],
+  "last_verified": "2026-11-25"
+}
