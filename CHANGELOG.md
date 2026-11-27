@@ -11,6 +11,7 @@ Safer
 - The test suite puts only stand-in CLIs on `PATH`, so it cannot reach a real, paid agent.
 
 Fixed
+- `cancel` could lose a race with the worker it stopped and leave the job marked done. The job is now marked cancelled before the worker is signalled.
 - Resume and image flags could be inserted in the middle of another flag when the prompt was a short word such as "json". The prompt position is now found exactly.
 - A quota cooldown started on any output that mentioned "rate limit", including a model's own answer. Only real limit errors start one now, and a run any-agent stopped itself never does.
 - `ask` with no prompt and an open, silent stdin (the usual case inside an agent harness) hung forever. It now waits 3 s (`ANY_AGENT_STDIN_SEC`) and exits 2 with a clear message; `--prompt-file -` still waits as long as needed.

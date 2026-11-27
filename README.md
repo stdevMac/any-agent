@@ -7,7 +7,7 @@ Works on macOS and Linux with Node 18.18 or newer. Windows is not supported yet.
 ## Quickstart
 
 ```bash
-git clone <this repo> any-agent && cd any-agent
+git clone https://github.com/stdevMac/any-agent.git && cd any-agent
 node plugins/any-agent/scripts/any-agent.mjs install-shim   # puts `any-agent` in ~/.local/bin
 any-agent list             # which agent CLIs you have, their versions, login state and modes
 any-agent route "review my diff"

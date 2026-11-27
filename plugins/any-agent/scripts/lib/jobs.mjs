@@ -141,16 +141,19 @@ export function cancelJob(id) {
   const job = readJob(id);
   if (!job) return { ok: false, error: "no such job" };
   if (!LIVE.has(job.status)) return { ok: false, error: `job is ${job.status}` };
+  // Mark it first: the worker checks the job file before it writes a result, so a worker that the
+  // signal makes finish must already see "cancelled" there.
+  const worker = job.worker_pid;
+  job.status = "cancelled";
+  job.finished_at = new Date().toISOString();
+  writeJob(job);
   // The worker forwards SIGTERM to the CLI's own process group before it exits.
-  if (isWorker(job.worker_pid, id)) {
+  if (isWorker(worker, id)) {
     try {
-      process.kill(job.worker_pid, "SIGTERM");
+      process.kill(worker, "SIGTERM");
     } catch {
       /* already gone */
     }
   }
-  job.status = "cancelled";
-  job.finished_at = new Date().toISOString();
-  writeJob(job);
   return { ok: true, id };
 }
