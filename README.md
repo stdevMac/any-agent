@@ -7,11 +7,17 @@ Works on macOS and Linux with Node 18.18 or newer. Windows is not supported yet.
 ## Quickstart
 
 ```bash
-git clone https://github.com/stdevMac/any-agent.git && cd any-agent
-node plugins/any-agent/scripts/any-agent.mjs install-shim   # puts `any-agent` in ~/.local/bin
+npm install -g github:stdevMac/any-agent
 any-agent list             # which agent CLIs you have, their versions, login state and modes
 any-agent route "review my diff"
 any-agent ask codex --text -- "In one line: what does a mutex do?"
+```
+
+Or clone and install a local shim into `~/.local/bin`:
+
+```bash
+git clone https://github.com/stdevMac/any-agent.git && cd any-agent
+node plugins/any-agent/scripts/any-agent.mjs install-shim
 ```
 
 Every command prints JSON (add `--text` to `ask` / `fanout` for just the answer):
@@ -100,11 +106,50 @@ A mode is `null` in the registry until its flags are verified, and the runtime r
 - Background jobs are the one place prompts and answers are kept on disk (`~/.any-agent/jobs/`, so `wait` can return them). They are deleted 7 days after finishing (`ANY_AGENT_JOB_DAYS`), or right away with `any-agent clean --older-than 0d`.
 - Everything under `~/.any-agent` is created readable by you only (folders 0700, files 0600). A folder left more open by an older version is tightened the next time any command runs.
 
+## Supported CLIs
+
+21 CLIs are callable out of the box (18 more are researched in `research/`). `help`-verified specs were checked against the installed binary's `--help`; `docs` specs verify their flags against your local `--help` before the first run.
+
+| CLI | Agent | Modes | Resume | Image | Spec |
+|-----|-------|-------|--------|-------|------|
+| `claude` | Claude Code | `chat`, `read`, `write`, `yolo` | yes | — | help |
+| `codex` | OpenAI Codex CLI | `chat`, `read`, `write`, `yolo` | yes | yes | help |
+| `gemini` | Gemini CLI | `chat`, `read`, `write`, `yolo` | — | — | help |
+| `agy` | Google Antigravity CLI | `chat`, `read`, `write`, `yolo` | yes | — | help |
+| `grok` | Grok Build CLI | `chat`, `read`, `write`, `yolo` | yes | — | help |
+| `vibe` | Mistral Vibe | `chat`, `read`, `write`, `yolo` | yes | — | help |
+| `copilot` | GitHub Copilot CLI | `chat`, `read`, `write`, `yolo` | yes | — | help |
+| `opencode` | opencode | `write`, `yolo` | yes | yes | help |
+| `goose` | goose | `chat`, `yolo` | — | — | help |
+| `kilo` | Kilo Code CLI | `yolo` | yes | yes | help |
+| `hermes` | Hermes Agent | `yolo` | yes | — | help |
+| `qwen` | Qwen Code | `chat`, `read`, `write`, `yolo` | — | — | docs |
+| `droid` | Factory Droid | `chat`, `read`, `write`, `yolo` | — | — | docs |
+| `cursor-agent` | Cursor CLI | `chat`, `read`, `yolo` | — | — | docs |
+| `pi` | pi coding agent | `chat`, `read`, `yolo` | — | — | docs |
+| `aider` | Aider | `chat`, `read`, `yolo` | — | — | docs |
+| `devin` | Devin CLI | `write`, `yolo` | — | — | docs |
+| `cline` | Cline CLI | `yolo` | — | — | docs |
+| `crush` | Crush | `yolo` | — | — | docs |
+| `llm` | llm (Simon Willison) | `chat` | — | — | docs |
+| `ollama` | Ollama | `chat` | — | — | docs |
+
+Run `any-agent card <cli>` for models, limits, pricing and gotchas for any CLI.
+
 ## Install
 
-- Claude Code: add this repo as a marketplace (`.claude-plugin/marketplace.json`) and install `any-agent`.
-- Codex: `.agents/plugins/marketplace.json` + `plugins/any-agent/.codex-plugin/plugin.json`.
-- Anywhere: `node plugins/any-agent/scripts/any-agent.mjs install-shim` puts `any-agent` in `~/.local/bin` (it tells you if that folder is not on your PATH), then point your agent at `plugins/any-agent/skills/any-agent/SKILL.md`.
+- **CLI (macOS / Linux)**:
+  ```bash
+  npm install -g github:stdevMac/any-agent
+  ```
+  Or clone and run `node plugins/any-agent/scripts/any-agent.mjs install-shim` (puts `any-agent` in `~/.local/bin` and warns if it is not on `PATH`).
+- **Claude Code**:
+  ```text
+  /plugin marketplace add stdevMac/any-agent
+  /plugin install any-agent@any-agent
+  ```
+- **Codex**: uses `.agents/plugins/marketplace.json` and `plugins/any-agent/.codex-plugin/plugin.json` when this repo is added as a plugin marketplace.
+- **Any other agent (Gemini CLI, Antigravity, opencode, ...)**: install the CLI above, then point your agent's skill loader at `plugins/any-agent/skills/any-agent/SKILL.md`.
 
 ## Troubleshooting
 
@@ -135,7 +180,7 @@ plugins/any-agent/
 research/                      raw research notes with sources and dates
 ```
 
-`npm test` runs the suite (no network, no model calls); CI runs it on Node 18/20/22/24 and checks the built data is current. The tests put only stand-in CLIs on `PATH`, so they cannot reach a real, paid agent even if a guard regresses. Changes per version are in [CHANGELOG.md](CHANGELOG.md).
+`npm test` runs the suite (no network, no model calls); CI runs it on Node 18/20/22/24 and checks the built data is current. The tests put only stand-in CLIs on `PATH`, so they cannot reach a real, paid agent even if a guard regresses. Changes per version are in [CHANGELOG.md](CHANGELOG.md); see [CONTRIBUTING.md](CONTRIBUTING.md) to add a CLI or fix flag drift, and [SECURITY.md](SECURITY.md) for security reporting.
 
 Upkeep (local, uses the installed CLIs):
 - `npm run drift`: `doctor` plus which CLIs moved version since the research was checked (exit 1 if a flag we rely on is gone). Run it on an idle machine: slow CLIs can time out their 15 s probes under load.

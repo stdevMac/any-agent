@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0
+## 0.2.0 (2026-11-27)
 
 Safer
 - A CLI never outlives its call. Ctrl-C, a timeout, the output cap and `cancel` stop the CLI and every process it started, with a forced kill for anything that ignores the first signal. If any-agent itself is killed hard (`kill -9`, a harness timeout), a small watcher process stops the CLI.
@@ -29,6 +29,6 @@ Upkeep
 - Version and help probes run a few at a time, so `list` and `doctor` are steadier on a busy machine.
 - `npm run build-data` gives the same output on every run; `npm run drift` reports unchecked CLIs apart from broken ones; `npm run eval` fails loudly when the fanout fails.
 
-## 0.1.0
+## 0.1.0 (2026-11-27)
 
 First version.

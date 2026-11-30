@@ -1,0 +1,23 @@
+name: Add a new CLI
+description: Request or propose support for another coding agent CLI
+labels: ["new-cli"]
+body:
+  - type: input
+    id: cli
+    attributes:
+      label: CLI name and project URL
+      placeholder: "e.g. my-agent — https://github.com/org/my-agent"
+    validations:
+      required: true
+  - type: textarea
+    id: headless
+    attributes:
+      label: Headless invocation and JSON output
+      description: Link to headless/non-interactive CLI docs or paste `<cli> --help` showing non-interactive and structured output flags.
+    validations:
+      required: true
+  - type: textarea
+    id: modes
+    attributes:
+      label: Permission / sandbox modes
+      description: Which flags correspond to read-only (`chat`/`read`), workspace-edit (`write`), and auto-approve (`yolo`)?

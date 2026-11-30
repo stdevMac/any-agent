@@ -1,13 +1,44 @@
 {
   "name": "any-agent",
   "version": "0.2.0",
+  "private": true,
   "description": "Call any agent CLI headlessly from any agent.",
   "type": "module",
-  "bin": { "any-agent": "plugins/any-agent/scripts/any-agent.mjs" },
-  "scripts": { "test": "node --test tests/*.test.mjs",
+  "bin": {
+    "any-agent": "plugins/any-agent/scripts/any-agent.mjs"
+  },
+  "files": [
+    "plugins/any-agent",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
     "build-data": "node scripts/build-data.mjs",
     "drift": "node scripts/drift.mjs",
-    "eval": "node scripts/eval.mjs" },
-  "engines": { "node": ">=18.18" },
+    "eval": "node scripts/eval.mjs"
+  },
+  "engines": {
+    "node": ">=18.18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/stdevMac/any-agent.git"
+  },
+  "homepage": "https://github.com/stdevMac/any-agent#readme",
+  "bugs": {
+    "url": "https://github.com/stdevMac/any-agent/issues"
+  },
+  "keywords": [
+    "ai-agents",
+    "agent-skills",
+    "claude-code",
+    "codex",
+    "gemini-cli",
+    "cli",
+    "multi-agent"
+  ],
+  "author": "blockvantage",
   "license": "MIT"
 }

@@ -1,0 +1,25 @@
+name: CLI flag drift / broken CLI
+description: Report a supported CLI whose flags or output format changed
+labels: ["cli-drift"]
+body:
+  - type: input
+    id: cli
+    attributes:
+      label: CLI name and version
+      placeholder: "e.g. codex 0.172.0"
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `any-agent doctor <cli>`
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What happened (and `<cli> --help` snippet if relevant)
+      description: Please remove any API keys, tokens, or private paths before submitting.
+    validations:
+      required: true

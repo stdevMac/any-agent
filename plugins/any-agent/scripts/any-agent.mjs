@@ -464,7 +464,8 @@ async function main() {
       const dir = join(homedir(), ".local", "bin");
       mkdirSync(dir, { recursive: true });
       const p = join(dir, "any-agent");
-      writeFileSync(p, `#!/bin/sh\nexec node "${SELF}" "$@"\n`);
+      const quoted = `'${SELF.replace(/'/g, `'\\''`)}'`;
+      writeFileSync(p, `#!/bin/sh\nexec node ${quoted} "$@"\n`);
       chmodSync(p, 0o755);
       const onPath = (process.env.PATH || "").split(":").includes(dir);
       return out({ ok: true, path: p, home: HOME, on_path: onPath, ...(onPath ? {} : { note: `${dir} is not on PATH: add it, or call ${p} directly` }) });
