@@ -111,7 +111,7 @@ export function parseJsonDocument(stdout) {
         return JSON.parse(trimmed.slice(start));
       } catch {
         const end = findJsonEnd(trimmed, start);
-        if (end > start) {
+        if (end > start && /^[ \t]*(?:\r?\n|$)/.test(trimmed.slice(end + 1))) {
           try {
             return JSON.parse(trimmed.slice(start, end + 1));
           } catch {
@@ -148,7 +148,9 @@ export function parseClaudeResult(name) {
     if (!isObj(result)) throw new CliReportedError(`${name} printed no result object`);
     const text = typeof result.result === "string" ? result.result : "";
     const sub = str(result.subtype);
-    const hasErr = result.is_error === true || (sub && sub !== "success") || (result.error !== undefined && result.error !== null);
+    const errVal = result.error;
+    const hasErrField = typeof errVal === "string" ? errVal.trim().length > 0 : Boolean(errVal);
+    const hasErr = result.is_error === true || (sub && sub !== "success") || hasErrField;
     if (hasErr) {
       const why = sub && sub !== "success" ? ` (${sub})` : "";
       const errs = Array.isArray(result.errors) ? result.errors.map(errorText).filter(Boolean).join("; ") : "";
@@ -442,10 +444,13 @@ export function parseHermes(stdout) {
   if (!res) throw new CliReportedError("hermes printed no result event");
   const t = isObj(res.tokens) ? res.tokens : {};
   const exitCode = num(res.exit_code);
-  if (exitCode !== undefined && exitCode !== 0) {
-    throw new CliReportedError(`hermes reported an error: ${str(res.error) ?? str(res.text)?.slice(0, 400) ?? `exit ${exitCode}`}`);
+  const err = errorText(res.error);
+  const hasErr = Boolean(err?.trim()) || isObj(res.error) || res.error === true || (exitCode !== undefined && exitCode !== 0);
+  if (hasErr) {
+    throw new CliReportedError(`hermes reported an error: ${err || str(res.text)?.slice(0, 400) || (exitCode ? `exit ${exitCode}` : "unknown")}`);
   }
-  const text = typeof res.text === "string" ? res.text : events.filter((e) => e.type === "text").map((e) => e.text ?? "").join("");
+  const streamed = events.filter((e) => e.type === "text").map((e) => e.text ?? "").join("");
+  const text = typeof res.text === "string" && res.text.length > 0 ? res.text : streamed;
   return answer({ text, session_id: str(res.session_id), usage: compact({ input_tokens: num(t.input), output_tokens: num(t.output), cached_input_tokens: num(t.cache_read), total_tokens: num(t.total) }) });
 }
 
@@ -455,7 +460,7 @@ export function parseCline(stdout) {
   let events = parseJsonLines(stdout);
   if (!events.length) {
     const doc = parseJsonDocument(stdout);
-    events = Array.isArray(doc) ? doc.filter(isObj) : [doc];
+    events = Array.isArray(doc) ? doc.filter(isObj) : isObj(doc) ? [doc] : [];
   }
   if (!events.length) throw new CliReportedError("cline printed no events");
   let session, model, text, stopReason, cost, usage;
@@ -497,6 +502,7 @@ export function parsePi(stdout) {
   const events = parseJsonLines(stdout);
   if (!events.length) throw new CliReportedError("pi printed no events");
   let session, model, stopReason, cost, usage;
+  let pendingError = null;
   const texts = [];
   const readUsage = (u) => {
     if (!isObj(u)) return;
@@ -513,9 +519,12 @@ export function parsePi(stdout) {
     if (e.type === "session") session = str(e.id) ?? session;
     else if (e.type === "error") throw new CliReportedError(`pi reported an error: ${errorText(e.error) ?? errorText(e.message) ?? "unknown"}`);
     else if (isObj(e.assistantMessageEvent) && e.assistantMessageEvent.type === "error") {
-      throw new CliReportedError(`pi reported an error: ${errorText(e.assistantMessageEvent.error) ?? errorText(e.assistantMessageEvent.message) ?? "unknown"}`);
-    } else if (e.type === "auto_retry_end" && e.finalError) {
-      throw new CliReportedError(`pi reported an error: ${errorText(e.finalError) ?? "retry failed"}`);
+      pendingError = errorText(e.assistantMessageEvent.error) ?? errorText(e.assistantMessageEvent.message) ?? "unknown";
+    } else if (e.type === "auto_retry_end") {
+      if (e.finalError || e.success === false) {
+        throw new CliReportedError(`pi reported an error: ${errorText(e.finalError) ?? pendingError ?? "retry failed"}`);
+      }
+      pendingError = null;
     } else if (e.type === "agent_settled" && e.aborted) {
       throw new CliReportedError(`pi aborted: ${errorText(e.reason) ?? errorText(e.error) ?? "aborted"}`);
     }
@@ -524,9 +533,8 @@ export function parsePi(stdout) {
       const m = e.message;
       readUsage(m.usage);
       if (m.stopReason === "error") {
-        throw new CliReportedError(`pi reported an error: ${errorText(m.errorMessage) ?? errorText(m.error) ?? "message error"}`);
-      }
-      if (m.role === "assistant") {
+        pendingError = errorText(m.errorMessage) ?? errorText(m.error) ?? "message error";
+      } else if (m.role === "assistant") {
         model = str(m.model) ?? model;
         stopReason = str(m.stopReason) ?? stopReason;
         const t = typeof m.content === "string"
@@ -534,10 +542,14 @@ export function parsePi(stdout) {
           : Array.isArray(m.content)
             ? m.content.map((b) => (typeof b === "string" ? b : isObj(b) && b.type === "text" ? b.text ?? "" : "")).join("")
             : "";
-        if (t) texts.push(t);
+        if (t) {
+          texts.push(t);
+          pendingError = null;
+        }
       }
     }
   }
+  if (pendingError !== null) throw new CliReportedError(`pi reported an error: ${pendingError}`);
   return answer({ text: texts[texts.length - 1] ?? "", session_id: session, model, cost_usd: cost, stop_reason: stopReason, usage });
 }
 
@@ -623,7 +635,7 @@ export function parseGeneric(name) {
     let docs = [];
     try {
       const d = parseJsonDocument(stdout);
-      docs = Array.isArray(d) ? d.filter(isObj) : [d];
+      docs = Array.isArray(d) ? d.filter(isObj) : isObj(d) ? [d] : [];
     } catch {
       docs = parseJsonLines(stdout);
     }
@@ -952,7 +964,7 @@ export const CLIS = {
       ...glued("--model", o.model, "model"), ...glued("--reasoning-effort", o.effort, "effort"),
     ],
     parse: parseCopilot,
-    help: [[["--help"], ["--prompt", "--output-format", "--no-ask-user", "--reasoning-effort", "--disable-builtin-mcps", "--allow-tool", "--allow-all", "--attachment", "--trust-folder", "--sandbox"]]],
+    help: [[["--help"], ["--prompt", "--output-format", "--no-ask-user", "--reasoning-effort", "--disable-builtin-mcps", "--allow-tool", "--allow-all", "--attachment", "--trust-folder"]]],
     // Remaining premium requests, via the GitHub CLI's own login (any-agent never reads tokens).
     quota: { bin: "gh", args: ["api", "/copilot_internal/user"], read: readCopilotQuota },
     resume: (id) => [`--resume=${id}`],
@@ -1056,7 +1068,7 @@ export const CLIS = {
     parse: parseText("llm"),
     models: ["models"],
     image: (p) => [`--attachment=${p}`],
-    help: [[["prompt", "--help"], ["--no-stream", "--no-log", "--model"]]],
+    help: [[["prompt", "--help"], ["--no-stream", "--no-log", "--model", "--attachment"]]],
   },
   ollama: {
     id: "ollama", label: "Ollama", vendor: "local models", source: "docs",

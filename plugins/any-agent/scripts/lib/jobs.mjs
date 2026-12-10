@@ -44,7 +44,8 @@ function isWorker(pid, id) {
   if (process.platform === "linux") {
     try {
       const cmdline = readFileSync(`/proc/${pid}/cmdline`, "utf8").replace(/\0/g, " ");
-      if (cmdline.trim()) return cmdline.includes(`_worker ${id}`);
+      if (!cmdline.trim()) return false;
+      return cmdline.includes(`_worker ${id}`);
     } catch (e) {
       if (e.code === "ENOENT" || e.code === "ESRCH") return false;
       /* unreadable /proc: fall through to ps */
@@ -149,11 +150,12 @@ export function startJob(scriptPath, request) {
     stdio: ["pipe", "ignore", "ignore"],
     env: { ...process.env, ANY_AGENT_WORKER_WAIT: "1" },
   });
-  const cur = load(jobPath(id));
-  if (cur && cur.status === "cancelled") {
+  child.on("error", () => {});
+  child.stdin?.on("error", () => {});
+  const stopChild = () => {
     try {
-      child.stdin.end();
-      child.stdin.destroy();
+      child.stdin?.destroy();
+      child.stdin?.unref?.();
     } catch {
       /* ignore */
     }
@@ -163,14 +165,23 @@ export function startJob(scriptPath, request) {
       /* already gone */
     }
     child.unref();
-    return { id, status: "cancelled", next: `any-agent result ${id}` };
-  }
-  job.worker_pid = child.pid;
-  job.status = "running";
-  writeJob(job);
+  };
   try {
-    child.stdin.end();
-    child.stdin.unref?.();
+    const cur = load(jobPath(id));
+    if (cur && cur.status === "cancelled") {
+      stopChild();
+      return { id, status: "cancelled", next: `any-agent result ${id}` };
+    }
+    job.worker_pid = child.pid;
+    job.status = "running";
+    writeJob(job);
+  } catch (e) {
+    stopChild();
+    throw e;
+  }
+  try {
+    child.stdin?.end();
+    child.stdin?.unref?.();
   } catch {
     /* ignore */
   }

@@ -14,7 +14,7 @@ One runtime, `any-agent` (or `node <this skill dir>/../../scripts/any-agent.mjs`
 4. Run: `any-agent ask <cli> --mode chat -- "<self-contained prompt>"`. Several: `any-agent fanout codex,agy -- "..."`.
    Long runs: add `--background`, then `any-agent wait <id>` (`cancel <id>` to stop). Long or untrusted text: pipe it, `git diff | any-agent ask codex --prompt-file -`.
    Follow up in the same session: `--resume <session_id from the last answer>` (cheaper: cached context).
-   Images: `--image /abs/a.png` (codex, copilot; opencode/kilo as files). `write` with no `--cwd` runs in a scratch folder and returns `files` it made.
+   Images: `--image /abs/a.png` (codex, copilot, llm; opencode/kilo as files). `write` with no `--cwd` runs in a scratch folder and returns `files` it made.
 
 ## Modes (default chat)
 - `chat`: no tools, nothing touched. Use for opinions, reviews of text you paste in.

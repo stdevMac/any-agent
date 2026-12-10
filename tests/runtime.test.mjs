@@ -17,7 +17,7 @@ for (const name of ["claude", "codex"]) {
 process.env.PATH = `${FAKES}:/usr/bin:/bin`;
 for (const k of Object.keys(process.env)) if (k.startsWith("ANY_AGENT_") && k !== "ANY_AGENT_HOME") delete process.env[k];
 const { ask, detectHost, which, quotaInfo, stderrSummary, saveCache, cliInfo } = await import("../plugins/any-agent/scripts/lib/run.mjs");
-const { record, summarize, parseSince } = await import("../plugins/any-agent/scripts/lib/ledger.mjs");
+const { record, summarize, parseSince, errorKind } = await import("../plugins/any-agent/scripts/lib/ledger.mjs");
 const { route, scoreCategories } = await import("../plugins/any-agent/scripts/lib/route.mjs");
 const { jobPath } = await import("../plugins/any-agent/scripts/lib/jobs.mjs");
 const CLI = new URL("../plugins/any-agent/scripts/any-agent.mjs", import.meta.url).pathname;
@@ -53,6 +53,7 @@ test("ledger stores sizes, never text", () => {
   const s = summarize({ since: "1h" });
   assert.equal(s.by_cli.codex.runs, 1);
   assert.equal(s.by_cli.codex.input_tokens, 7);
+  assert.equal(errorKind("claude stopped: aborted"), "aborted");
   assert.throws(() => parseSince("yesterday-ish"));
 });
 
@@ -109,7 +110,7 @@ test("failed runs do not leave empty scratch folders", async () => {
 });
 
 test("ANY_AGENT_MAX_DEPTH and ANY_AGENT_DEPTH fail closed on invalid values", async () => {
-  for (const bad of ["abc", "-1", "1.5"]) {
+  for (const bad of ["abc", "-1", "1.5", "   "]) {
     process.env.ANY_AGENT_MAX_DEPTH = bad;
     const r = await ask("claude", { prompt: "hi", mode: "chat", allowSelf: true });
     delete process.env.ANY_AGENT_MAX_DEPTH;
@@ -122,11 +123,13 @@ test("ANY_AGENT_MAX_DEPTH and ANY_AGENT_DEPTH fail closed on invalid values", as
   assert.equal(r0.ok, false);
   assert.match(r0.error, /reached ANY_AGENT_MAX_DEPTH=0/);
 
-  process.env.ANY_AGENT_DEPTH = "nope";
-  const rd = await ask("claude", { prompt: "hi", mode: "chat", allowSelf: true });
-  delete process.env.ANY_AGENT_DEPTH;
-  assert.equal(rd.ok, false);
-  assert.match(rd.error, /ANY_AGENT_DEPTH/);
+  for (const bad of ["nope", "   "]) {
+    process.env.ANY_AGENT_DEPTH = bad;
+    const rd = await ask("claude", { prompt: "hi", mode: "chat", allowSelf: true });
+    delete process.env.ANY_AGENT_DEPTH;
+    assert.equal(rd.ok, false, bad);
+    assert.match(rd.error, /ANY_AGENT_DEPTH/);
+  }
 });
 
 test("which skips non-executable files and finds real executables later in PATH", () => {
@@ -167,7 +170,7 @@ test("non-zero exit with non-empty stdout fails and stderrSummary skips trailing
   writeFileSync(
     join(dir, "llm"),
     `#!/bin/sh
-case "$*" in *--help*) echo "--no-stream --no-log --model"; exit 0;; esac
+case "$*" in *--help*) echo "--no-stream --no-log --model --attachment"; exit 0;; esac
 echo "Error: model foo not found"
 echo "Fatal: bad model" >&2
 echo "• If the problem persists, open an issue" >&2
@@ -311,10 +314,12 @@ printf '{"provider":"anthropic","plan":"pro","windows":[{"label":"5h","used_perc
   }
 });
 
-test("route handles trailing punctuation and preserves model_id and effort", () => {
+test("route handles trailing punctuation, exact category ids, and preserves model_id and effort", () => {
   assert.equal(scoreCategories("fix this bug.")[0].task, "hard-bugfix");
   assert.equal(scoreCategories("bug.")[0].task, "hard-bugfix");
   assert.equal(scoreCategories("review this PR.")[0].task, "code-review");
+  assert.equal(route("hard bugfix").category, "hard-bugfix");
+  assert.equal(route("hard-bugfix").category, "hard-bugfix");
   const customRouting = {
     updated: "2026-12-09",
     categories: [

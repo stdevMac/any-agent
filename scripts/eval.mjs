@@ -129,7 +129,7 @@ function main() {
   }
   const rows = [];
   for (const t of TASKS) {
-    const r = spawnSync("node", [CLI, "fanout", clis.join(","), "--", t.prompt + SUFFIX], { encoding: "utf8", timeout: 600000, maxBuffer: 1 << 26 });
+    const r = spawnSync(process.execPath, [CLI, "fanout", clis.join(","), "--", t.prompt + SUFFIX], { encoding: "utf8", timeout: 600000, maxBuffer: 1 << 26 });
     let res;
     try {
       res = JSON.parse(r.stdout).results;

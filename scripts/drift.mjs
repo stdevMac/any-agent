@@ -24,7 +24,7 @@ export function versionChanged(researched, installed) {
 }
 
 function runJson(args, { allowExit1 = false } = {}) {
-  const r = spawnSync("node", [CLI, ...args], { encoding: "utf8", timeout: 900000 });
+  const r = spawnSync(process.execPath, [CLI, ...args], { encoding: "utf8", timeout: 900000 });
   if (r.error) {
     throw new Error(`any-agent ${args.join(" ")} failed to spawn: ${r.error.message}`);
   }

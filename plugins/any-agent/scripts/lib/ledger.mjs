@@ -21,6 +21,7 @@ export function errorKind(error) {
   if (/^refused:/.test(e)) return "refused";
   if (/ stopped: timeout/.test(e)) return "timeout";
   if (/ stopped: output cap/.test(e)) return "output cap";
+  if (/ stopped: aborted/.test(e)) return "aborted";
   if (/not installed/.test(e)) return "not installed";
   if (/^could not check /.test(e)) return "flags not checked";
   return "failed";

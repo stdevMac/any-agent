@@ -41,7 +41,12 @@ export function scoreCategories(task, routing = loadRouting()) {
 export function route(task, opts = {}) {
   const routing = opts.routing ?? loadRouting();
   const byId = Object.fromEntries(routing.categories.map((c) => [c.task, c]));
-  const pick = opts.category ? [{ task: opts.category, score: 99 }] : scoreCategories(task, routing);
+  const normId = task ? String(task).trim().toLowerCase().replace(/\s+/g, "-") : "";
+  const pick = opts.category
+    ? [{ task: opts.category, score: 99 }]
+    : byId[normId]
+      ? [{ task: normId, score: 99 }]
+      : scoreCategories(task, routing);
   if (!pick.length || !byId[pick[0].task]) {
     return {
       category: null,

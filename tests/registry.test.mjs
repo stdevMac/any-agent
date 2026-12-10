@@ -160,9 +160,10 @@ test("grok parser extracts modelUsage", () => {
   assert.throws(() => parseGrok("not json"), CliReportedError);
 });
 
-test("parseJsonDocument handles leading [WARN]/[INFO] and trailing log noise", () => {
+test("parseJsonDocument handles leading [WARN]/[INFO], numeric [12345] prefixes, and trailing log noise", () => {
   assert.deepEqual(parseJsonDocument('[WARN] deprecations\n[INFO] starting\n{"ok":true,"note":"[brackets] {inside}"}\nINFO disposing'), { ok: true, note: "[brackets] {inside}" });
   assert.deepEqual(parseJsonDocument('[WARN] noise\n[\n  {"type":"result","result":"hi"}\n]\nINFO done'), [{ type: "result", result: "hi" }]);
+  assert.deepEqual(parseJsonDocument('[12345] Starting...\n{"status":"SUCCESS","response":"ok"}'), { status: "SUCCESS", response: "ok" });
   assert.throws(() => parseJsonDocument('{"a":1}\n{"b":2}'), /JSON lines/);
 });
 
@@ -273,9 +274,33 @@ test("docs-only specs: dedicated Claude-result, cline, pi and text parsers", () 
   assert.equal(parseText("llm")("hello\n\n").text, "hello");
   assert.throws(() => parseText("llm")("  \n"), CliReportedError);
   assert.equal(parseClaudeResult("custom")('{"type":"result","subtype":"success","result":"x"}').text, "x");
+  assert.equal(parseClaudeResult("custom")('{"type":"result","subtype":"success","error":false,"result":"ok"}').text, "ok");
+  assert.equal(parseClaudeResult("custom")('{"type":"result","subtype":"success","error":"","result":"ok"}').text, "ok");
+  assert.throws(() => parseClaudeResult("custom")('{"type":"result","error":{"message":"bad"},"result":""}'), /bad/);
+
+  // cline and generic parsers throw CliReportedError on primitive/null JSON
+  assert.throws(() => parseCline("null"), CliReportedError);
+  assert.throws(() => parseCline("42"), CliReportedError);
+  assert.throws(() => parseGeneric("custom")("null"), CliReportedError);
+  assert.throws(() => parseGeneric("custom")("123"), CliReportedError);
+
+  // pi recovers cleanly after transient error + auto_retry_end + assistant text
+  const piRecovered = parsePi([
+    { type: "session", id: "pi-2" },
+    { assistantMessageEvent: { type: "error", message: "overloaded" } },
+    { type: "message_end", message: { role: "assistant", stopReason: "error", errorMessage: "overloaded" } },
+    { type: "auto_retry_end", success: true },
+    { type: "message_end", message: { role: "assistant", model: "m1", stopReason: "stop", content: [{ type: "text", text: "recovered" }] } },
+  ].map((x) => JSON.stringify(x)).join("\n"));
+  assert.equal(piRecovered.text, "recovered");
+  assert.equal(piRecovered.stop_reason, "stop");
+  assert.throws(() => parsePi([
+    { type: "message_end", message: { role: "assistant", stopReason: "stop", content: [{ type: "text", text: "step 1" }] } },
+    { type: "message_end", message: { role: "assistant", stopReason: "error", errorMessage: "fatal 503" } },
+  ].map((x) => JSON.stringify(x)).join("\n")), /fatal 503/);
 });
 
-test("hermes parser rejects non-zero exit_code even with text", () => {
+test("hermes parser checks res.error even on exit_code 0 and falls back to streamed text", () => {
   assert.throws(
     () => parseHermes(JSON.stringify({ type: "result", exit_code: 1, text: "API key invalid" })),
     /API key invalid/,
@@ -284,6 +309,16 @@ test("hermes parser rejects non-zero exit_code even with text", () => {
     () => parseHermes(JSON.stringify({ type: "result", exit_code: 2, error: "quota", text: "partial" })),
     /quota/,
   );
+  assert.throws(
+    () => parseHermes(JSON.stringify({ type: "result", exit_code: 0, error: { message: "provider failed" } })),
+    /provider failed/,
+  );
+  const streamed = parseHermes([
+    { type: "text", text: "hel" },
+    { type: "text", text: "lo" },
+    { type: "result", exit_code: 0, text: "" },
+  ].map((x) => JSON.stringify(x)).join("\n"));
+  assert.equal(streamed.text, "hello");
 });
 
 test("ollama needs a model; source tags distinguish help vs docs specs", () => {
@@ -340,9 +375,11 @@ test("updated CLI flags: devin, copilot, opencode, grok, hermes, cursor-agent, g
   assert.ok(buildArgs("goose", { prompt: "P", mode: "chat" }).includes("--no-profile"));
   assert.ok(!buildArgs("goose", { prompt: "P", mode: "yolo", cwd: "/tmp" }).includes("--no-profile"));
 
-  // kilo models, llm image, vibe help check
+  // kilo models, llm image + help check, copilot help check, vibe help check
   assert.deepEqual(CLIS.kilo.models, ["models"]);
   assert.ok(buildArgs("llm", { prompt: "P", mode: "chat", images: ["/tmp/x.png"] }).includes("--attachment=/tmp/x.png"));
+  assert.ok(CLIS.llm.help[0][1].includes("--attachment"));
+  assert.ok(!CLIS.copilot.help[0][1].includes("--sandbox"));
   assert.ok(CLIS.vibe.help[0][1].includes("--max-turns"));
 });
 

@@ -45,7 +45,7 @@ ask/fanout options:
   --text                        print only the answer text
   --allow-self                  allow calling the CLI you are running inside
   --resume <session_id>         continue an earlier session (id from a previous answer's session_id)
-  --image <abs path>[,<path>]   attach images (codex; kilo/opencode attach as files)
+  --image <abs path>[,<path>]   attach images (codex, copilot, llm; opencode/kilo attach as files)
   --ignore-cooldown             run even if the CLI hit its quota recently
   --shared-cwd                  fanout only: let several agents edit the same --cwd at once
 
@@ -411,7 +411,7 @@ async function main() {
       if (!spec.models) return out({ ok: true, cli: id, models: null, note: `${id} has no model-listing command; see 'any-agent card ${id}'` });
       const r = await probe(bin, spec.models);
       const ok = !r.timed_out && r.code === 0;
-      const raw = (r.stdout || r.stderr).trim();
+      const raw = String(r.stdout ?? "").trim() || String(r.stderr ?? "").trim();
       return out(
         {
           ok,

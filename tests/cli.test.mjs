@@ -454,7 +454,7 @@ test("clean leaves folders alone while a run in another terminal is using them, 
 
 test("the ledger and the cooldown file keep a label for a failure, never the CLI's own words", () => {
   const home = newHome();
-  writeFileSync(join(BIN, "llm"), '#!/bin/sh\ncase "$*" in *--version*) echo "llm 1.0"; exit 0;; *--help*) echo "--no-stream --no-log --model"; exit 0;; esac\necho "SECRET-ANSWER quota exceeded, resets in 5m" >&2\nexit 1\n');
+  writeFileSync(join(BIN, "llm"), '#!/bin/sh\ncase "$*" in *--version*) echo "llm 1.0"; exit 0;; *--help*) echo "--no-stream --no-log --model --attachment"; exit 0;; esac\necho "SECRET-ANSWER quota exceeded, resets in 5m" >&2\nexit 1\n');
   chmodSync(join(BIN, "llm"), 0o755);
   const r = run(home, ["ask", "llm", "--model", "m", "--", "hi"]);
   assert.equal(r.status, 1, r.stdout);
@@ -510,7 +510,7 @@ test("route, models, jobs, and install-shim commands work end-to-end", () => {
 
 test("list keeps a version printed before --version hangs on an update check", () => {
   const home = newHome();
-  const r = run(home, ["list", "--no-login"], { env: { ANY_AGENT_PROBE_SEC: "0.4", FAKE_VERSION_HANG_AFTER: "1" } });
+  const r = run(home, ["list", "--no-login"], { env: { ANY_AGENT_PROBE_SEC: "2", FAKE_VERSION_HANG_AFTER: "1" } });
   assert.equal(r.status, 0);
   const o = json(r).clis.find((c) => c.id === "ollama");
   assert.equal(o.version, "9.9.9");

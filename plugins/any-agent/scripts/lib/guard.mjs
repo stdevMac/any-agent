@@ -13,7 +13,7 @@ const LEDGER = () => join(HOME, "ledger.jsonl");
 const envNumber = (name) => {
   const raw = process.env[name];
   if (raw === undefined || raw === "") return null;
-  const n = Number(raw);
+  const n = raw.trim() === "" ? NaN : Number(raw);
   if (!Number.isFinite(n) || n < 0) throw new Error(`${name} must be a number, got "${raw}"`);
   return n;
 };
@@ -60,8 +60,8 @@ export function parseResetMs(text, now = Date.now()) {
     if (Number.isFinite(t)) return clamp(t - now);
   }
 
-  // 2. Relative duration ("Resets in 1h24m39s", "retry after 2d 3h", "try again in 5 minutes")
-  const rel = s.match(/(?:resets?|retry|try again)\s+(?:in|after)\s+([^.;\n]{1,60})/i);
+  // 2. Relative duration ("Resets in 1h24m39s", "retry after 1.5 hours", "try again in 5 minutes")
+  const rel = s.match(/(?:resets?|retry|try again)\s+(?:in|after)\s+((?:[^.;\n]|\.(?=\d)){1,60})/i);
   if (rel) {
     let ms = 0;
     for (const [, n, u] of rel[1].matchAll(/(\d+(?:\.\d+)?)\s*(d(?:ays?)?|h(?:(?:ou)?rs?)?|m(?:in(?:ute)?s?)?|s(?:ec(?:ond)?s?)?)(?![a-z])/gi)) {
@@ -71,12 +71,18 @@ export function parseResetMs(text, now = Date.now()) {
   }
 
   // 3. Clock time ("resets at 3pm", "resets 5:30 PM UTC", "resets at 17:00 (UTC)")
-  const clk = s.match(/(?:resets?|try again)\s+(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)?(?:\s*\(?(UTC|GMT|Z)\)?)?(?![a-z0-9:])/i);
-  if (clk && (clk[2] !== undefined || clk[3] !== undefined || clk[4] !== undefined)) {
+  // Reject explicit non-UTC timezones (e.g. "PST", "America/Los_Angeles", "UTC-5") instead of misparsing as local time.
+  const clk = s.match(/(?:resets?|try again)\s+(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)?(?:[ \t]*(?:\((UTC|GMT|Z)\)|(UTC|GMT|Z)(?![+-]\d|[a-z0-9:])))?(?![a-z0-9:])/i);
+  if (clk && (clk[2] !== undefined || clk[3] !== undefined || clk[4] !== undefined || clk[5] !== undefined)) {
+    const after = s.slice(clk.index + clk[0].length);
+    const hasNonUtcTz =
+      /^(?:[ \t]+\(?|[ \t]*\()[A-Z]{2,5}\)?(?![a-z0-9])/.test(after) ||
+      /^(?:[ \t]*\(?[ \t]*(?:(?:UTC|GMT|Z)[ \t]*)?[+-]\d{1,2}|[ \t]*\(?[ \t]*[A-Za-z_]+\/[A-Za-z0-9_+-]+|(?:[ \t]+\(?|[ \t]*\()(?:[pmce][sd]?t|ak[sd]t|h[sd]t|ce[sd]?t|ee[sd]?t|we[sd]?t|b[sd]t|i[sd]t|j[sd]t|k[sd]t|a[cew][sd]t|nz[sd]t|pacific|eastern|central|mountain|atlantic)\b)/i.test(after);
+    if (hasNonUtcTz) return null;
     let h = Number(clk[1]);
     const min = clk[2] ? Number(clk[2]) : 0;
     const ampm = clk[3]?.toLowerCase();
-    const isUtc = Boolean(clk[4]);
+    const isUtc = Boolean(clk[4] || clk[5]);
     if (ampm) {
       if (h < 1 || h > 12 || min > 59) return null;
       if (ampm === "pm" && h !== 12) h += 12;
@@ -139,8 +145,8 @@ export function cooldowns(now = Date.now()) {
 /** After a failed run: if it was a quota error, remember when to try again. Returns the cooldown or null. */
 export function noteFailure(result, now = Date.now()) {
   if (result.ok) return null;
-  // A run we stopped ourselves (timeout, output cap) says nothing about quota.
-  if (/ stopped: (?:timeout|output cap)/.test(String(result.error ?? ""))) return null;
+  // A run we stopped ourselves (timeout, output cap, aborted) says nothing about quota.
+  if (/ stopped: (?:timeout|output cap|aborted)/.test(String(result.error ?? ""))) return null;
   const text = `${result.error ?? ""}\n${result.stderr_tail ?? ""}`;
   const hit = text.match(QUOTA_RE);
   if (!hit) return null;

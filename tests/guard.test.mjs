@@ -102,6 +102,7 @@ test("only real quota errors start a cooldown", async () => {
   no.forEach((t, i) => assert.equal(fail(`n${i}`, t), null, t));
   // A run any-agent stopped itself says nothing about quota, whatever the CLI had logged by then.
   assert.equal(fail("n-timeout", "codex stopped: timeout after 600s", "warn: rate limit exceeded, retrying"), null);
+  assert.equal(fail("n-aborted", "codex stopped: aborted", "warn: rate limit exceeded, retrying"), null);
 });
 
 test("parseResetMs handles days, ISO timestamps, clock times, and clamps huge delays", () => {
@@ -113,6 +114,17 @@ test("parseResetMs handles days, ISO timestamps, clock times, and clamps huge de
   assert.equal(G.parseResetMs("resets at 2026-12-10T09:00:00Z", now), null); // already in the past
   assert.equal(G.parseResetMs("resets at 5:30 PM UTC", now), 7.5 * 3600e3);
   assert.equal(G.parseResetMs("resets at 08:00 (UTC)", now), 22 * 3600e3); // rolls to next day
+  // Decimal durations
+  assert.equal(G.parseResetMs("retry after 1.5 hours", now), 1.5 * 3600e3);
+  assert.equal(G.parseResetMs("retry after 2.5s.", now), 2500);
+  // Explicit non-UTC named or offset timezones fall back to null instead of misparsing as local time
+  assert.equal(G.parseResetMs("resets at 3:00 PM PST", now), null);
+  assert.equal(G.parseResetMs("Resets 5pm (America/Los_Angeles)", now), null);
+  assert.equal(G.parseResetMs("resets at 5pm (UTC-5)", now), null);
+  assert.equal(G.parseResetMs("resets at 3:00 pm pst", now), null);
+  assert.equal(G.parseResetMs("resets at 5pm -07:00", now), null);
+  // Plain local clock time without a non-UTC timezone still resolves
+  assert.ok(G.parseResetMs("resets at 3:00 PM.", now) > 0);
   // Absurd duration is clamped to 30 days so Date.toISOString() never throws.
   assert.equal(G.parseResetMs("Resets in 999999999h", now), 30 * 86400e3);
   const c = G.noteFailure({ ok: false, cli: "clamped", error: "quota exceeded, resets in 999999999h" }, now);

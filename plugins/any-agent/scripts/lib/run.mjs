@@ -12,7 +12,7 @@ export const HOME = process.env.ANY_AGENT_HOME || join(homedir(), ".any-agent");
 export function maxDepth() {
   const raw = process.env.ANY_AGENT_MAX_DEPTH;
   if (raw === undefined || raw === "") return 2;
-  const n = Number(raw);
+  const n = raw.trim() === "" ? NaN : Number(raw);
   if (!Number.isInteger(n) || n < 0) throw new Error(`ANY_AGENT_MAX_DEPTH must be a whole number of at least 0, got "${raw}"`);
   return n;
 }
@@ -538,7 +538,7 @@ async function askOnce(id, o, { signal } = {}) {
     return { ok: false, cli: id, error: e.message };
   }
   const rawDepth = process.env.ANY_AGENT_DEPTH;
-  const depth = rawDepth === undefined || rawDepth === "" ? 0 : Number(rawDepth);
+  const depth = rawDepth === undefined || rawDepth === "" ? 0 : rawDepth.trim() === "" ? NaN : Number(rawDepth);
   if (!Number.isInteger(depth) || depth < 0) {
     return { ok: false, cli: id, error: `ANY_AGENT_DEPTH must be a non-negative whole number, got "${rawDepth}"` };
   }
