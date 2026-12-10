@@ -6,7 +6,7 @@
   "plugins": [
     {
       "name": "any-agent",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "source": "./plugins/any-agent",
       "description": "Call any agent CLI (claude, codex, agy, gemini, grok, vibe, opencode, goose, copilot, ...) headlessly from any agent.",
       "homepage": "https://github.com/stdevMac/any-agent#readme",
