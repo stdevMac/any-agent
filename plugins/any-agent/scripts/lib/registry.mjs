@@ -3,9 +3,9 @@
 // Pure: no spawning here.
 //
 // Base: mcp-store packs/cli-bridge/clis.ts (claude, codex, gemini, agy, opencode,
-// copilot — argv and parsers verified live Nov 2026) + grok-in-claude (grok).
-// vibe and goose argv come from their installed --help (Nov 2026); their JSON
-// parsers are tolerant until a live sample is captured (see tests/fixtures).
+// copilot — argv and parsers verified live Nov/Dec 2026) + grok-in-claude (grok).
+// vibe, goose, kilo, hermes, devin and llm argv are verified against local --help;
+// docs-only specs (`source: "docs"`) check local --help before their first run.
 //
 // Rules every spec follows:
 //  - the prompt is ONE argv token that cannot be read as a flag: after `--`,
@@ -21,11 +21,11 @@ export const MODES = ["chat", "read", "write", "yolo"];
 // write = may edit files in the working folder; shell needs the CLI's own approval rules.
 // yolo  = auto-approve everything. Only on explicit request, ideally in a worktree.
 
-const VALUE_RE = /^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,119}$/;
+const VALUE_RE = /^[A-Za-z0-9][A-Za-z0-9._:/@#~[\]-]{0,119}$/;
 export function checkValue(name, v) {
   if (v === undefined || v === null || v === "") return undefined;
   if (!VALUE_RE.test(String(v))) {
-    throw new Error(`${name} must start with a letter or digit and use only letters, digits and . _ : / @ - (max 120)`);
+    throw new Error(`${name} must start with a letter or digit and use only letters, digits and . _ : / @ # ~ [ ] - (max 120)`);
   }
   return String(v);
 }
@@ -59,17 +59,65 @@ const errorText = (v) => {
   return undefined;
 };
 
+function modelFromUsage(modelUsage) {
+  if (!isObj(modelUsage)) return undefined;
+  let bestName;
+  let bestScore = -1;
+  for (const [name, m] of Object.entries(modelUsage)) {
+    if (!name) continue;
+    const score = isObj(m)
+      ? (num(m.inputTokens) ?? num(m.input_tokens) ?? 0) + (num(m.outputTokens) ?? num(m.output_tokens) ?? 0)
+      : 0;
+    if (score > bestScore) {
+      bestScore = score;
+      bestName = name;
+    }
+  }
+  return bestName;
+}
+
+function findJsonEnd(s, start) {
+  const open = s[start];
+  const close = open === "{" ? "}" : "]";
+  let depth = 0;
+  let inStr = false;
+  let esc = false;
+  for (let i = start; i < s.length; i++) {
+    const ch = s[i];
+    if (inStr) {
+      if (esc) esc = false;
+      else if (ch === "\\") esc = true;
+      else if (ch === '"') inStr = false;
+      continue;
+    }
+    if (ch === '"') inStr = true;
+    else if (ch === open) depth++;
+    else if (ch === close && --depth === 0) return i;
+  }
+  return -1;
+}
+
 export function parseJsonDocument(stdout) {
   const trimmed = String(stdout ?? "").trim();
   try {
     return JSON.parse(trimmed);
   } catch {
-    const start = trimmed.search(/^[{[]/m);
-    if (start > 0) {
+    if (parseJsonLines(trimmed).length > 1) {
+      throw new CliReportedError("expected a single JSON document, got JSON lines");
+    }
+    for (const m of trimmed.matchAll(/^[ \t]*[{[]/gm)) {
+      const start = m.index + m[0].length - 1;
       try {
         return JSON.parse(trimmed.slice(start));
       } catch {
-        /* fall through */
+        const end = findJsonEnd(trimmed, start);
+        if (end > start) {
+          try {
+            return JSON.parse(trimmed.slice(start, end + 1));
+          } catch {
+            /* keep scanning past leading log tags like [WARN] */
+          }
+        }
       }
     }
     throw new CliReportedError(`expected JSON output, got: ${trimmed.slice(0, 200) || "(nothing)"}`);
@@ -92,27 +140,42 @@ export function parseJsonLines(stdout) {
 }
 
 // ---------- parsers ----------
-export function parseClaude(stdout) {
-  const doc = parseJsonDocument(stdout);
-  const result = Array.isArray(doc) ? [...doc].reverse().find((e) => isObj(e) && e.type === "result") : doc;
-  if (!isObj(result)) throw new CliReportedError("claude printed no result object");
-  const text = typeof result.result === "string" ? result.result : "";
-  if (result.is_error === true || (str(result.subtype) && result.subtype !== "success")) {
+// Shared parser for Claude Code and Claude-compatible JSON result schemas (qwen, droid, cursor-agent).
+export function parseClaudeResult(name) {
+  return (stdout) => {
+    const doc = parseJsonDocument(stdout);
+    const result = Array.isArray(doc) ? [...doc].reverse().find((e) => isObj(e) && e.type === "result") : doc;
+    if (!isObj(result)) throw new CliReportedError(`${name} printed no result object`);
+    const text = typeof result.result === "string" ? result.result : "";
     const sub = str(result.subtype);
-    const why = sub && sub !== "success" ? ` (${sub})` : "";
-    throw new CliReportedError(`claude reported an error${why}: ${text.slice(0, 400) || "no message"}`);
-  }
-  const u = isObj(result.usage) ? result.usage : {};
-  return answer({
-    text,
-    session_id: str(result.session_id),
-    cost_usd: num(result.total_cost_usd),
-    usage: compact({
-      input_tokens: num(u.input_tokens),
-      output_tokens: num(u.output_tokens),
-      cached_input_tokens: num(u.cache_read_input_tokens),
-    }),
-  });
+    const hasErr = result.is_error === true || (sub && sub !== "success") || (result.error !== undefined && result.error !== null);
+    if (hasErr) {
+      const why = sub && sub !== "success" ? ` (${sub})` : "";
+      const errs = Array.isArray(result.errors) ? result.errors.map(errorText).filter(Boolean).join("; ") : "";
+      const msg = text || errorText(result.error) || errs || "no message";
+      throw new CliReportedError(`${name} reported an error${why}: ${msg.slice(0, 400)}`);
+    }
+    const u = isObj(result.usage) ? result.usage : {};
+    return answer({
+      text,
+      session_id: str(result.session_id) ?? str(result.sessionId),
+      model: str(result.model) ?? modelFromUsage(result.modelUsage),
+      cost_usd: num(result.total_cost_usd) ?? num(result.cost_usd),
+      stop_reason: str(result.stop_reason),
+      usage: compact({
+        input_tokens: num(u.input_tokens) ?? num(u.inputTokens),
+        output_tokens: num(u.output_tokens) ?? num(u.outputTokens),
+        cached_input_tokens: num(u.cache_read_input_tokens) ?? num(u.cacheReadInputTokens) ?? num(u.cache_read_tokens),
+        reasoning_tokens: num(u.reasoning_tokens) ?? num(u.reasoningTokens),
+        total_tokens: num(u.total_tokens) ?? num(u.totalTokens),
+        factory_credits: num(u.factory_credits),
+      }),
+    });
+  };
+}
+
+export function parseClaude(stdout) {
+  return parseClaudeResult("claude")(stdout);
 }
 
 export function parseCodex(stdout) {
@@ -239,29 +302,55 @@ export function parseOpencode(stdout) {
 export function parseCopilot(stdout) {
   const events = parseJsonLines(stdout);
   const texts = [];
-  let model, session, premium, sawResult = false;
+  let model, session, premium, aiCredits, inTok, cachedTok, sawResult = false;
   for (const e of events) {
     const data = isObj(e.data) ? e.data : {};
     if (e.type === "assistant.message") {
       const content = str(data.content);
       if (content) texts.push(content);
       model = str(data.model) ?? model;
+    } else if (e.type === "session.usage_checkpoint") {
+      const nano = num(data.totalNanoAiu);
+      if (nano !== undefined) aiCredits = Math.round((nano / 1e9) * 1e4) / 1e4;
+      premium = num(data.totalPremiumRequests) ?? premium;
+      if (Array.isArray(data.promptCacheBreakState)) {
+        let pTok = 0, cTok = 0, sawTok = false;
+        for (const s of data.promptCacheBreakState) {
+          if (!isObj(s) || !isObj(s.models)) continue;
+          for (const m of Object.values(s.models)) {
+            if (!isObj(m)) continue;
+            if (num(m.prompt_tokens) !== undefined) { pTok += m.prompt_tokens; sawTok = true; }
+            if (num(m.cache_read) !== undefined) { cTok += m.cache_read; sawTok = true; }
+          }
+        }
+        if (sawTok) { inTok = pTok; cachedTok = cTok; }
+      }
     } else if (e.type === "session.error" || e.type === "error") {
       throw new CliReportedError(`copilot reported an error: ${errorText(data.message) ?? errorText(e.error) ?? "unknown"}`);
     } else if (e.type === "result") {
       sawResult = true;
       session = str(e.sessionId) ?? session;
-      if (isObj(e.usage)) premium = num(e.usage.premiumRequests);
+      if (isObj(e.usage)) premium = num(e.usage.premiumRequests) ?? premium;
       const code = num(e.exitCode);
       if (code !== undefined && code !== 0) throw new CliReportedError(`copilot finished with exit code ${code}`);
     }
   }
   if (!texts.length && !sawResult) throw new CliReportedError("copilot printed no answer");
-  return answer({ text: texts[texts.length - 1] ?? "", session_id: session, model, usage: compact({ premium_requests: premium }) });
+  return answer({
+    text: texts[texts.length - 1] ?? "",
+    session_id: session,
+    model,
+    usage: compact({
+      premium_requests: premium,
+      ai_credits: aiCredits,
+      input_tokens: inTok,
+      cached_input_tokens: cachedTok,
+    }),
+  });
 }
 
 // grok `--output-format json` prints one object {text, sessionId, stopReason, requestId, thought,
-// usage?, total_cost_usd?, num_turns?} or {type:"error", message}. (grok-in-claude grok.mjs/usage.mjs)
+// usage?, total_cost_usd?, num_turns?, modelUsage?} or {type:"error", message}.
 export function parseGrok(stdout) {
   const lines = String(stdout ?? "").trim().split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   for (const candidate of [...lines].reverse().concat(String(stdout ?? "").trim())) {
@@ -277,6 +366,7 @@ export function parseGrok(stdout) {
     return answer({
       text: typeof doc.text === "string" ? doc.text : "",
       session_id: str(doc.sessionId),
+      model: str(doc.model) ?? modelFromUsage(doc.modelUsage),
       stop_reason: str(doc.stopReason),
       cost_usd: num(doc.total_cost_usd),
       usage: compact({
@@ -347,13 +437,136 @@ export function parseGoose(stdout) {
 
 // hermes `--format stream-json`: NDJSON system/text/result; result has text, tokens, exit_code [live v0.23.1].
 export function parseHermes(stdout) {
-  const events = String(stdout ?? "").split("\n").map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(isObj);
+  const events = parseJsonLines(stdout);
   const res = [...events].reverse().find((e) => e.type === "result");
   if (!res) throw new CliReportedError("hermes printed no result event");
   const t = isObj(res.tokens) ? res.tokens : {};
-  if (res.exit_code && !res.text) throw new CliReportedError(`hermes reported an error: ${str(res.error) ?? `exit ${res.exit_code}`}`);
+  const exitCode = num(res.exit_code);
+  if (exitCode !== undefined && exitCode !== 0) {
+    throw new CliReportedError(`hermes reported an error: ${str(res.error) ?? str(res.text)?.slice(0, 400) ?? `exit ${exitCode}`}`);
+  }
   const text = typeof res.text === "string" ? res.text : events.filter((e) => e.type === "text").map((e) => e.text ?? "").join("");
   return answer({ text, session_id: str(res.session_id), usage: compact({ input_tokens: num(t.input), output_tokens: num(t.output), cached_input_tokens: num(t.cache_read), total_tokens: num(t.total) }) });
+}
+
+// cline `--json`: NDJSON with run_start{sessionId, modelId}, agent_event, run_aborted,
+// run_result{text, finishReason, model, usage/aggregateUsage{inputTokens,outputTokens,cacheReadTokens,totalCost}}.
+export function parseCline(stdout) {
+  let events = parseJsonLines(stdout);
+  if (!events.length) {
+    const doc = parseJsonDocument(stdout);
+    events = Array.isArray(doc) ? doc.filter(isObj) : [doc];
+  }
+  if (!events.length) throw new CliReportedError("cline printed no events");
+  let session, model, text, stopReason, cost, usage;
+  for (const e of events) {
+    session = str(e.sessionId) ?? str(e.session_id) ?? session;
+    if (e.type === "run_start") {
+      model = str(e.modelId) ?? str(e.model) ?? model;
+    } else if (e.type === "error") {
+      throw new CliReportedError(`cline reported an error: ${errorText(e.error) ?? errorText(e.message) ?? "unknown"}`);
+    } else if (e.type === "run_aborted") {
+      throw new CliReportedError(`cline aborted: ${str(e.message) ?? str(e.reason) ?? "aborted"}`);
+    } else if (e.type === "agent_event" && isObj(e.event) && e.event.type === "error") {
+      throw new CliReportedError(`cline reported an error: ${errorText(e.event.error) ?? errorText(e.event.message) ?? "unknown"}`);
+    } else if (e.type === "run_result") {
+      const r = isObj(e.run_result) ? e.run_result : e;
+      if (typeof r.text === "string" && r.text.length > 0) text = r.text;
+      else if (typeof e.text === "string" && e.text.length > 0) text = e.text;
+      model = str(r.model) ?? model;
+      stopReason = str(r.finishReason) ?? str(r.stop_reason) ?? stopReason;
+      const u = isObj(r.aggregateUsage) ? r.aggregateUsage : isObj(r.usage) ? r.usage : isObj(e.usage) ? e.usage : null;
+      if (u) {
+        cost = num(u.totalCost) ?? num(r.totalCost) ?? num(r.cost_usd) ?? cost;
+        usage = compact({
+          input_tokens: num(u.inputTokens) ?? num(u.input_tokens),
+          output_tokens: num(u.outputTokens) ?? num(u.output_tokens),
+          cached_input_tokens: num(u.cacheReadTokens) ?? num(u.cache_read_tokens),
+          total_tokens: num(u.totalTokens) ?? num(u.total_tokens),
+        }) ?? usage;
+      }
+      if (stopReason === "aborted" && !text) throw new CliReportedError("cline run aborted");
+    }
+  }
+  return answer({ text: text ?? "", session_id: session, model, cost_usd: cost, stop_reason: stopReason, usage });
+}
+
+// pi `--mode json`: JSONL with session{id}, message_update{usage}, message_end{message},
+// auto_retry_end{finalError}, agent_settled{aborted}, assistantMessageEvent{type:"error"}.
+export function parsePi(stdout) {
+  const events = parseJsonLines(stdout);
+  if (!events.length) throw new CliReportedError("pi printed no events");
+  let session, model, stopReason, cost, usage;
+  const texts = [];
+  const readUsage = (u) => {
+    if (!isObj(u)) return;
+    const c = isObj(u.cost) ? num(u.cost.total) : num(u.cost);
+    if (c !== undefined) cost = c;
+    usage = compact({
+      input_tokens: num(u.input) ?? num(u.input_tokens),
+      output_tokens: num(u.output) ?? num(u.output_tokens),
+      cached_input_tokens: num(u.cacheRead) ?? num(u.cache_read_input_tokens),
+      total_tokens: num(u.totalTokens) ?? num(u.total_tokens),
+    }) ?? usage;
+  };
+  for (const e of events) {
+    if (e.type === "session") session = str(e.id) ?? session;
+    else if (e.type === "error") throw new CliReportedError(`pi reported an error: ${errorText(e.error) ?? errorText(e.message) ?? "unknown"}`);
+    else if (isObj(e.assistantMessageEvent) && e.assistantMessageEvent.type === "error") {
+      throw new CliReportedError(`pi reported an error: ${errorText(e.assistantMessageEvent.error) ?? errorText(e.assistantMessageEvent.message) ?? "unknown"}`);
+    } else if (e.type === "auto_retry_end" && e.finalError) {
+      throw new CliReportedError(`pi reported an error: ${errorText(e.finalError) ?? "retry failed"}`);
+    } else if (e.type === "agent_settled" && e.aborted) {
+      throw new CliReportedError(`pi aborted: ${errorText(e.reason) ?? errorText(e.error) ?? "aborted"}`);
+    }
+    if (e.type === "message_update") readUsage(e.usage);
+    if (e.type === "message_end" && isObj(e.message)) {
+      const m = e.message;
+      readUsage(m.usage);
+      if (m.stopReason === "error") {
+        throw new CliReportedError(`pi reported an error: ${errorText(m.errorMessage) ?? errorText(m.error) ?? "message error"}`);
+      }
+      if (m.role === "assistant") {
+        model = str(m.model) ?? model;
+        stopReason = str(m.stopReason) ?? stopReason;
+        const t = typeof m.content === "string"
+          ? m.content
+          : Array.isArray(m.content)
+            ? m.content.map((b) => (typeof b === "string" ? b : isObj(b) && b.type === "text" ? b.text ?? "" : "")).join("")
+            : "";
+        if (t) texts.push(t);
+      }
+    }
+  }
+  return answer({ text: texts[texts.length - 1] ?? "", session_id: session, model, cost_usd: cost, stop_reason: stopReason, usage });
+}
+
+/** agy usage --json -> {groups:[{name, buckets:[{id, window, remaining_percent, resets_at}]}]}; no identity fields. */
+export function readAgyUsage(stdout) {
+  const doc = parseJsonDocument(stdout);
+  if (!isObj(doc)) throw new CliReportedError("agy usage printed no JSON");
+  const status = str(doc.status);
+  if (status && status !== "SUCCESS") {
+    throw new CliReportedError(`agy usage reported ${status}: ${errorText(doc.error) ?? "unknown"}`);
+  }
+  const groups = isObj(doc.command) && isObj(doc.command.data) && Array.isArray(doc.command.data.groups)
+    ? doc.command.data.groups
+    : null;
+  if (!groups) throw new CliReportedError("agy usage printed no quota groups");
+  return {
+    groups: groups.filter(isObj).map((g) => ({
+      name: str(g.name) ?? "unknown",
+      buckets: (Array.isArray(g.buckets) ? g.buckets : []).filter(isObj).map((b) => {
+        const frac = num(b.remaining_fraction);
+        return compact({
+          id: str(b.id),
+          window: str(b.window),
+          remaining_percent: frac !== undefined ? Math.round(frac * 1000) / 10 : undefined,
+          resets_at: str(b.reset_time),
+        });
+      }).filter(Boolean),
+    })),
+  };
 }
 
 // Copilot remaining quota: `gh api /copilot_internal/user` (the endpoint Copilot clients use;
@@ -402,8 +615,8 @@ export function parseText(name) {
   };
 }
 
-// Tolerant reader for CLIs whose JSON shape is not pinned yet (vibe, goose).
-// Takes the last JSON object (document or JSON-lines) and looks for common fields.
+// Tolerant fallback reader for CLIs without a dedicated JSON parser.
+// Scans all JSON objects (document or JSON-lines), aggregating metadata across events.
 const TEXT_KEYS = ["response", "result", "text", "output", "final_response", "content", "message", "answer", "run_result"];
 export function parseGeneric(name) {
   return (stdout) => {
@@ -417,14 +630,15 @@ export function parseGeneric(name) {
     if (!docs.length) throw new CliReportedError(`${name} printed no JSON`);
     for (const d of docs) {
       if (d.type === "error" || d.is_error === true || (d.error && !d.response && !d.result)) {
-        throw new CliReportedError(`${name} reported an error: ${errorText(d.error) ?? errorText(d.message) ?? "unknown"}`);
+        const msg = errorText(d.error) ?? errorText(d.message) ?? (d.is_error === true ? str(d.result) : undefined) ?? "unknown";
+        throw new CliReportedError(`${name} reported an error: ${msg}`);
       }
     }
     const pickText = (d) => {
       for (const k of TEXT_KEYS) {
-        if (typeof d[k] === "string") return d[k];
-        if (isObj(d[k]) && typeof d[k].content === "string") return d[k].content;
-        if (isObj(d[k]) && typeof d[k].text === "string") return d[k].text;
+        if (typeof d[k] === "string" && d[k].length > 0) return d[k];
+        if (isObj(d[k]) && typeof d[k].content === "string" && d[k].content.length > 0) return d[k].content;
+        if (isObj(d[k]) && typeof d[k].text === "string" && d[k].text.length > 0) return d[k].text;
         if (isObj(d[k]) && Array.isArray(d[k].content)) {
           const t = d[k].content.map((c) => (isObj(c) && typeof c.text === "string" ? c.text : "")).join("");
           if (t) return t;
@@ -433,30 +647,34 @@ export function parseGeneric(name) {
       if (Array.isArray(d.messages)) {
         const last = [...d.messages].reverse().find((m) => isObj(m) && (m.role === "assistant" || m.role === "agent"));
         if (last) {
-          if (typeof last.content === "string") return last.content;
-          if (Array.isArray(last.content)) return last.content.map((c) => (isObj(c) ? c.text ?? "" : String(c))).join("");
+          if (typeof last.content === "string" && last.content.length > 0) return last.content;
+          if (Array.isArray(last.content)) {
+            const t = last.content.map((c) => (isObj(c) ? c.text ?? "" : String(c))).join("");
+            if (t) return t;
+          }
         }
       }
       return undefined;
     };
-    let text;
+    let text, session, model, cost, usage;
     for (const d of [...docs].reverse()) {
       text = pickText(d);
       if (text !== undefined) break;
     }
-    const last = docs[docs.length - 1];
-    const u = isObj(last.usage) ? last.usage : isObj(last.stats) ? last.stats : {};
-    return answer({
-      text: text ?? "",
-      session_id: str(last.session_id) ?? str(last.sessionId),
-      model: str(last.model),
-      cost_usd: num(last.cost) ?? num(last.total_cost_usd) ?? num(last.cost_usd),
-      usage: compact({
-        input_tokens: num(u.input_tokens) ?? num(u.prompt_tokens),
-        output_tokens: num(u.output_tokens) ?? num(u.completion_tokens),
-        total_tokens: num(u.total_tokens),
-      }),
-    });
+    for (const d of docs) {
+      session = str(d.session_id) ?? str(d.sessionId) ?? session;
+      model = str(d.model) ?? model;
+      cost = num(d.cost) ?? num(d.total_cost_usd) ?? num(d.cost_usd) ?? cost;
+      const u = isObj(d.usage) ? d.usage : isObj(d.stats) ? d.stats : null;
+      if (u) {
+        usage = compact({
+          input_tokens: num(u.input_tokens) ?? num(u.prompt_tokens) ?? num(u.inputTokens),
+          output_tokens: num(u.output_tokens) ?? num(u.completion_tokens) ?? num(u.outputTokens),
+          total_tokens: num(u.total_tokens) ?? num(u.totalTokens),
+        }) ?? usage;
+      }
+    }
+    return answer({ text: text ?? "", session_id: session, model, cost_usd: cost, usage });
   };
 }
 
@@ -474,6 +692,22 @@ export function readCodexLogin(stdout, stderr, code) {
   if (/not logged in/i.test(out)) return false;
   if (code === 0 && /logged in/i.test(out)) return true;
   return null;
+}
+export function readDevinLogin(stdout, stderr, code) {
+  const out = `${stdout}\n${stderr}`;
+  if (/not logged in|unauthenticated|no credentials/i.test(out)) return false;
+  if (code === 0 && /logged in/i.test(out)) return true;
+  return null;
+}
+export function readOpencodeLogin(stdout, _stderr, code) {
+  if (code !== 0) return null;
+  try {
+    const doc = parseJsonDocument(stdout);
+    if (!Array.isArray(doc)) return null;
+    return doc.some((p) => isObj(p) && Array.isArray(p.connections) && p.connections.length > 0);
+  } catch {
+    return null;
+  }
 }
 export function readVersion(stdout, stderr = "") {
   const m = `${stdout}\n${stderr}`.match(/\bv?(\d+\.\d+(?:\.\d+)?(?:[-+][0-9A-Za-z.-]+)?)/);
@@ -542,13 +776,13 @@ export const CLIS = {
     ],
     parse: parseCodex,
     login: { args: ["login", "status"], read: readCodexLogin },
-    help: [[["exec", "--help"], ["--json", "--sandbox", "--skip-git-repo-check", "--dangerously-bypass-approvals-and-sandbox"]]],
+    help: [[["exec", "--help"], ["--json", "--sandbox", "--skip-git-repo-check", "--dangerously-bypass-approvals-and-sandbox", "--image"]]],
     selfEnv: ["CODEX_SANDBOX", "CODEX_THREAD_ID"],
-    // `codex exec [opts] resume <id> -- <prompt>`: sandbox/json flags must come before `resume` [research/codex.md].
+    // `codex exec [opts] resume <id> -- <prompt>`: sandbox/json/image flags must come before `resume` [research/codex.md].
     resume: true,
-    resumeArgs: (args, id) => {
+    resumeArgs: (args, id, _o, imageFlags = []) => {
       const i = args.indexOf("--");
-      return [...args.slice(0, i), "resume", id, ...args.slice(i)];
+      return [...args.slice(0, i), ...imageFlags, "resume", id, ...args.slice(i)];
     },
     image: (p) => [`--image=${p}`],
   },
@@ -594,6 +828,7 @@ export const CLIS = {
     ],
     parse: parseAgy,
     models: ["models"],
+    quota: { bin: "agy", args: ["usage", "--json"], read: readAgyUsage },
     help: [[["--help"], ["--mode", "--disable-slash-commands", "--output-format", "--effort", "--dangerously-skip-permissions"]]],
     resume: (id) => [`--resume=${id}`],
   },
@@ -603,8 +838,8 @@ export const CLIS = {
     vendor: "xAI",
     modes: {
       // Sandbox is off by default and on macOS never blocks network [research/grok.md]; plan mode is the read-only gate.
-      chat: ["--permission-mode", "plan", "--sandbox", "read-only", "--no-subagents", "--disable-web-search"],
-      read: ["--permission-mode", "plan", "--sandbox", "read-only"],
+      chat: ["--permission-mode", "plan", "--sandbox", "read-only", "--no-subagents", "--disable-web-search", "--no-memory"],
+      read: ["--permission-mode", "plan", "--sandbox", "read-only", "--no-memory"],
       write: ["--permission-mode", "acceptEdits", "--sandbox", "workspace"],
       yolo: ["--always-approve"],
     },
@@ -620,7 +855,8 @@ export const CLIS = {
       ...(o.maxTurns ? [`--max-turns=${Number(o.maxTurns)}`] : []),
     ],
     parse: parseGrok,
-    help: [[["--help"], ["--single", "--output-format", "--sandbox", "--permission-mode", "--no-alt-screen", "--always-approve", "--reasoning-effort", "--max-turns"]]],
+    models: ["models"],
+    help: [[["--help"], ["--single", "--output-format", "--sandbox", "--permission-mode", "--no-alt-screen", "--always-approve", "--reasoning-effort", "--max-turns", "--no-memory"]]],
     defaultEffort: "low",
     resume: (id) => [`--resume=${id}`],
   },
@@ -653,7 +889,7 @@ export const CLIS = {
     parse: parseVibe,
     collect: collectVibeExport,
     exitCodes: { 1: "could not start", 2: "API or runtime failure", 3: "stopped by a limit (turns, price, time) or refusal", 4: "aborted" },
-    help: [[["--help"], ["--prompt", "--output", "--output-dir", "--enabled-tools", "--approval-policy", "--auto-approve", "--max-price", "--max-tokens", "--thinking", "--trust"]]],
+    help: [[["--help"], ["--prompt", "--output", "--output-dir", "--enabled-tools", "--approval-policy", "--auto-approve", "--max-price", "--max-turns", "--thinking", "--trust"]]],
     resume: (id) => [`--resume=${id}`],
   },
   opencode: {
@@ -666,12 +902,13 @@ export const CLIS = {
       chat: null,
       read: null,
       write: ["--agent", "build"],
-      yolo: ["--agent", "build"],
+      yolo: ["--agent", "build", "--auto"],
     },
-    args: (o) => ["run", "--format", "json", ...o.modeFlags, ...glued("--model", o.model, "model"), "--", o.prompt],
+    args: (o) => ["run", "--format", "json", "--archived", ...o.modeFlags, ...glued("--model", o.model, "model"), "--", o.prompt],
     parse: parseOpencode,
+    login: { args: ["auth", "list", "--format", "json"], read: readOpencodeLogin },
     models: ["models"],
-    help: [[["run", "--help"], ["--format", "--agent", "--model"]]],
+    help: [[["run", "--help"], ["--format", "--agent", "--model", "--auto", "--archived"]]],
     resume: (id) => [`--session=${id}`],
     image: (p) => [`--file=${p}`],
   },
@@ -680,8 +917,8 @@ export const CLIS = {
     label: "goose",
     vendor: "provider configured in goose",
     // Mode is the GOOSE_MODE env var, and its DEFAULT is auto (full autonomy). Always set it.
-    // chat = no tools [goose src v1.30]. smart_approve/approve: headless behaviour unverified.
-    modes: { chat: [], read: null, write: null, yolo: [] },
+    // chat = no tools [goose src v1.30] + --no-profile skips default extensions.
+    modes: { chat: ["--no-profile"], read: null, write: null, yolo: [] },
     env: (mode) => ({ GOOSE_MODE: mode === "yolo" ? "auto" : "chat", GOOSE_DISABLE_SESSION_NAMING: "true" }),
     args: (o) => [
       "run",
@@ -690,11 +927,12 @@ export const CLIS = {
       "json",
       "--no-session",
       "--quiet",
+      ...o.modeFlags,
       ...glued("--model", o.model, "model"),
       ...(o.maxTurns ? [`--max-turns=${Number(o.maxTurns)}`] : []),
     ],
     parse: parseGoose,
-    help: [[["run", "--help"], ["--text", "--output-format", "--no-session", "--quiet", "--max-turns"]]],
+    help: [[["run", "--help"], ["--text", "--output-format", "--no-session", "--quiet", "--max-turns", "--no-profile"]]],
   },
   copilot: {
     id: "copilot",
@@ -710,13 +948,15 @@ export const CLIS = {
     // --no-ask-user: never stall on a clarifying question in headless runs (research/copilot.md).
     args: (o) => [
       `--prompt=${o.prompt}`, "--output-format", "json", "--no-ask-user", ...o.modeFlags,
+      ...(o.scratch ? ["--trust-folder"] : []),
       ...glued("--model", o.model, "model"), ...glued("--reasoning-effort", o.effort, "effort"),
     ],
     parse: parseCopilot,
-    help: [[["--help"], ["--prompt", "--output-format", "--no-ask-user", "--reasoning-effort", "--disable-builtin-mcps", "--allow-tool", "--allow-all"]]],
+    help: [[["--help"], ["--prompt", "--output-format", "--no-ask-user", "--reasoning-effort", "--disable-builtin-mcps", "--allow-tool", "--allow-all", "--attachment", "--trust-folder", "--sandbox"]]],
     // Remaining premium requests, via the GitHub CLI's own login (any-agent never reads tokens).
     quota: { bin: "gh", args: ["api", "/copilot_internal/user"], read: readCopilotQuota },
     resume: (id) => [`--resume=${id}`],
+    image: (p) => [`--attachment=${p}`],
   },
 
   // ---------- docs-only specs (research/others.md, research/<id>.json, Nov 2026) ----------
@@ -727,8 +967,8 @@ export const CLIS = {
     id: "cursor-agent", label: "Cursor CLI", vendor: "Cursor", source: "docs",
     // --mode ask = read-only Q&A [cursor docs]. No edit-only headless flag: write stays null.
     modes: { chat: ["--mode", "ask"], read: ["--mode", "ask"], write: null, yolo: ["--force"] },
-    args: (o) => ["-p", "--output-format", "json", "--trust", ...o.modeFlags, ...glued("--model", o.model, "model"), "--", o.prompt],
-    parse: parseGeneric("cursor-agent"),
+    args: (o) => ["-p", "--output-format", "json", ...(o.scratch ? ["--trust"] : []), ...o.modeFlags, ...glued("--model", o.model, "model"), "--", o.prompt],
+    parse: parseClaudeResult("cursor-agent"),
     models: ["models"],
     help: [[["--help"], ["--print", "--output-format", "--trust", "--mode", "--force"]]],
   },
@@ -744,7 +984,7 @@ export const CLIS = {
       ...glued("--model", o.model, "model"),
       ...(o.maxTurns ? [`--max-session-turns=${Number(o.maxTurns)}`] : []),
     ],
-    parse: parseGeneric("qwen"),
+    parse: parseClaudeResult("qwen"),
     help: [[["--help"], ["--prompt", "--output-format", "--approval-mode", "--max-session-turns"]]],
     selfEnv: ["QWEN_CODE"],
   },
@@ -756,7 +996,7 @@ export const CLIS = {
       "exec", "--output-format", "json", ...o.modeFlags,
       ...glued("--model", o.model, "model"), ...glued("--reasoning-effort", o.effort, "effort"), "--", o.prompt,
     ],
-    parse: parseGeneric("droid"),
+    parse: parseClaudeResult("droid"),
     help: [[["exec", "--help"], ["--output-format", "--auto", "--skip-permissions-unsafe", "--reasoning-effort"]]],
   },
   cline: {
@@ -764,7 +1004,7 @@ export const CLIS = {
     // Prompt runs auto-approve by default [cline docs]; no verified read-only headless gate.
     modes: { chat: null, read: null, write: null, yolo: ["--auto-approve", "true"] },
     args: (o) => ["--json", ...o.modeFlags, ...glued("--model", o.model, "model"), ...glued("--thinking", o.effort, "effort"), "--", o.prompt],
-    parse: parseGeneric("cline"),
+    parse: parseCline,
     help: [[["--help"], ["--json", "--auto-approve", "--thinking"]]],
   },
   kilo: {
@@ -773,6 +1013,7 @@ export const CLIS = {
     modes: { chat: null, read: null, write: null, yolo: ["--auto"] },
     args: (o) => ["run", "--format", "json", ...o.modeFlags, ...glued("--model", o.model, "model"), ...glued("--variant", o.effort, "effort"), "--", o.prompt],
     parse: parseOpencode,
+    models: ["models"],
     help: [[["run", "--help"], ["--format", "--auto", "--model", "--variant"]]],
     resume: (id) => [`--session=${id}`],
     image: (p) => [`--file=${p}`],
@@ -782,7 +1023,7 @@ export const CLIS = {
     // pi never asks for approval [pi docs]; only tool allowlists make it safe.
     modes: { chat: ["--no-tools"], read: ["--tools", "read,grep,find,ls"], write: null, yolo: [] },
     args: (o) => ["--mode", "json", "--no-session", ...o.modeFlags, ...glued("--model", o.model, "model"), ...glued("--thinking", o.effort, "effort"), "--", o.prompt],
-    parse: parseGeneric("pi"),
+    parse: parsePi,
     help: [[["--help"], ["--mode", "--no-session", "--no-tools", "--tools", "--thinking"]]],
   },
   hermes: {
@@ -791,23 +1032,30 @@ export const CLIS = {
     // connection and hung for minutes off a TTY; --cli + --format stream-json answers in seconds.
     // Approval behaviour off a TTY without --yolo is unverified.
     modes: { chat: null, read: null, write: null, yolo: ["--yolo"] },
-    args: (o) => ["chat", `--query=${o.prompt}`, "--oneshot", "--cli", "--format", "stream-json", ...o.modeFlags, ...glued("--model", o.model, "model"), ...glued("--reasoning", o.effort, "effort")],
+    args: (o) => [
+      "chat", `--query=${o.prompt}`, "--oneshot", "--cli", "--format", "stream-json", "--source", "tool",
+      ...o.modeFlags,
+      ...glued("--model", o.model, "model"),
+      ...glued("--reasoning", o.effort, "effort"),
+      ...(o.maxTurns ? [`--max-turns=${Number(o.maxTurns)}`] : []),
+    ],
     parse: parseHermes,
-    help: [[["chat", "--help"], ["--query", "--oneshot", "--cli", "--format", "--yolo", "--reasoning"]]],
-    // --resume works with --cli (live 2026-11-26); --image does not ("Unsupported gateway CLI options").
-    resume: (id) => [`--resume=${id}`],
+    help: [[["chat", "--help"], ["--query", "--oneshot", "--cli", "--format", "--yolo", "--reasoning", "--max-turns", "--source", "--no-restore-cwd"]]],
+    // --resume + --no-restore-cwd works with --cli [hermes chat --help v0.23.1]; --image does not.
+    resume: (id) => [`--resume=${id}`, "--no-restore-cwd"],
     // `hermes usage --json`: the configured provider's own limit windows (hermes 0.23, live 2026-11-26).
     quota: { bin: "hermes", args: ["usage", "--json"], read: readHermesUsage },
   },
   llm: {
-    id: "llm", label: "llm (Simon Willison)", vendor: "any provider via plugins", source: "docs",
-    // Plain completion: tools only with -T, so chat is side-effect free [llm docs]. Nothing else applies.
+    id: "llm", label: "llm (Simon Willison)", vendor: "any provider via plugins", source: "help",
+    // Plain completion: tools only with -T, so chat is side-effect free [llm prompt --help 0.38].
     // --no-log: llm stores every prompt and answer in its logs.db by default; we never want that.
     // Local models via the llm-ollama plugin are named ollama/<model> (verified live).
     modes: { chat: [], read: null, write: null, yolo: null },
     args: (o) => ["prompt", "--no-stream", "--no-log", ...glued("--model", o.model, "model"), "--", o.prompt],
     parse: parseText("llm"),
     models: ["models"],
+    image: (p) => [`--attachment=${p}`],
     help: [[["prompt", "--help"], ["--no-stream", "--no-log", "--model"]]],
   },
   ollama: {
@@ -845,11 +1093,19 @@ export const CLIS = {
     help: [[["run", "--help"], ["--quiet", "--model"]]],
   },
   devin: {
-    id: "devin", label: "Devin CLI", vendor: "Cognition (ex-Windsurf)", source: "docs",
-    modes: { chat: null, read: null, write: ["--permission-mode", "accept-edits"], yolo: ["--permission-mode", "bypass"] },
-    args: (o) => ["-p", ...o.modeFlags, ...glued("--model", o.model, "model"), "--", o.prompt],
+    id: "devin", label: "Devin CLI", vendor: "Cognition (ex-Windsurf)", source: "help",
+    // [devin --help 3000.15.14]: auto approves read-only tools, but non-interactive refusal of writes is unverified.
+    modes: { chat: null, read: null, write: ["--permission-mode", "accept-edits"], yolo: ["--permission-mode", "dangerous"] },
+    args: (o) => [
+      "-p", ...o.modeFlags,
+      ...(o.scratch ? ["--respect-workspace-trust=false"] : []),
+      ...glued("--model", o.model, "model"), "--", o.prompt,
+    ],
     parse: parseText("devin"),
-    help: [[["--help"], ["--permission-mode", "--model"]]],
+    login: { args: ["auth", "status"], read: readDevinLogin },
+    models: ["models"],
+    resume: (id) => [`--resume=${id}`],
+    help: [[["--help"], ["--print", "--permission-mode", "--respect-workspace-trust", "--model", "--resume"]]],
   },
 };
 
@@ -871,19 +1127,22 @@ export function buildArgs(id, o) {
   // Cheap default where the CLI's own default effort is costly (grok: ~$0.06 for a one-word answer).
   const effort = o.effort ?? (spec.defaultEffort && (mode === "chat" || mode === "read") ? spec.defaultEffort : undefined);
   const args = spec.args({ ...o, effort, mode, modeFlags });
-  // Extra flags (resume, images) go right before the prompt token so subcommands stay first.
-  const extra = [];
-  if (o.resume) {
-    const id = checkValue("session id", o.resume);
-    if (!spec.resume) throw new Error(`${spec.id} has no verified resume flag in any-agent`);
-    if (spec.resumeArgs) return spec.resumeArgs(args, id, o);
-    extra.push(...spec.resume(id));
-  }
+  // Validate image flags before resumeArgs so image flags are never silently dropped on resume.
+  const imageFlags = [];
   for (const img of o.images ?? []) {
     if (!spec.image) throw new Error(`${spec.id} has no verified image-input flag in any-agent`);
     if (!isAbsolute(img) || /[\0\n]/.test(img)) throw new Error(`image path must be absolute: ${img}`);
-    extra.push(...spec.image(img));
+    imageFlags.push(...spec.image(img));
   }
+  // Extra flags (resume, images) go right before the prompt token so subcommands stay first.
+  const extra = [];
+  if (o.resume) {
+    const sid = checkValue("session id", o.resume);
+    if (!spec.resume) throw new Error(`${spec.id} has no verified resume flag in any-agent`);
+    if (spec.resumeArgs) return spec.resumeArgs(args, sid, o, imageFlags);
+    extra.push(...spec.resume(sid));
+  }
+  extra.push(...imageFlags);
   if (!extra.length) return args;
   // Where the prompt sits is read from a second build with a marker as the prompt. Searching argv
   // for the prompt text itself goes wrong for a short prompt ("json", "plan") that is also the
