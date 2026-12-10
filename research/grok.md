@@ -1,6 +1,6 @@
-# Grok Build CLI (`grok`) — v1.0.77 stable, xAI — verified 2026-11-25
+# Grok Build CLI (`grok`) — v1.0.92 stable, xAI — verified 2026-12-09
 
-A Rust agent CLI with fast Grok models, strong worktree and parallelism tooling, and **image and video generation**. **This machine is not logged in**: `grok models` says "You are not authenticated." The user must run `grok login` themselves.
+A Rust agent CLI with fast Grok models, strong worktree and parallelism tooling, and **image and video generation**. Requires `grok login` or `XAI_API_KEY`.
 
 ## Headless call
 ```
@@ -14,10 +14,10 @@ RUST_LOG=off grok -p <text> --output-format json --no-alt-screen [-m grok-4.7] [
 - Output formats: `plain`, `json`, `streaming-json`, `streaming-messages-json`.
   - `streaming-json` is one ACP session update per line.
   - `streaming-messages-json` uses the Anthropic Messages wire format; add `--include-partial-messages` for deltas.
-- **json** fields, taken from the reference wrapper and not verified on 1.0.77:
+- **json** fields (verified live in `tests/fixtures/grok.out`):
   - `text`, `sessionId`, `stopReason`, `requestId`, `thought`
   - `usage{input_tokens,output_tokens,total_tokens,cache_read_input_tokens,cache_creation_input_tokens,reasoning_tokens}`
-  - `total_cost_usd`, `num_turns`, `modelUsage`, `usage_is_incomplete`
+  - `total_cost_usd`, `num_turns`, `modelUsage` (keyed by model id, e.g. `grok-4.7-build`), `usage_is_incomplete`
   - Errors come as `{type:"error",message}`.
   - Parse the last JSON line of stdout.
 - `--json-schema` gives structured output (implies json).
@@ -39,7 +39,7 @@ RUST_LOG=off grok -p <text> --output-format json --no-alt-screen [-m grok-4.7] [
 - Worktree: `-w/--worktree [name]`, `--worktree-ref <ref>`; manage with `grok worktree ...` and `grok clone`.
 - Subagents: `--agent <name|file>`, `--agents <json>`, `--no-subagents`.
 - Other: `--no-plan`, `--disable-web-search`, `--rules`, `--system-prompt-override`, `--add-dir`.
-- Memory: `--experimental-memory`, `--no-memory` (hidden but accepted).
+- Memory: `--no-memory` (first-class flag in 1.0.92; pass in headless chat/read runs), `--experimental-memory`.
 - MCP: `grok mcp add|list|remove|doctor`. Plugins: `grok plugin install|validate|marketplace`.
 - Introspection: `grok inspect --json`. ACP: `grok agent stdio`.
 

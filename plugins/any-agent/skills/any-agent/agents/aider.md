@@ -37,4 +37,4 @@ Checked 0.86.2 (PyPI, uploaded 2026-02-12; last repo commit 2026-05-22) on 2026-
 ## Raw headless argv
 `aider --message Add docstrings to utils.py --yes-always --no-pretty --no-stream utils.py`
 
-More: https://aider.chat/docs/config/options.html · https://aider.chat/docs/scripting.html · https://github.com/Aider-AI/aider · full notes in research/aider.md (repo).
+More: https://aider.chat/docs/config/options.html · https://aider.chat/docs/scripting.html · https://github.com/Aider-AI/aider · full notes in research/others.md (repo).

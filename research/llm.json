@@ -3,8 +3,8 @@
   "label": "LLM (Simon Willison)",
   "vendor": "Simon Willison (open source, Apache-2.0)",
   "binary": "llm",
-  "installed_locally": false,
-  "version_checked": "0.38 (2026-11-17, from changelog)",
+  "installed_locally": true,
+  "version_checked": "0.38",
   "install": "pipx install llm  (or `uv tool install llm` / `brew install llm` / `pip install llm`)",
   "auth": {
     "methods": [
@@ -53,8 +53,8 @@
   },
   "models": [
     {
-      "id": "OpenAI models built-in (e.g. gpt-6.2-astra, gpt-6.2-sol added in 0.38)",
-      "notes": "`llm models` lists; plugins add Anthropic, Gemini, Ollama, MLX, OpenRouter etc.",
+      "id": "OpenAI models built-in (e.g. gpt-6.2-astra, gpt-6.2-sol, gpt-6-luna default in 0.38)",
+      "notes": "`llm models` lists; plugins add Anthropic, Gemini, Ollama, MLX, OpenRouter etc. Note: OpenAI `gpt-5` / `gpt-5-mini` / `gpt-5-nano` still appear in 0.38's list but shut down on OpenAI API on 2026-12-11.",
       "default": "configurable via `llm models default`"
     }
   ],
@@ -116,7 +116,8 @@
     "Logs every prompt by default (privacy) - use -n/--no-log",
     "Tools execute without approval unless --ta is given",
     "stdin is prepended before the positional prompt",
-    "Upgrade to >=0.37.2 for the api_base key-leak fix"
+    "Upgrade to >=0.37.2 for the api_base key-leak fix",
+    "Built-in `gpt-5` / `gpt-5-mini` / `gpt-5-nano` models shut down on OpenAI API on 2026-12-11; use `gpt-6.2-sol`, `gpt-6.1-terra`, or `gpt-6-luna`"
   ],
   "docs_urls": [
     "https://llm.datasette.io/en/stable/usage.html",
@@ -124,6 +125,6 @@
     "https://llm.datasette.io/en/stable/changelog.html",
     "https://github.com/simonw/llm"
   ],
-  "source_of_flags": "docs",
-  "last_verified": "2026-11-25"
+  "source_of_flags": "local-help",
+  "last_verified": "2026-12-09"
 }

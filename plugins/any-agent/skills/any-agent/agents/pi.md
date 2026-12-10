@@ -36,4 +36,4 @@ Checked ? on 2026-11-25. Callable: `any-agent ask pi --mode chat -- "..."`.
 ## Raw headless argv
 `pi --mode json --model anthropic/claude-sonnet-4.6:high --no-session Review this change`
 
-More: https://github.com/badlogic/pi-mono/tree/main/packages/coding-agent · https://github.com/badlogic/pi-mono/blob/main/packages/coding-agent/docs/cli.md · https://github.com/badlogic/pi-mono/blob/main/packages/coding-agent/docs/json.md · full notes in research/pi.md (repo).
+More: https://github.com/badlogic/pi-mono/tree/main/packages/coding-agent · https://github.com/badlogic/pi-mono/blob/main/packages/coding-agent/docs/cli.md · https://github.com/badlogic/pi-mono/blob/main/packages/coding-agent/docs/json.md · full notes in research/others.md (repo).

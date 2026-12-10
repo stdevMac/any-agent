@@ -31,4 +31,4 @@ Checked ? on 2026-11-25. Not in the any-agent registry yet: no verified headless
 ## Raw headless argv
 `acli rovodev run --yolo Create unit tests for all components without tests`
 
-More: https://support.atlassian.com/rovo/docs/rovo-dev-cli-commands/ · https://support.atlassian.com/rovo/docs/install-and-run-rovo-dev-cli-on-your-device/ · https://developer.atlassian.com/cloud/acli/reference/commands/rovodev/ · full notes in research/acli.md (repo).
+More: https://support.atlassian.com/rovo/docs/rovo-dev-cli-commands/ · https://support.atlassian.com/rovo/docs/install-and-run-rovo-dev-cli-on-your-device/ · https://developer.atlassian.com/cloud/acli/reference/commands/rovodev/ · full notes in research/others.md (repo).

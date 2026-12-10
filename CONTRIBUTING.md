@@ -38,7 +38,7 @@ Upstream agent CLIs change flags frequently. If `any-agent doctor <cli>` reports
    - Tag specs written from vendor docs without a local binary as `source: "docs"`.
    - Include `help` checks for every flag the spec relies on.
 3. Add parser tests in `tests/registry.test.mjs` (and a scrubbed live fixture in `tests/fixtures/` if you ran it locally).
-4. Run `npm run build-data` so `plugins/any-agent/data/agents.json` and `plugins/any-agent/skills/any-agent/agents/<cli>.md` are updated, then update the supported-CLIs table in `README.md`.
+4. Run `npm run build-data` so `plugins/any-agent/data/agents.json`, `plugins/any-agent/data/routing.json`, and `plugins/any-agent/skills/any-agent/agents/<cli>.md` are updated, then update the supported-CLIs table in `README.md`.
 5. Run `npm test` and confirm `git diff` includes the rebuilt data files (CI fails if `build-data` produces a diff).
 
 ## Pull request checklist

@@ -4,7 +4,7 @@
   "vendor": "Kilo Code",
   "binary": "kilo",
   "installed_locally": true,
-  "version_checked": "7.2.14",
+  "version_checked": "7.2.14 (upstream 7.8.4x as of 2026-12-09)",
   "install": "npm install -g @kilocode/cli",
   "auth": {
     "methods": ["Kilo account (Kilo Gateway credits)", "BYOK provider API keys via `kilo auth`"],
@@ -59,6 +59,6 @@
     "Flags match opencode's, so the opencode adapter can probably be reused with binary=kilo"
   ],
   "docs_urls": ["https://kilo.ai/docs/cli", "https://github.com/Kilo-Org/kilocode"],
-  "last_verified": "2026-11-25",
+  "last_verified": "2026-12-09",
   "source_of_flags": "local-help"
 }

@@ -3,8 +3,8 @@
   "label": "Ollama",
   "vendor": "Ollama",
   "binary": "ollama",
-  "installed_locally": false,
-  "version_checked": null,
+  "installed_locally": true,
+  "version_checked": "0.40.18",
   "install": "curl -fsSL https://ollama.com/install.sh | sh  (macOS: also the Ollama.app download or `brew install ollama`)",
   "auth": {
     "methods": [
@@ -18,7 +18,7 @@
     "argv_example": [
       "ollama",
       "run",
-      "qwen3.5",
+      "qwen4-35b-a3b",
       "--hidethinking",
       "--nowordwrap",
       "Summarize this diff"
@@ -45,8 +45,8 @@
   },
   "models": [
     {
-      "id": "any tag from ollama.com/library (e.g. qwen3.5, gemma4, gpt-oss)",
-      "notes": "pulled on first run; `ollama ls` lists local",
+      "id": "any tag from ollama.com/library (e.g. qwen4-35b-a3b, gemma4, devstral, gpt-oss)",
+      "notes": "pulled on first run; `ollama ls` lists local; MoEs like qwen4-35b-a3b and gemma4 26b-a4b run fast on 24-32 GB Apple Silicon/GPUs",
       "default": null
     },
     {
@@ -114,6 +114,7 @@
   ],
   "gotchas": [
     "Server must be running (`ollama serve` or app) or run fails to connect",
+    "Context window trap: Ollama defaults to small context windows on consumer hardware; set `OLLAMA_CONTEXT_LENGTH=65536` (or higher) for multi-file code tasks",
     "First call to a new model triggers a large download",
     "--format json only constrains model output; it does not add metadata",
     "stdin is placed before the positional prompt, not after",
@@ -124,6 +125,6 @@
     "https://github.com/ollama/ollama/blob/main/cmd/cmd.go",
     "https://github.com/ollama/ollama/blob/main/docs/api.md"
   ],
-  "source_of_flags": "source",
-  "last_verified": "2026-11-25"
+  "source_of_flags": "local-help",
+  "last_verified": "2026-12-09"
 }

@@ -3,8 +3,8 @@
   "label": "Devin CLI",
   "vendor": "Cognition",
   "binary": "devin",
-  "installed_locally": false,
-  "version_checked": "v3000.15.14 (2026-11-25)",
+  "installed_locally": true,
+  "version_checked": "3000.15.14",
   "install": [
     "curl -fsSL https://cli.devin.ai/install.sh | bash",
     "brew install --cask devin-cli"
@@ -20,6 +20,8 @@
     "argv_example": [
       "devin",
       "-p",
+      "--respect-workspace-trust",
+      "false",
       "--permission-mode",
       "accept-edits",
       "--",
@@ -42,7 +44,7 @@
     "read_only_flags": null,
     "plan_flags": null,
     "auto_approve_flags": [
-      "--permission-mode accept-edits|smart|dangerous|bypass"
+      "--permission-mode auto|accept-edits|smart|dangerous (`bypass` is an undocumented legacy alias for `dangerous`)"
     ],
     "sandbox_flags": [
       "--sandbox",
@@ -111,6 +113,8 @@
     }
   ],
   "gotchas": [
+    "`--respect-workspace-trust` defaults to `true`: non-interactive `-p` fails in untrusted/scratch dirs unless `--respect-workspace-trust false` is passed [local --help]",
+    "Local `--help` documents `--permission-mode` choices `auto`, `accept-edits`, `smart`, `dangerous` (use canonical `dangerous`, not `bypass`)",
     "Non-zero exit with warning in pipe mode instead of partial output",
     "Plan mode is slash command only",
     "Org rules override modes"
@@ -121,6 +125,6 @@
     "https://docs.devin.ai/cli/reference/permissions.md",
     "https://docs.devin.ai/cli/changelog/stable.md"
   ],
-  "last_verified": "2026-11-25",
-  "source_of_flags": "docs"
+  "last_verified": "2026-12-09",
+  "source_of_flags": "local-help"
 }

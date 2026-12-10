@@ -1,6 +1,6 @@
 # LLM (Simon Willison) (`llm`, Simon Willison (open source, Apache-2.0))
 
-Checked 0.38 (2026-11-17, from changelog) on 2026-11-25. Callable: `any-agent ask llm --mode chat -- "..."`.
+Checked 0.38 on 2026-12-09. Callable: `any-agent ask llm --mode chat -- "..."`.
 
 ## Strengths
 - Unified scripting interface across providers with logging and schemas (measured, 2026-11)
@@ -11,7 +11,7 @@ Checked 0.38 (2026-11-17, from changelog) on 2026-11-25. Callable: `any-agent as
 - No JSONL event stream for live progress (measured, 2026-11)
 
 ## Models
-- `OpenAI models built-in (e.g. gpt-6.2-astra, gpt-6.2-sol added in 0.38)` (default): `llm models` lists; plugins add Anthropic, Gemini, Ollama, MLX, OpenRouter etc.
+- `OpenAI models built-in (e.g. gpt-6.2-astra, gpt-6.2-sol, gpt-6-luna default in 0.38)` (default): `llm models` lists; plugins add Anthropic, Gemini, Ollama, MLX, OpenRouter etc. N…
 - flags: model `-m/--model (also -q/--query substring match, aliases)`; effort `-o/--option name value (model-specific, e.g. reasoning options); -R/--hide-reas…`
 
 ## Unique powers
@@ -41,8 +41,9 @@ Checked 0.38 (2026-11-17, from changelog) on 2026-11-25. Callable: `any-agent as
 - Tools execute without approval unless --ta is given
 - stdin is prepended before the positional prompt
 - Upgrade to >=0.37.2 for the api_base key-leak fix
+- Built-in `gpt-5` / `gpt-5-mini` / `gpt-5-nano` models shut down on OpenAI API on 2026-12-11; use `gpt-6.2-sol`, `gpt-6.1-terra`, or `gpt-6-luna`
 
 ## Raw headless argv
 `llm -m gpt-6.2-sol --no-stream -s Be concise -u Explain this error`
 
-More: https://llm.datasette.io/en/stable/usage.html · https://llm.datasette.io/en/stable/help.html · https://llm.datasette.io/en/stable/changelog.html · full notes in research/llm.md (repo).
+More: https://llm.datasette.io/en/stable/usage.html · https://llm.datasette.io/en/stable/help.html · https://llm.datasette.io/en/stable/changelog.html · full notes in research/others.md (repo).

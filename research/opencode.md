@@ -1,13 +1,13 @@
 # OpenCode (`opencode`) — card
-Version checked 2.4.1 · verified 2026-11-25 · full data: opencode.json
-Sources: [local]=`opencode --help`/`debug agents`/`models`, [ref]=mcp-store/packs/cli-bridge/clis.ts
+Version checked 2.4.2 · verified 2026-12-09 · full data: opencode.json
+Sources: [local]=`opencode --help`/`run --help`/`debug agents`/`auth list --format json`/`models`
 
 ## Headless call (same as clis.ts)
 ```
-opencode run --format json [--agent plan] [-m provider/model#variant] [--auto] [-w name] -- "<prompt>"
+opencode run --format json [--archived] [--agent build] [-m provider/model#variant] [--auto] [-w name] -- "<prompt>"
 ```
 - Files go in with `-f/--file`. The prompt goes after `--`.
-- `--standalone` uses a private server instead of the background service.
+- `--archived` keeps scripted runs out of user session lists; `--standalone` uses a private server instead of the background service.
 
 ## Output shape (`--format json`, NDJSON) [ref]
 - Every event has `type` and `sessionID`.
@@ -26,7 +26,7 @@ opencode run --format json [--agent plan] [-m provider/model#variant] [--auto] [
 
 ## Models / effort
 - `-m provider/model#variant`. Effort is set by the `#variant` suffix; there is no effort flag.
-- 493 models available locally: openrouter 352, nearai 57, opencode-go 31, google 19, mistral 17, opencode Zen 10 (including free ones such as opencode/big-pickle), xai 7.
+- 481 models available locally across 7 providers (v2.4.2): openrouter 341 (incl. `amazon/ergo-1.0`), nearai 55, opencode-go 31 (`glm-5.4`, `kimi-k3.1-pro`, `qwen4-max`, `minimax-m4`, `muse-ember-1.1-free`), google 18 (`gemini-4-*`, `gemma-4-*`), mistral 16 (`mistral-large-4`, `zai-glm-5-4`), opencode Zen 13 (free `opencode/deepseek-v4.1-flash-free`, `opencode/muse-ember-1.1-free`, `opencode/big-pickle`), xai 7.
 
 ## Sessions
 - `-c/--continue`, `-s/--session ID`, `--fork`.

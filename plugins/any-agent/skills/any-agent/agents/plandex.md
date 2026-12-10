@@ -1,6 +1,6 @@
 # Plandex (`plandex`, Plandex AI)
 
-Checked cli/v2.2.1 (2025-07-16) on 2026-11-25. Not in the any-agent registry yet: no verified headless spec.
+Checked cli/v2.2.1 (2025-07-16) on 2026-12-09. Status: **archived**. Not in the any-agent registry yet: no verified headless spec.
 
 ## Strengths
 - Reviewable cumulative diff sandbox before applying changes (opinion, 2026-11)
@@ -31,4 +31,4 @@ Checked cli/v2.2.1 (2025-07-16) on 2026-11-25. Not in the any-agent registry yet
 ## Raw headless argv
 `plandex tell Add input validation --apply --auto-exec --skip-menu --commit`
 
-More: https://github.com/plandex-ai/plandex · full notes in research/plandex.md (repo).
+More: https://github.com/plandex-ai/plandex · full notes in research/others.md (repo).

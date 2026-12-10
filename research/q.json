@@ -3,6 +3,7 @@
   "label": "Amazon Q Developer CLI (DEPRECATED - superseded by Kiro CLI)",
   "vendor": "AWS",
   "binary": "q",
+  "status": "deprecated",
   "installed_locally": false,
   "version_checked": "1.19.7 (last open-source workspace version in aws/amazon-q-developer-cli Cargo.toml)",
   "install": "brew install --cask amazon-q",
@@ -68,6 +69,6 @@
     "https://kiro.dev/docs/cli/migrating-from-q/",
     "https://raw.githubusercontent.com/aws/amazon-q-developer-cli/main/crates/chat-cli/src/cli/chat/mod.rs"
   ],
-  "last_verified": "2026-11-25",
+  "last_verified": "2026-12-09",
   "source_of_flags": "source"
 }

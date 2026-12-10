@@ -3,9 +3,9 @@
   "label": "OpenAI Codex CLI",
   "vendor": "OpenAI",
   "binary": "codex",
-  "version_checked": "codex-cli 0.171.0",
+  "version_checked": "codex-cli 0.171.0 (upstream 0.175.0 released 2026-12-09)",
   "install": "Not verified this session. A local `codex update` subcommand exists [local]. Docs: https://learn.chatgpt.com/docs (developers.openai.com/codex/* now 308-redirects there).",
-  "sources_legend": "[local] = seen in `codex --help`, `codex exec --help` or `codex debug models` on 0.171.0; [docs] = seen at learn.chatgpt.com/docs on 2026-11-25",
+  "sources_legend": "[local] = seen in `codex --help`, `codex exec --help` or `codex debug models` on 0.171.0; [docs] = seen at learn.chatgpt.com/docs & changelog through 2026-12-09",
   "auth": {
     "methods": [
       "ChatGPT account login: `codex login` (browser) or `codex login --device-auth` [local]",
@@ -35,15 +35,15 @@
     "sandbox_flags": ["-s/--sandbox read-only|workspace-write|danger-full-access [local]", "--add-dir <dir> (extra writable root) [local]", "`codex sandbox` subcommand runs a command under the Codex sandbox [local]"]
   },
   "models": [
-    {"id": "gpt-6.2-sol", "notes": "Priority 1 in the catalog: 'fast, go-to model for coding and everyday work'. 500k context (max 872k), default effort low, text+image input. The 'priority'/Fast service tier gives 2x speed at higher usage [local debug models]. The real default is unconfirmed: config.toml sets none and the docs example uses gpt-6.1-sol.", "default": true},
-    {"id": "gpt-6.2-astra", "notes": "'Most capable model for complex coding and professional work'. 272k context, default effort low [local]"},
-    {"id": "gpt-6.1-terra", "notes": "Strongest at visual understanding and computer use. 500k context [local]"},
-    {"id": "gpt-6.1-sol", "notes": "Previous generation, 500k [local]"},
-    {"id": "gpt-6-astra", "notes": "Previous generation, 272k. Tops Terminal-Bench 2.1 inside Codex CLI [local + leaderboard]"},
-    {"id": "gpt-6-sol", "notes": "Legacy, default effort medium [local]"},
-    {"id": "gpt-6-luna", "notes": "Fast and affordable; the most messages per plan window. No `ultra` effort [local + docs pricing]"},
-    {"id": "gpt-5.6-sol / gpt-5.6-terra / gpt-5.6-luna / gpt-5.5", "notes": "Legacy. gpt-5.5 supports efforts low-xhigh only [local]"},
-    {"id": "gpt-daybreak-blue-latest / gpt-daybreak-red-latest", "notes": "Hidden cyber models, used with --cyber-access-program [local]"}
+    {"id": "gpt-6.2-sol", "notes": "Priority 1 in catalog: 'Fast, go-to model for coding and everyday work.' 500k CLI ctx (max 872k; 1.05M API), default effort medium, API $2/$10 per M ($0.10 cached). Fast service tier gives 2x speed [local debug models 0.171.0]", "default": true},
+    {"id": "gpt-6.2-astra", "notes": "'Most capable model for complex coding and professional work.' 272k CLI ctx (max 872k; 1.05M API), default effort low, API $8/$40 per M ($0.40 cached) [local]"},
+    {"id": "gpt-6.1-terra", "notes": "Visual understanding and computer use. 500k CLI ctx (max 872k), default effort low [local]"},
+    {"id": "gpt-6.1-sol", "notes": "Previous generation, 500k CLI ctx (max 872k), default effort medium [local]"},
+    {"id": "gpt-6-astra", "notes": "Previous generation, 272k CLI ctx. Tops Terminal-Bench 2.1 inside Codex CLI [local + leaderboard]"},
+    {"id": "gpt-6-sol", "notes": "Legacy, 272k CLI ctx, default effort medium [local]"},
+    {"id": "gpt-6-luna", "notes": "Fast and affordable; most messages per plan window. No `ultra` effort [local + docs pricing]"},
+    {"id": "gpt-5.6-sol / gpt-5.6-terra / gpt-5.6-luna", "notes": "Legacy 272k CLI ctx. Note: OpenAI API `gpt-5` / `gpt-5-mini` / `gpt-5-nano` / `gpt-5-pro` shut down 2026-12-11 (`gpt-5.5` already removed from local catalog) [local + docs]"},
+    {"id": "gpt-reserve / codex-auto-review", "notes": "Hidden catalog models (`visibility: hide`) in 0.171.0 (`gpt-daybreak-*` removed) [local]"}
   ],
   "model_flag": "-m/--model <slug> [local]; --oss with --local-provider lmstudio|ollama for local models [local]; -p/--profile <name> for a config profile [local]",
   "effort_flag": "No dedicated flag. Use `-c model_reasoning_effort=\"<level>\"` (key shown in docs config-basic). Per-model levels from `codex debug models`: low, medium, high, xhigh, max, plus `ultra` ('maximum reasoning with automatic task delegation') on most non-luna models [local + docs].",
@@ -81,7 +81,7 @@
     "how_to_inspect_notes": "`/status` only inside an interactive session; dashboard at chatgpt.com/codex/settings/usage [docs]. exec JSONL gives per-turn token usage only, with no remaining-quota field [docs].",
     "budget_flags": []
   },
-  "pricing_notes": "Usage counts against the ChatGPT plan when logged in with ChatGPT. The 'priority'/Fast service tier on gpt-6.2-sol is 2x speed with increased usage [local]. No per-run spend cap flag.",
+  "pricing_notes": "Usage counts against the ChatGPT plan when logged in with ChatGPT. Direct API rates (inputs <=272k): GPT-6.2 Astra $8/$40 per M ($0.40 cached), GPT-6.2 Sol $2/$10 per M ($0.10 cached). Fast service tier on gpt-6.2-sol is 2x speed with increased usage [local]. No per-run spend cap flag.",
   "strengths": [
     {"claim": "Codex CLI + GPT-6 Astra is #1 on Terminal-Bench 2.1 at 87.4% +/-1.8. Codex CLI + GPT-5.5 is #3 at 83.2%.", "evidence_url": "https://snorkel.ai/leaderboard/terminal-bench-2-1/", "date": "entries 2026-09-03 / 2026-04-23; retrieved 2026-11-25", "kind": "measured"},
     {"claim": "Codex CLI was the top-ranked named CLI agent on Terminal-Bench 2.0 (82.2% with GPT-5.5).", "evidence_url": "https://ssojet.com/blog/best-cli-coding-agents-ranked", "date": "2026-06-07", "kind": "measured (third-party compilation)"},
@@ -102,6 +102,8 @@
     "Global options such as -C and --sandbox must come BEFORE the `resume` subcommand to apply [docs].",
     "Project config and project MCP servers load only for trusted projects; pass --trust or they are skipped silently [docs].",
     "--ignore-user-config and --ignore-rules give reproducible runs [local + docs].",
+    "Upstream 0.175.0 (2026-12-09) replaced legacy `codex cloud`/`codex apply` with `codex exec --cloud` and deprecated `-c`/`--config` outside recognized legacy keys (`model_reasoning_effort` still works, monitor on upgrades).",
+    "OpenAI API `gpt-5` / `gpt-5-mini` / `gpt-5-nano` / `gpt-5-pro` shut down 2026-12-11; migrate to `gpt-6.2-sol` / `gpt-6.1-terra` / `gpt-6-luna`.",
     "The final message is on stdout and the progress log is on stderr even without --json [docs]."
   ],
   "docs_urls": [
@@ -110,5 +112,5 @@
     "https://learn.chatgpt.com/docs/config-file/config-basic",
     "https://developers.openai.com/codex (redirects to learn.chatgpt.com/docs)"
   ],
-  "last_verified": "2026-11-25"
+  "last_verified": "2026-12-09"
 }

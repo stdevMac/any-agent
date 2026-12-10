@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Small routing eval: checkable one-line tasks, sent to several CLIs through any-agent.
 // It costs real quota, so it is never run by `npm test`.
-//   node scripts/eval.mjs codex,grok,copilot,ollama:gemma3:270m [--write]   (at most ANY_AGENT_MAX_FANOUT CLIs, default 4)
+//   node scripts/eval.mjs codex,grok,copilot,ollama:gemma4 [--write]   (at most ANY_AGENT_MAX_FANOUT CLIs, default 4)
 // Prints a table; --write saves research/live/eval-<date>.json (folded into cards by build-data).
 import { spawnSync } from "node:child_process";
 import { writeFileSync, readFileSync, existsSync } from "node:fs";
@@ -28,41 +28,101 @@ export const TASKS = [
   { id: "json-path", kind: "extraction", prompt: 'Return the value at path b.c in this JSON: {"a":1,"b":{"c":"x7","d":[1,2]}}', check: (t) => /\bx7\b/.test(t) && !/x[0-689]\b/.test(t) },
 ];
 
-function score(t, text) {
+export function score(t, text) {
   return { correct: t.check(String(text)), terse: terse(text) };
 }
 
-function summarize(rows) {
+export function rowKey(r) {
+  if (r.target) return r.target;
+  return r.model ? `${r.cli}:${r.model}` : r.cli;
+}
+
+export function summarize(rows) {
   const by = {};
   for (const r of rows) {
-    const b = (by[r.cli] ??= { n: 0, correct: 0, terse: 0, failed: 0, ms: [], cost: 0, misses: [] });
+    const k = rowKey(r);
+    const b = (by[k] ??= { n: 0, correct: 0, terse: 0, failed: 0, ms: [], cost: 0, misses: [] });
     b.n++;
     if (r.correct) b.correct++;
-    else b.misses.push(`${r.task}: ${JSON.stringify(r.answer.slice(0, 60))}`);
+    else b.misses.push(`${r.task}: ${JSON.stringify(String(r.answer ?? "").slice(0, 60))}`);
     if (r.terse) b.terse++;
     if (!r.ok) b.failed++;
     b.ms.push(r.ms ?? 0);
     b.cost += r.cost_usd ?? 0;
   }
-  const median = (xs) => xs.sort((a, b) => a - b)[Math.floor(xs.length / 2)];
-  return Object.fromEntries(Object.entries(by).map(([cli, b]) => [cli, [
+  const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
+  return Object.fromEntries(Object.entries(by).map(([key, b]) => [key, [
     `Mini eval (${TASKS.length} one-line checkable tasks: ${TASKS.map((t) => t.kind).join(", ")}): ${b.correct}/${b.n} correct, ${b.terse}/${b.n} answer-only as asked, ${b.failed} failed, median ${(median(b.ms) / 1000).toFixed(1)}s` +
       (b.cost ? `, reported $${b.cost.toFixed(4)} total` : "") + (b.misses.length ? `. Missed ${b.misses.join("; ")}` : "") + ". Too small to rank agents; a smoke check only",
   ]]));
 }
 
+export function parseEvalArgs(argv) {
+  let write = false;
+  let rescoreFile = null;
+  const positionals = [];
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === "--write") {
+      write = true;
+    } else if (a === "--rescore") {
+      rescoreFile = argv[i + 1] ?? "";
+      i++;
+    } else if (a.startsWith("--rescore=")) {
+      rescoreFile = a.slice("--rescore=".length);
+    } else if (a.startsWith("-")) {
+      throw new Error(`unknown option: ${a}`);
+    } else {
+      positionals.push(a);
+    }
+  }
+  const clis = positionals.join(",").split(",").map((s) => s.trim()).filter(Boolean);
+  return { write, rescoreFile, clis };
+}
+
+export function rescoreData(doc) {
+  const skipped = [];
+  for (const r of doc.rows ?? []) {
+    if (!r.ok) continue;
+    const task = TASKS.find((t) => t.id === r.task);
+    if (!task) {
+      skipped.push(r.task);
+      continue;
+    }
+    Object.assign(r, score(task, r.answer));
+  }
+  doc.results = summarize(doc.rows ?? []);
+  return { doc, skipped };
+}
+
+export function mergeEvalRows(prevRows, newRows) {
+  const fresh = new Set(newRows.map(rowKey));
+  return [...prevRows.filter((r) => !fresh.has(rowKey(r))), ...newRows];
+}
+
 function main() {
+  let parsed;
+  try {
+    parsed = parseEvalArgs(process.argv.slice(2));
+  } catch (e) {
+    console.error(`${e.message}\nusage: node scripts/eval.mjs cli1,cli2 [--write] | --rescore <file>`);
+    process.exit(2);
+  }
   // --rescore <file>: re-apply the checks to a saved run (no model calls).
-  const ri = process.argv.indexOf("--rescore");
-  if (ri > 0) {
-    const f = process.argv[ri + 1];
-    const d = JSON.parse(readFileSync(f, "utf8"));
-    for (const r of d.rows) if (r.ok) Object.assign(r, score(TASKS.find((t) => t.id === r.task), r.answer));
-    d.results = summarize(d.rows);
-    writeFileSync(f, JSON.stringify(d, null, 2) + "\n");
+  if (parsed.rescoreFile !== null) {
+    if (!parsed.rescoreFile) {
+      console.error("usage: node scripts/eval.mjs --rescore <file>");
+      process.exit(2);
+    }
+    const d = JSON.parse(readFileSync(parsed.rescoreFile, "utf8"));
+    const { skipped } = rescoreData(d);
+    if (skipped.length) {
+      console.error(`warning: skipped unknown task ids: ${[...new Set(skipped)].join(", ")}`);
+    }
+    writeFileSync(parsed.rescoreFile, JSON.stringify(d, null, 2) + "\n");
     return console.log(JSON.stringify(d.results, null, 2));
   }
-  const clis = (process.argv[2] || "").split(",").filter(Boolean);
+  const { clis, write } = parsed;
   if (!clis.length) {
     console.error("usage: node scripts/eval.mjs cli1,cli2 [--write] | --rescore <file>");
     process.exit(2);
@@ -80,20 +140,34 @@ function main() {
       console.error(`any-agent fanout failed (exit ${r.status}): ${(r.stdout || r.stderr || String(r.error || "")).trim().slice(0, 400)}`);
       process.exit(1);
     }
-    for (const x of res) {
-      rows.push({ task: t.id, kind: t.kind, cli: x.cli, ok: x.ok, ...(x.ok ? score(t, x.text) : { correct: false, terse: false }), ms: x.duration_ms, cost_usd: x.cost_usd ?? null, answer: x.ok ? String(x.text).slice(0, 200) : `ERROR ${String(x.error).slice(0, 80)}` });
+    for (let i = 0; i < res.length; i++) {
+      const x = res[i];
+      const spec = clis[i] ?? x.cli;
+      const colon = spec.indexOf(":");
+      const model = colon >= 0 ? spec.slice(colon + 1) : undefined;
+      const row = {
+        task: t.id,
+        kind: t.kind,
+        cli: x.cli,
+        ...(model ? { model, target: spec } : {}),
+        ok: x.ok,
+        ...(x.ok ? score(t, x.text) : { correct: false, terse: false }),
+        ms: x.duration_ms,
+        cost_usd: x.cost_usd ?? null,
+        answer: x.ok ? String(x.text).slice(0, 200) : `ERROR ${String(x.error).slice(0, 80)}`,
+      };
+      rows.push(row);
     }
     process.stderr.write(`${t.id} done\n`);
   }
   const summary = summarize(rows);
   const date = new Date().toISOString().slice(0, 10);
   console.log(JSON.stringify({ rows, summary }, null, 2));
-  if (process.argv.includes("--write")) {
-    // Same-day runs merge: a CLI's new rows replace its old ones, other CLIs are kept.
+  if (write) {
+    // Same-day runs merge: a target's new rows replace its old ones, other targets (including other models of the same CLI) are kept.
     const f = join(ROOT, "research", "live", `eval-${date}.json`);
     const prev = existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : { rows: [], runs: [] };
-    const fresh = new Set(rows.map((r) => r.cli));
-    const all = [...prev.rows.filter((r) => !fresh.has(r.cli)), ...rows];
+    const all = mergeEvalRows(prev.rows ?? [], rows);
     const runs = [...(prev.runs ?? (prev.how ? [prev.how] : [])), `node scripts/eval.mjs ${clis.join(",")} (chat mode; default model and effort unless cli:model)`];
     writeFileSync(f, JSON.stringify({ date, runs, results: summarize(all), rows: all }, null, 2) + "\n");
   }

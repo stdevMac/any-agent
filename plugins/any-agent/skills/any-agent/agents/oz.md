@@ -33,4 +33,4 @@ Checked 0.2026.11.18.08.17.stable_06 (Homebrew cask) on 2026-11-25. Not in the a
 ## Raw headless argv
 `oz agent run --prompt Fix the lint errors -C /path/to/repo`
 
-More: https://docs.warp.dev/agents/cli/oz-cli.md · https://docs.warp.dev/agents/cli/reference.md · full notes in research/oz.md (repo).
+More: https://docs.warp.dev/agents/cli/oz-cli.md · https://docs.warp.dev/agents/cli/reference.md · full notes in research/others.md (repo).

@@ -30,4 +30,4 @@ Checked ? on 2026-11-25. Not in the any-agent registry yet: no verified headless
 ## Raw headless argv
 `codebuddy -p Generate unit tests for src/utils --output-format stream-json --permission-mode acceptEdits --max-turns 20`
 
-More: https://www.workbuddy.ai/docs/cli/cli-reference · https://www.workbuddy.ai/docs/cli/headless · https://www.workbuddy.ai/docs/cli/installation · full notes in research/codebuddy.md (repo).
+More: https://www.workbuddy.ai/docs/cli/cli-reference · https://www.workbuddy.ai/docs/cli/headless · https://www.workbuddy.ai/docs/cli/installation · full notes in research/others.md (repo).

@@ -42,4 +42,4 @@ Checked @sourcegraph/amp 0.0.1795651259-g7cb875 (npm, 2026-11-26) on 2026-11-25.
 ## Raw headless argv
 `amp -x <prompt> --stream-json --model <provider/name> --effort <level>`
 
-More: https://ampcode.com/docs/cli · https://ampcode.com/docs/cli/execute-mode · https://ampcode.com/docs/cli/streaming-json · full notes in research/amp.md (repo).
+More: https://ampcode.com/docs/cli · https://ampcode.com/docs/cli/execute-mode · https://ampcode.com/docs/cli/streaming-json · full notes in research/others.md (repo).

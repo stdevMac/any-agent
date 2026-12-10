@@ -3,9 +3,9 @@
   "label": "Claude Code",
   "vendor": "Anthropic",
   "binary": "claude",
-  "version_checked": "2.1.332 (Claude Code)",
+  "version_checked": "2.1.335 (Claude Code)",
   "install": "Not verified this session. Local subcommands `claude install` and `claude update` exist [local --help]. Setup docs: https://code.claude.com/docs/en/setup",
-  "sources_legend": "[local] = seen in `claude --help` or subcommand --help on 2.1.332; [docs] = seen in official docs at code.claude.com on 2026-11-25",
+  "sources_legend": "[local] = seen in `claude --help` or subcommand --help on 2.1.335; [docs] = seen in official docs at code.claude.com through 2026-12-09",
   "auth": {
     "methods": [
       "claude.ai subscription login: `claude auth login --claudeai` [local]",
@@ -46,14 +46,14 @@
     ]
   },
   "models": [
-    {"id": "default", "notes": "Alias for the plan default. Opus 5.5 on Pro/Max/Ultra/Team/Enterprise/API; Microsoft Foundry defaults to Sonnet 4.5 [docs]", "default": true},
-    {"id": "opus", "notes": "Alias for Opus 5.5 on the Anthropic API (claude-opus-5-5). `best` is also an alias for opus [docs]"},
-    {"id": "sonnet", "notes": "Alias for Sonnet 5.5 on the Anthropic API. Cheaper; recommended by the docs for most coding tasks and for subagents [docs]"},
-    {"id": "haiku", "notes": "Alias for Haiku 5.5 (claude-haiku-5-5) [docs]"},
-    {"id": "fable", "notes": "Alias for Fable 5.2 (claude-fable-5-2). May bill to usage credits, and in -p mode it bills WITHOUT a consent prompt [docs]"},
+    {"id": "default", "notes": "Alias for the plan default. Opus 5.5 on Pro/Max/Ultra/Team/Enterprise/API [docs]", "default": true},
+    {"id": "opus", "notes": "Alias for Opus 5.5 on the Anthropic API (`claude-opus-5-5`, 1M native ctx, $4/$20 per M). `best` is also an alias for opus [docs]"},
+    {"id": "sonnet", "notes": "Alias for Sonnet 5.5 (`claude-sonnet-5-5`, 1M native ctx, $2/$10 per M). Recommended by the docs for most coding tasks and subagents [docs]"},
+    {"id": "haiku", "notes": "Alias for Haiku 5.5 (`claude-haiku-5-5`, 1M native ctx, $0.10/$0.50 per M <=100k, $0.50/$2.50 >100k) [docs]"},
+    {"id": "fable", "notes": "Alias for Fable 5.2 (`claude-fable-5-2`, 1M native ctx, $8/$40 per M). May bill to usage credits, and in -p mode it bills WITHOUT a consent prompt [docs]"},
+    {"id": "claude-mythos-5-2", "notes": "Specialized counterpart to Fable 5.2 available to verified organizations [docs]"},
     {"id": "opusplan", "notes": "Opus while planning, Sonnet while executing [docs]"},
-    {"id": "sonnet[1m] / opus[1m]", "notes": "1M-context variants. Native 1M context on Fable, Sonnet 5+, Haiku 5.5 and Opus 4.7+ [docs]"},
-    {"id": "claude-fable-5-1, claude-fable-5, claude-opus-5, claude-opus-4-8, claude-opus-4-7, claude-opus-4-6, claude-opus-4-1, claude-sonnet-5, claude-sonnet-4-6, claude-sonnet-4-5-20250929, claude-haiku-4-5", "notes": "Full model IDs that can be pinned [docs]"}
+    {"id": "claude-fable-5-1, claude-fable-5, claude-opus-5, claude-opus-4-8, claude-opus-4-7, claude-opus-4-6, claude-sonnet-5, claude-sonnet-4-6, claude-haiku-4-5", "notes": "Full pinnable IDs (native 1M on 5.x models — no legacy [1m] suffix needed). Note: `claude-sonnet-4-5-20250929` retired 2026-11-30 (404); `claude-opus-4-5` deprecated 2026-11-23 (retires 2027-01-22) [docs]"}
   ],
   "model_flag": "--model <alias|full-id> [local]; --fallback-model <comma-separated list> [local]",
   "effort_flag": "--effort low|medium|high|xhigh|max [local]. The default is medium on the 5.5-generation models [docs]. The docs also describe an `ultracode` effort setting that starts at xhigh [docs]; it is not listed in local --help choices.",
@@ -90,7 +90,7 @@
     "how_to_inspect_notes": "No headless quota or remaining-limit command was found. /usage (interactive) shows plan usage bars and a usage-credits row; the status line can show cost. In -p runs, total_cost_usd and modelUsage are client-side estimates at list price, and resumed sessions report a cumulative total. stream-json system/api_retry events with category rate_limit or billing_error indicate a hit limit [docs].",
     "budget_flags": ["--max-budget-usd <amount> (print mode only) [local]", "--fallback-model <list> [local]"]
   },
-  "pricing_notes": "Subscription pricing is at claude.com/pricing. Enterprise average is about $13 per developer per active day, $150-250 per month [docs costs page]. Fable may draw on usage credits silently in -p mode [docs model-config].",
+  "pricing_notes": "API list rates (Dec 2026, per 1M in/out): Fable 5.2 $8/$40, Opus 5.5 $4/$20, Sonnet 5.5 $2/$10, Haiku 5.5 $0.10/$0.50 (<=100k) or $0.50/$2.50 (>100k); prompt cache reads $0.01-$0.20; Batch API 50% off. Subscription pricing at claude.com/pricing. Fable may draw on usage credits silently in -p mode [docs].",
   "strengths": [
     {"claim": "Claude Code + Claude Fable 5 scores 83.8% +/-2.3 on Terminal-Bench 2.1 (#2 overall; best non-Codex harness). Claude Code + Opus 4.8 scores 78.9%.", "evidence_url": "https://snorkel.ai/leaderboard/terminal-bench-2-1/", "date": "entries 2026-06-09 / 2026-05-28; retrieved 2026-11-25", "kind": "measured"},
     {"claim": "Claude Opus 5.5 (Max) is #1 on LMArena WebDev / Code Arena at 1807 Elo, which is strong for UI and frontend work.", "evidence_url": "https://www.developersdigest.tech/benchmarks/lmarena", "date": "2026-10-17 (third-party snapshot of lmarena.ai)", "kind": "measured"},
@@ -109,7 +109,9 @@
     "stream-json requires --verbose. Older builds with --verbose and json print an array of events (clis.ts handles both).",
     "--bare ignores OAuth/keychain and needs ANTHROPIC_API_KEY, so it is unusable for subscription-only users.",
     "Fable in -p bills usage credits without a consent prompt. Pin --model explicitly.",
-    "--restricted --tools '' --strict-mcp-config is the clis.ts no-tools recipe; all three flags are confirmed in local 2.1.332 help.",
+    "--restricted --tools '' --strict-mcp-config is the no-tools recipe; all three flags are confirmed in local 2.1.335 help. Also supports `--permission-prompts none` and `--safe-mode`.",
+    "Since v2.1.335, `acceptEdits` requires explicit allow rules for `mv` commands in headless/background runs.",
+    "`claude-sonnet-4-5-20250929` retired 2026-11-30 (returns 404); `claude-opus-4-5` retires 2027-01-22.",
     "Background work in -p waits up to a 10-minute cap (CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS). SIGTERM exits 143 [docs].",
     "--no-session-persistence skips saving the session, so the run cannot be resumed [local]."
   ],
@@ -120,5 +122,5 @@
     "https://code.claude.com/docs/en/costs",
     "https://code.claude.com/docs/llms.txt"
   ],
-  "last_verified": "2026-11-25"
+  "last_verified": "2026-12-09"
 }

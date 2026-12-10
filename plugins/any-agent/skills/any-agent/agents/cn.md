@@ -33,4 +33,4 @@ Checked 1.5.47 (npm @continuedev/cli, 2026-06-18) on 2026-11-25. Not in the any-
 ## Raw headless argv
 `cn -p --format json --auto Summarize the repo`
 
-More: https://docs.continue.dev/cli/overview · https://github.com/continuedev/continue/tree/main/extensions/cli · full notes in research/cn.md (repo).
+More: https://docs.continue.dev/cli/overview · https://github.com/continuedev/continue/tree/main/extensions/cli · full notes in research/others.md (repo).

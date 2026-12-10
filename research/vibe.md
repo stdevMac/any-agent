@@ -1,6 +1,6 @@
 # Mistral Vibe (`vibe`) — card
-Version checked 3.1.5 · verified 2026-11-25 · full data: vibe.json
-Sources: [local]=`vibe --help`, [src]=installed Python source, [docs]=docs.mistral.ai/vibe
+Version checked 3.2.1 · verified 2026-12-09 · full data: vibe.json
+Sources: [local]=`vibe --help`, [live]=`tests/fixtures/vibe.out`, [docs]=docs.mistral.ai/vibe
 
 ## Headless call
 ```
@@ -11,7 +11,7 @@ vibe -p "<prompt>" --output json --output-dir <dir> --trust --workdir <cwd> \
 - Prompt: `-p <text>`, `--prompt-file F`, or bare `-p` reading stdin. A positional prompt opens the TUI.
 - Output: `text | json | streaming`.
 
-## Output shape (INFERRED from source — verify with one cheap run)
+## Output shape (verified live in `tests/fixtures/vibe.out`)
 - `--output json`: one JSON array at the end, made of history entries (camelCase).
   - Every entry has `id, sessionId, turnId, type, generationStatus, createdAt...`
   - `type:"message"`: `role`, `content:[{type:"text",text}|{type:"image"}]`, `outcome{type:committed|discarded}`
@@ -39,7 +39,7 @@ vibe -p "<prompt>" --output json --output-dir <dir> --trust --workdir <cwd> \
 
 ## Models / effort
 - `--model <alias>`. The default is mistral-large-4-0 (1M context, vision).
-- Other models: mistral-medium-latest (Medium 3.5), zai-glm-5-3, zai-glm-5-3-flash, zai-glm-5-3-flash-vibe-free (free), deepseek-v4-1-flash-1017.
+- Other models (cached catalog 2026-12-05): mistral-medium-latest (Medium 3.5), zai-glm-5-3, zai-glm-5-3-flash, zai-glm-5-3-flash-vibe-free (free), deepseek-v4-1-flash-1017. Note: Mistral API also hosts `zai-glm-5-4`.
 - `--thinking off|low|medium|high|xhigh|max`.
 - `--model` and `--thinking` apply to new sessions only.
 
@@ -71,7 +71,7 @@ vibe -p "<prompt>" --output json --output-dir <dir> --trust --workdir <cwd> \
 Cheap, budget-capped headless runs that return a machine-readable cost and outcome report.
 
 ## Gotchas
-- The JSON shape is inferred, not observed.
-- Always pass `--output-dir`.
+- Always pass `--output-dir` (stdout JSON has no usage/cost; `export.json` carries them).
 - Pass `--trust` for new folders.
 - bash is denied in headless mode unless you pass `--auto-approve` or allow it with `--enabled-tools`.
+- v3.2.x fixed `--max-price`/`--max-tokens` stopping and zero-price model handling.

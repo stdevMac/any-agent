@@ -1,6 +1,6 @@
-# Antigravity CLI (`agy`) — v1.5.17, Google — verified 2026-11-25
+# Antigravity CLI (`agy`) — v1.5.27, Google — verified 2026-12-09
 
-Google's replacement for Gemini CLI for individual users. It runs Gemini 4 Hydrogen and also offers Claude 4.6 and GPT-OSS models on the same Google quota. It is the only CLI here with a built-in **image generation** tool.
+Google's replacement for Gemini CLI for individual users. It runs Gemini 4 (Neon, Carbon, Hydrogen, Orchestrator) and partner Claude 5.5 models on the same Google quota, with built-in **image generation** and headless quota reporting (`agy usage --json`).
 
 ## Headless call
 ```
@@ -36,23 +36,22 @@ agy -p=<text> --output-format json [--mode plan] [--disable-slash-commands] [--m
   - Config: ~/.gemini/config/mcp_config.json, plus workspace .agents/mcp_config.json.
 - Plugins: `agy plugin list --json|install|import gemini|claude|validate`.
 - Skills are read from ~/.agents/skills, ~/.gemini/skills and .agents/skills.
-- Other subcommands: `agy acp` (ACP server), `agy remote-control`, `agy changelog`, `agy update`.
+- Other subcommands: `agy usage --json`, `agy conversations`, `agy acp` (ACP server), `agy remote-control`, `agy changelog`, `agy update`.
 
-## Models (`agy models`; the list depends on the plan, so read it at runtime)
-- `gemini-4-hydrogen-{low,medium,high,xhigh}`: Gemini 4 Hydrogen, 1M context
-- `gemini-3.8-flash-{low,medium,high}`: removed for Free/Plus on 2026-11-30
-- `claude-sonnet-4-6`, `claude-opus-4-6-thinking`, `gpt-oss-120b-medium`
-- Effort is set by the model slug and/or `--effort low|medium|high|xhigh|max`.
-- Gemini 4 Neon, Argon and Carbon do not appear for this account.
+## Models (`agy models` on v1.5.27; the list depends on the plan, so read it at runtime)
+- `gemini-4-neon-{low,medium,high,xhigh}`: Gemini 4 Neon, 1M context, API $3/$15 per M
+- `gemini-4-carbon-{low,medium,high}`: Gemini 4 Carbon, 1M context, API $4/$20 per M (doubled Dec 1, 2026; no `xhigh` slug)
+- `gemini-4-hydrogen-{low,medium,high,xhigh}`: Gemini 4 Hydrogen, 1M context, API $1.50/$7.50 per M
+- `gemini-pro-orchestrator`, `gemini-pro-orchestrator-neon`, `gemini-pro-orchestrator-argon`: Orchestrator multi-model routers
+- `claude-opus-5-5-{low,medium,high}`, `claude-sonnet-5-5-{low,medium,high}`: partner Claude 5.5 models on Google quota
+- Effort is set by the model slug and/or `--effort none|low|medium|high|xhigh|max`.
+- Removed by Dec 2026: `gemini-3.8-flash-*`, `claude-sonnet-4-6`, `claude-opus-4-6-thinking`, `gpt-oss-120b-medium`.
 
 ## Unique powers
-- **Image generation**: `generate_image` tool. mcp-store's `generate_image_via_agy` runs it headless:
-  - the prompt asks it to save image.png in an empty scratch cwd
-  - the run uses `--sandbox --disable-slash-commands` in default mode
-  - the runtime then picks up the newest png/jpg/webp
+- **Image generation**: `generate_image` tool (Nano Banana 3, #4 Image Edit on Arena, ~$33.60/1k API); run with `--sandbox --disable-slash-commands` in a scratch folder if asking it to save an image.
 - Subagents: background agents, /swarm teams, Python workflows (`run_workflow`), and a browser subagent.
 - Web search: search_web and google_search tools, plus read_url_content.
-- Partner models (Claude, GPT-OSS) behind one Google login.
+- Partner models (Claude Opus 5.5 / Sonnet 5.5) and Orchestrator behind one Google login.
 
 ## Quota (antigravity.google/docs/plans)
 - Free / AI Plus: weekly quota.
@@ -60,7 +59,7 @@ agy -p=<text> --output-format json [--mode plan] [--disable-slash-commands] [--m
 - Ultra: the highest limits.
 - Limits count agent work, not prompts, per model group. Overage can be paid with AI credits (setting: Never or Always).
 - Workspace accounts are excluded.
-- **No headless way to inspect quota.** It shows only in the interactive `/usage` (`/quota`) and `/credits` panels and in the statusLine. JSON reports tokens only, no cost.
+- **Headless quota (`agy usage --json`):** Verified live on v1.5.27 — returns clean, zero-PII JSON (`command.data.groups[].buckets[]` with `window: "weekly"|"5h"`, `remaining_fraction`, `reset_time`) for Gemini and Claude/GPT model groups. JSON `-p` output still reports tokens only, no cost.
 
 ## Strengths
 - Measured: Antigravity CLI with Gemini 4 Neon xhigh scores **59** on the AA Coding Agent Index vs Codex at 53, and Terminal-Bench 4.1 65 vs 64 (artificialanalysis.ai, fetched 2026-11-25).
@@ -76,7 +75,7 @@ agy -p=<text> --output-format json [--mode plan] [--disable-slash-commands] [--m
 - Images and UI/front-end generation.
 - Google-grounded research.
 - A second opinion from a Gemini 4 model.
-- A cheap way to reach Claude 4.6 on the user's Google quota.
+- A way to reach Claude Opus 5.5 / Sonnet 5.5 on the user's Google quota.
 - Use `--mode plan` for reviews.
 
 Docs: https://antigravity.google/docs/cli/headless · https://antigravity.google/docs/plans?app=cli · https://antigravity.google/docs/cli/commands/usage

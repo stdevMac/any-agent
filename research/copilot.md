@@ -1,18 +1,16 @@
 # GitHub Copilot CLI (`copilot`) — delegation card
 
-Checked 1.0.92 on 2026-11-25. Flags were seen in local `copilot --help` and `copilot help <topic>`, or in docs.github.com.
+Checked 1.0.119 on 2026-12-09. Flags were seen in local `copilot --help` and `copilot help <topic>`, or in docs.github.com.
 Full data is in `copilot.json`.
 
 ## Delegate here when
-- The user has a Copilot subscription but no Anthropic or OpenAI account. One CLI reaches Claude (Opus 5.5, Sonnet 5.5, Fable 5.1), GPT-6.x, Gemini 3.8, Grok 4.6, Kimi K3 and MAI, plus `auto` routing.
+- The user has a Copilot subscription and wants frontier multi-vendor models under one login: Claude (Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5, Mythos 5.x), OpenAI (GPT-6.2 Astra/Sol, GPT-6.1 Terra), Gemini 4 (Carbon/Neon/Hydrogen/Argon), Grok 4.7, Kimi K3, MAI-Code-2, plus `auto` and **Copilot Fusion** (#1 Terminal-Bench 4.1 at 71.2%).
 - The task is GitHub-centric: issues, PRs and Actions through the built-in GitHub MCP server. `/delegate` hands off to the cloud agent, which opens a PR.
 - You want parallel fan-out (`--fleet`) or a bounded autopilot (`--autopilot --max-autopilot-continues N`).
 
 ## Look elsewhere when
-- You want benchmarked harness quality. Copilot CLI has **no Terminal-Bench 2.1 entries**; Codex CLI and Claude Code do.
 - The run is long or heavy on Pro: only 1,500 AI credits ($15 of tokens) per month.
-- You need an OS sandbox by default. Copilot's sandbox is experimental and off, so shell runs with full user access.
-- You need the newest OpenAI models. There is no gpt-6.2-* yet; Codex has it.
+- You need an OS sandbox enabled by default: `--sandbox` is now in `--help`, but off unless passed.
 
 ## Headless call
 ```
@@ -43,16 +41,17 @@ In `-p`, any tool that needs approval is **denied** unless pre-approved. The hel
 
 - Always add `--no-ask-user` so the agent does not stall on clarifying questions.
 - `--secret-env-vars` masks secrets.
-- `--worktree` and `--sandbox` appear in help prose but **not in the options list**; treat them as unverified. Use `-C DIR` instead.
+- `--sandbox` and `--trust-folder` are now official flags in 1.0.119 `--help`. `--worktree` is still not in the options list; use `-C DIR` instead.
 
 ## Models and effort
-- `--model <id|auto>` (env COPILOT_MODEL). `--auto-tier efficiency|balance|intelligence` steers `auto`.
+- `--model <id|auto|fusion>` (env COPILOT_MODEL). `--auto-tier <preference>` steers `auto` in 1.0.119; Copilot Fusion CLI rollout adds `--model fusion` + `--fusion-tier standard|high|max` (30% promo discount through 2026-12-31).
 - `--context default|long_context`.
 - `--reasoning-effort none|minimal|low|medium|high|xhigh|max`.
-- Catalog, from `copilot help config`:
-  - Anthropic: claude-opus-5.5, claude-opus-5, claude-opus-4.8(-fast), claude-sonnet-5.5, claude-sonnet-5, claude-fable-5.1, claude-fable-5, claude-haiku-4.5.
-  - OpenAI: gpt-6.1-sol, gpt-6-astra, gpt-6-sol, gpt-6-luna, gpt-5.x.
-  - Others: gemini-3.8-flash, grok-4.6, kimi-k3, mai-code-1.1-flash, and more.
+- Catalog, from `copilot help config` (1.0.119):
+  - Anthropic: `claude-fable-5.2`, `claude-fable-5.1`, `claude-fable-5`, `claude-opus-5.5`, `claude-opus-4.8(-fast)`, `claude-sonnet-5.5`, `claude-sonnet-5`, `claude-sonnet-4.6`, `claude-haiku-5.5`, `claude-haiku-4.5`, `claude-mythos-5`, `claude-mythos-5.1`, `claude-mythos-5.2`.
+  - OpenAI: `gpt-6.2-sol`, `gpt-6.2-astra`, `gpt-6.1-sol`, `gpt-6.1-terra`, `gpt-6-astra`, `gpt-6-sol`, `gpt-6-luna`, `gpt-5.6-sol`, `gpt-5.6-luna`, `gpt-5.3-codex`.
+  - Google: `gemini-4-neon`, `gemini-4-hydrogen`, `gemini-4-carbon`, `gemini-4-argon`, `gemini-3.8-flash`.
+  - Others: `grok-4.7`, `grok-4.6`, `kimi-k3`, `mai-code-2`, `mai-code-2-flash`, `mai-code-1.1-flash`.
 - Config `continueOnAutoMode` switches to `auto` when rate-limited.
 
 ## Sessions
@@ -82,7 +81,7 @@ In `-p`, any tool that needs approval is **denied** unless pre-approved. The hel
   - Max: 20,000 credits.
 - Annual Pro/Pro+ subscribers stay on legacy premium requests until renewal.
 - Completions are not billed.
-- **Remaining allowance is not exposed headlessly.** `/usage` and `/statusline quota` are interactive. Per-run usage comes from the result event or `--usage-output-file`.
+- **Remaining quota:** readable via `gh api /copilot_internal/user` (undocumented endpoint used by `any-agent usage`); `/usage` and `/statusline quota` are interactive. Per-run usage comes from `session.usage_checkpoint` (`totalNanoAiu`), the result event, or `--usage-output-file`.
 - Budget: `--max-ai-credits N` is a soft cap per response (minimum 30).
 - Pin the binary with `--no-auto-update` for reproducible runs.
 

@@ -1,6 +1,6 @@
 # Kilo Code CLI (`kilo`, Kilo Code)
 
-Checked 7.2.14 on 2026-11-25. Callable: `any-agent ask kilo --mode chat -- "..."`.
+Checked 7.2.14 (upstream 7.8.4x as of 2026-12-09) on 2026-12-09. Callable: `any-agent ask kilo --mode chat -- "..."`.
 
 ## Strengths
 - Very wide model choice through the Kilo Gateway, plus BYOK (opinion, 2026-11)
@@ -39,4 +39,4 @@ Checked 7.2.14 on 2026-11-25. Callable: `any-agent ask kilo --mode chat -- "..."
 ## Raw headless argv
 `kilo run --format json --auto -m <provider>/<model> -- <prompt>`
 
-More: https://kilo.ai/docs/cli · https://github.com/Kilo-Org/kilocode · full notes in research/kilo.md (repo).
+More: https://kilo.ai/docs/cli · https://github.com/Kilo-Org/kilocode · full notes in research/others.md (repo).

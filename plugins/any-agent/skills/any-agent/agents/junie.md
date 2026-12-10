@@ -36,4 +36,4 @@ Checked ? on 2026-11-25. Not in the any-agent registry yet: no verified headless
 ## Raw headless argv
 `junie --auth $JUNIE_API_KEY --output-format json --trust-project Fix the failing test`
 
-More: https://junie.jetbrains.com/docs/parameters.html · https://junie.jetbrains.com/docs/junie-headless.html · full notes in research/junie.md (repo).
+More: https://junie.jetbrains.com/docs/parameters.html · https://junie.jetbrains.com/docs/junie-headless.html · full notes in research/others.md (repo).

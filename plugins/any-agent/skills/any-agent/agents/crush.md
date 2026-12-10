@@ -36,4 +36,4 @@ Checked v0.102.0 (GitHub release 2026-11-19) on 2026-11-25. Callable: `any-agent
 ## Raw headless argv
 `crush run --quiet Generate a README for this project`
 
-More: https://github.com/charmbracelet/crush · https://github.com/charmbracelet/crush/blob/main/internal/cmd/run.go · https://github.com/charmbracelet/crush/blob/main/internal/cmd/root.go · full notes in research/crush.md (repo).
+More: https://github.com/charmbracelet/crush · https://github.com/charmbracelet/crush/blob/main/internal/cmd/run.go · https://github.com/charmbracelet/crush/blob/main/internal/cmd/root.go · full notes in research/others.md (repo).

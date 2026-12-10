@@ -28,4 +28,4 @@ Checked ? on 2026-11-25. Not in the any-agent registry yet: no verified headless
 ## Raw headless argv
 `forge -C /path/to/repo --agent sage -p Explain the auth flow`
 
-More: https://github.com/antinomyhq/forge · https://forgecode.dev · full notes in research/forgecode.md (repo).
+More: https://github.com/antinomyhq/forge · https://forgecode.dev · full notes in research/others.md (repo).

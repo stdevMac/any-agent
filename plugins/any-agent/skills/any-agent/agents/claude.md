@@ -1,7 +1,7 @@
 # Claude Code (`claude`, Anthropic)
 
-Checked 2.1.332 (Claude Code) on 2026-11-25. Callable: `any-agent ask claude --mode chat -- "..."`.
-Routing: hard-bugfix #1, large-refactor #1, greenfield-app #1, frontend-ui-design #1, code-review #3, terminal-ops #2, long-context-reading #2, web-research #1, fast-cheap-edits #2, planning-architecture #1, multimodal-input #1, data-analysis #1, writing-docs #2, math-reasoning #2, privacy-local-models #4, best-of-n #2.
+Checked 2.1.335 (Claude Code) on 2026-12-09. Callable: `any-agent ask claude --mode chat -- "..."`.
+Routing: hard-bugfix #1, large-refactor #1, greenfield-app #1, frontend-ui-design #1, code-review #3, terminal-ops #2, long-context-reading #2, web-research #1, fast-cheap-edits #2, planning-architecture #1, multimodal-input #1, data-analysis #1, writing-docs #2, math-reasoning #2, privacy-local-models #5, best-of-n #2.
 
 ## Strengths
 - Claude Code + Claude Fable 5 scores 83.8% +/-2.3 on Terminal-Bench 2.1 (#2 overall; best non-Codex harness). Claude Code + Opus 4.8 scores 78.9%. (measured, entries)
@@ -16,14 +16,14 @@ Routing: hard-bugfix #1, large-refactor #1, greenfield-app #1, frontend-ui-desig
 - Opus is the default on all plans and is the costliest model. Long sessions climb in usage fast; the docs recommend Sonnet for most tasks. (documented, 2026-11)
 
 ## Models
-- `default` (default): Alias for the plan default. Opus 5.5 on Pro/Max/Ultra/Team/Enterprise/API; Microsoft Foundry defaults to Sonnet 4.5 [docs]
-- `opus`: Alias for Opus 5.5 on the Anthropic API (claude-opus-5-5). `best` is also an alias for opus [docs]
-- `sonnet`: Alias for Sonnet 5.5 on the Anthropic API. Cheaper; recommended by the docs for most coding tasks and for subagents [docs]
-- `haiku`: Alias for Haiku 5.5 (claude-haiku-5-5) [docs]
-- `fable`: Alias for Fable 5.2 (claude-fable-5-2). May bill to usage credits, and in -p mode it bills WITHOUT a consent prompt [docs]
+- `default` (default): Alias for the plan default. Opus 5.5 on Pro/Max/Ultra/Team/Enterprise/API [docs]
+- `opus`: Alias for Opus 5.5 on the Anthropic API (`claude-opus-5-5`, 1M native ctx, $4/$20 per M). `best` is also an alias for opus [docs]
+- `sonnet`: Alias for Sonnet 5.5 (`claude-sonnet-5-5`, 1M native ctx, $2/$10 per M). Recommended by the docs for most coding tasks and subagents [docs]
+- `haiku`: Alias for Haiku 5.5 (`claude-haiku-5-5`, 1M native ctx, $0.10/$0.50 per M <=100k, $0.50/$2.50 >100k) [docs]
+- `fable`: Alias for Fable 5.2 (`claude-fable-5-2`, 1M native ctx, $8/$40 per M). May bill to usage credits, and in -p mode it bills WITHOUT a consent prompt [docs]
+- `claude-mythos-5-2`: Specialized counterpart to Fable 5.2 available to verified organizations [docs]
 - `opusplan`: Opus while planning, Sonnet while executing [docs]
-- `sonnet[1m] / opus[1m]`: 1M-context variants. Native 1M context on Fable, Sonnet 5+, Haiku 5.5 and Opus 4.7+ [docs]
-- `claude-fable-5-1, claude-fable-5, claude-opus-5, claude-opus-4-8, claude-opus-4-7, claude-opus-4-6, claude-opus-4-1, claude-sonnet-5, claude-sonnet-4-6, claude-sonnet-4-5-2025092…
+- `claude-fable-5-1, claude-fable-5, claude-opus-5, claude-opus-4-8, claude-opus-4-7, claude-opus-4-6, claude-sonnet-5, claude-sonnet-4-6, claude-haiku-4-5`: Full pinnable IDs (nati…
 - flags: model `--model <alias|full-id> [local]; --fallback-model <comma-separated list> [local]`; effort `--effort low|medium|high|xhigh|max [local]. The default is medium on the 5.5-ge…`
 
 ## Unique powers
@@ -40,7 +40,10 @@ Routing: hard-bugfix #1, large-refactor #1, greenfield-app #1, frontend-ui-desig
 - budget flags: ["--max-budget-usd <amount> (print mode only) [local]","--fallback-model <list> [local]"]
 
 ## Pricing
-- Subscription pricing is at claude.com/pricing. Enterprise average is about $13 per developer per active day, $150-250 per month [docs costs page]. Fable may draw on usage credits silently in -p mode [docs model-config].
+- API list rates (Dec 2026, per 1M in/out): Fable 5.2 $8/$40, Opus 5.5 $4/$20, Sonnet 5.5 $2/$10, Haiku 5.5 $0.10/$0.50 (<=100k) or $0.50/$2.50 (>100k); prompt cache reads $0.01-$0.20; Batch API 50% off. Subscription pricing at claude.com/pricing. Fable may draw on usage credits silently in -p mode [docs].
+
+## Live tests (newest last)
+- `claude -p` run from inside the Claude desktop app's own session reported "Not logged in": the app authenticates its embedded session itself, so the standalone CLI needs its own `claude /login` before other agents can call it. (live, 2026-11-25)
 
 ## Gotchas
 - Always pass `--` before the prompt (clis.ts does this).
@@ -48,9 +51,9 @@ Routing: hard-bugfix #1, large-refactor #1, greenfield-app #1, frontend-ui-desig
 - stream-json requires --verbose. Older builds with --verbose and json print an array of events (clis.ts handles both).
 - --bare ignores OAuth/keychain and needs ANTHROPIC_API_KEY, so it is unusable for subscription-only users.
 - Fable in -p bills usage credits without a consent prompt. Pin --model explicitly.
-- --restricted --tools '' --strict-mcp-config is the clis.ts no-tools recipe; all three flags are confirmed in local 2.1.332 help.
-- Background work in -p waits up to a 10-minute cap (CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS). SIGTERM exits 143 [docs].
-- --no-session-persistence skips saving the session, so the run cannot be resumed [local].
+- --restricted --tools '' --strict-mcp-config is the no-tools recipe; all three flags are confirmed in local 2.1.335 help. Also supports `--permission-prompts none` and `--safe-mode`.
+- Since v2.1.335, `acceptEdits` requires explicit allow rules for `mv` commands in headless/background runs.
+- `claude-sonnet-4-5-20250929` retired 2026-11-30 (returns 404); `claude-opus-4-5` retires 2027-01-22.
 
 ## Raw headless argv
 `claude -p --output-format json --model sonnet -- <prompt>`

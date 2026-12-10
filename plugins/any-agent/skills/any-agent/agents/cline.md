@@ -40,4 +40,4 @@ Checked 3.0.75 (npm latest, published 2026-11-21) on 2026-11-25. Callable: `any-
 ## Raw headless argv
 `cline --json --auto-approve true -t 600 Summarize this changelog`
 
-More: https://docs.cline.bot/cli/cli-reference.md · https://docs.cline.bot/cline-cli/getting-started.md · https://docs.cline.bot/cline-cli/three-core-flows.md · full notes in research/cline.md (repo).
+More: https://docs.cline.bot/cli/cli-reference.md · https://docs.cline.bot/cline-cli/getting-started.md · https://docs.cline.bot/cline-cli/three-core-flows.md · full notes in research/others.md (repo).

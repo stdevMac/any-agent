@@ -3,6 +3,7 @@
   "label": "Plandex",
   "vendor": "Plandex AI",
   "binary": "plandex",
+  "status": "archived",
   "installed_locally": false,
   "version_checked": "cli/v2.2.1 (2025-07-16)",
   "install": [
@@ -115,6 +116,6 @@
   "docs_urls": [
     "https://github.com/plandex-ai/plandex"
   ],
-  "last_verified": "2026-11-25",
+  "last_verified": "2026-12-09",
   "source_of_flags": "source"
 }

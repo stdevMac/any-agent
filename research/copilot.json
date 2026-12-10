@@ -3,9 +3,9 @@
   "label": "GitHub Copilot CLI",
   "vendor": "GitHub (Microsoft)",
   "binary": "copilot",
-  "version_checked": "1.0.92",
+  "version_checked": "1.0.119",
   "install": "Not verified this session. A local `copilot update` command exists, and --no-auto-update / COPILOT_AUTO_UPDATE=false disable self-updates [local + docs].",
-  "sources_legend": "[local] = seen in `copilot --help` or `copilot help <topic>` on 1.0.92; [docs] = seen at docs.github.com on 2026-11-25",
+  "sources_legend": "[local] = seen in `copilot --help` or `copilot help <topic>` on 1.0.119; [docs] = seen at docs.github.com / github.blog through 2026-12-09",
   "auth": {
     "methods": [
       "`copilot login` (OAuth web flow --web-flow, or --device-code; --host for GHE) [local]",
@@ -20,7 +20,7 @@
     "argv_example": ["copilot", "--prompt=<prompt>", "--output-format", "json", "--no-ask-user", "--model=<model>"],
     "prompt_passing": "-p/--prompt <text> runs non-interactively and exits. Use the `--prompt=<p>` form so a leading dash is safe (as clis.ts does). Piped stdin is used when there is no -p and ignored when -p is given [docs]. -i/--interactive starts the TUI with a prompt [local].",
     "output_formats": ["text", "json (JSONL)"],
-    "json_shape": "JSONL events per clis.ts (verified Nov 2026): assistant.message{data{content, model}}, then result{sessionId, exitCode, usage{premiumRequests}}, plus session.error and error. The docs document only workflow.result for `copilot workflow run`. On AI-credit accounts the usage field name is UNVERIFIED (premiumRequests is the legacy field) [local + docs + clis.ts].",
+    "json_shape": "JSONL events (verified live): assistant.message{data{content, model}}, session.usage_checkpoint (carries totalNanoAiu and per-model token counts), result{sessionId, exitCode, usage{premiumRequests}}, plus session.error and error. `--usage-output-file <file>` writes final usage JSON (AI credits, premium requests, input/output/cache/reasoning tokens per model/agent) [local 1.0.119].",
     "stream_format": "--output-format json is the event stream. --stream on|off toggles token streaming. -s/--silent prints only the agent response, without session metadata; with json it suppresses progress and other event records [local + docs]."
   },
   "modes": {
@@ -43,15 +43,16 @@
       "--autopilot / --mode autopilot with --max-autopilot-continues N (default 5) [local]"
     ],
     "sandbox_flags": [
-      "Command sandboxing (experimental, OFF by default; macOS Seatbelt or Linux bwrap via Microsoft Execution Containers). Turned on with /sandbox enable or settings `sandbox.enabled` [local help sandbox]",
-      "`--sandbox` is named in `copilot help sandbox` text but is NOT in the 1.0.92 options list, so treat it as unverified [local]"
+      "--sandbox (now listed in 1.0.119 `--help`; macOS Seatbelt or Linux bwrap via Microsoft Execution Containers; OFF by default) [local]",
+      "--trust-folder (trust workspace non-interactively) [local]"
     ]
   },
   "models": [
-    {"id": "auto", "notes": "Copilot picks the model. --auto-tier efficiency|balance|intelligence steers it [local]", "default": true},
-    {"id": "claude-sonnet-5.5, claude-sonnet-5, claude-fable-5.1, claude-fable-5, claude-opus-5.5, claude-opus-5, claude-opus-4.8, claude-opus-4.8-fast, claude-sonnet-4.6, claude-haiku-4.5", "notes": "Anthropic models [local help config]"},
-    {"id": "gpt-6.1-sol, gpt-6-sol, gpt-6-luna, gpt-6-astra, gpt-5.6-sol, gpt-5.6-terra, gpt-5.6-luna, gpt-5.5, gpt-5.4, gpt-5.4-mini, gpt-5.3-codex, gpt-5-mini", "notes": "OpenAI models. No gpt-6.2-* yet, unlike codex 0.171.0 [local help config]"},
-    {"id": "gemini-3.8-flash, gemini-3.7-flash, grok-4.6, grok-4.5, kimi-k3, mai-code-1.1-flash", "notes": "Google, xAI, Moonshot and Microsoft models [local help config]"}
+    {"id": "auto", "notes": "Copilot picks the model. `--auto-tier <preference>` steers it (1.0.119); Copilot Fusion router confirmed in CLI (`--model fusion` + `--fusion-tier standard|high|max`, 30% promo discount through 2026-12-31) [local + docs]", "default": true},
+    {"id": "claude-sonnet-5.5, claude-sonnet-5, claude-fable-5.2, claude-fable-5.1, claude-fable-5, claude-opus-5.5, claude-opus-4.8, claude-opus-4.8-fast, claude-sonnet-4.6, claude-haiku-5.5, claude-haiku-4.5, claude-mythos-5, claude-mythos-5.1, claude-mythos-5.2", "notes": "Anthropic models [local help config 1.0.119]"},
+    {"id": "gpt-6.2-sol, gpt-6.2-astra, gpt-6.1-sol, gpt-6.1-terra, gpt-6-sol, gpt-6-luna, gpt-6-astra, gpt-5.6-sol, gpt-5.6-luna, gpt-5.3-codex", "notes": "OpenAI models — now includes gpt-6.2-sol, gpt-6.2-astra, gpt-6.1-terra (gpt-5.5/5.4/5-mini removed) [local help config 1.0.119]"},
+    {"id": "gemini-4-neon, gemini-4-hydrogen, gemini-4-carbon, gemini-4-argon, gemini-3.8-flash", "notes": "Google models — full Gemini 4 family added [local help config 1.0.119]"},
+    {"id": "grok-4.7, grok-4.6, kimi-k3, mai-code-2, mai-code-2-flash, mai-code-1.1-flash", "notes": "xAI, Moonshot and Microsoft MAI-Code-2 models [local help config 1.0.119]"}
   ],
   "model_flag": "--model <id|auto> [local]; env COPILOT_MODEL [docs]; --context default|long_context [local]",
   "effort_flag": "--reasoning-effort none|minimal|low|medium|high|xhigh|max [local]",
@@ -85,20 +86,19 @@
   "quota": {
     "plans": "Usage-based AI credits (1 credit = $0.01). Pro $10/mo = 1,000 base + 500 flex = 1,500 credits; Pro+ $39/mo = 3,900 + 3,100 = 7,000; Max $100/mo = 10,000 + 10,000 = 20,000. Credits reset on the 1st of each month at 00:00 UTC and do not roll over. Annual Pro/Pro+ subscribers stay on legacy premium requests until renewal. Business/Enterprise use org budgets [docs].",
     "rate_limits": "Per-model, weekly and integration rate limits exist. Config `continueOnAutoMode` switches to `auto` when a limit is hit [local help config].",
-    "how_to_inspect_headless": "--usage-output-file <file> writes final usage statistics as JSON (shape unverified) [local]. The JSONL result event carries usage (premiumRequests per clis.ts). Remaining allowance is NOT exposed headlessly; use /usage, /statusline quota or the footer interactively [local help billing].",
+    "how_to_inspect_headless": "Remaining premium requests readable via `gh api /copilot_internal/user` (undocumented endpoint used by `any-agent usage`). Per-run usage: `--usage-output-file <file>` writes final usage JSON (AI credits, premium requests, tokens per model/agent) and JSONL `session.usage_checkpoint` emits `totalNanoAiu` + token counts [local 1.0.119].",
     "budget_flags": ["--max-ai-credits <n> (soft cap per response; minimum 30; resets per user message) [local + docs]", "--max-autopilot-continues <n> [local]"]
   },
-  "pricing_notes": "Code completions and next-edit suggestions are not billed in credits. Credits are charged per token processed in both interactive and -p use. Additional-usage budgets can be set [docs]. /model shows per-token costs [local].",
+  "pricing_notes": "Code completions and next-edit suggestions are not billed in credits. Credits are charged per token processed in both interactive and -p use. Copilot Fusion has a 30% promotional discount on underlying model costs through 2026-12-31. Additional-usage budgets can be set [docs]. /model shows per-token costs [local].",
   "strengths": [
-    {"claim": "It gives the widest model choice of any of the three CLIs, including frontier Claude and GPT models, under one GitHub subscription.", "evidence_url": "local: copilot help config (1.0.92)", "date": "2026-11-25", "kind": "documented"},
-    {"claim": "It has the best GitHub integration: built-in GitHub MCP server, /delegate to the cloud agent for PRs, and gists and remote sessions.", "evidence_url": "https://docs.github.com/en/copilot/how-tos/copilot-cli", "date": "2026-11-25", "kind": "documented"},
-    {"claim": "Claude Opus 5.5 (available through Copilot) leads LMArena WebDev, so Copilot can reach top frontend models without an Anthropic account.", "evidence_url": "https://www.developersdigest.tech/benchmarks/lmarena", "date": "2026-10-17", "kind": "opinion (model is measured, harness is not)"}
+    {"claim": "Widest frontier model catalog under one GitHub subscription: Claude 5.5/Fable 5.2/Mythos 5.2, GPT-6.2 Astra/Sol, Gemini 4 Carbon/Neon/Hydrogen, Grok 4.7, Kimi K3, MAI-Code-2, plus Copilot Fusion (#1 Terminal-Bench 4.1 at 71.2%).", "evidence_url": "local: copilot help config (1.0.119) + tbench.ai", "date": "2026-12-09", "kind": "documented"},
+    {"claim": "Best GitHub integration: built-in GitHub MCP server, /delegate to the cloud agent for PRs, and gists and remote sessions.", "evidence_url": "https://docs.github.com/en/copilot/how-tos/copilot-cli", "date": "2026-11-25", "kind": "documented"},
+    {"claim": "Non-interactive image/document input via `--attachment` and detailed per-run usage via `--usage-output-file`.", "evidence_url": "local: copilot --help (1.0.119)", "date": "2026-12-09", "kind": "documented"}
   ],
   "weaknesses": [
-    {"claim": "Copilot CLI has no entries on Terminal-Bench 2.1, so the harness quality is unmeasured against Claude Code and Codex CLI.", "evidence_url": "https://snorkel.ai/leaderboard/terminal-bench-2-1/", "date": "retrieved 2026-11-25", "kind": "measured (absence)"},
     {"claim": "Allowances are small for heavy agent use: Pro gives 1,500 AI credits ($15 of tokens) per month.", "evidence_url": "https://docs.github.com/en/copilot/concepts/billing-and-usage/individuals/billing", "date": "2026-11-25", "kind": "documented"},
-    {"claim": "The command sandbox is experimental and off by default; shell commands run with full user access.", "evidence_url": "local: copilot help sandbox (1.0.92)", "date": "2026-11-25", "kind": "documented"},
-    {"claim": "Newest OpenAI models lag: there is no gpt-6.2-* in the catalog while Codex already ships them.", "evidence_url": "local: copilot help config vs codex debug models", "date": "2026-11-25", "kind": "documented"}
+    {"claim": "Command sandbox (`--sandbox`) is off by default; shell commands run with full user access unless opted in.", "evidence_url": "local: copilot --help (1.0.119)", "date": "2026-12-09", "kind": "documented"},
+    {"claim": "Occasional transient exit-1 flakes in headless runs; stderr appends generic retry bullet lines after the real error.", "evidence_url": "research/live/eval-2026-11-26.json", "date": "2026-11-26", "kind": "measured"}
   ],
   "gotchas": [
     "Without --allow-all-tools or --allow-tool patterns, every tool needing approval is DENIED in -p, so the agent cannot edit or run shell. Choose permissions deliberately.",
@@ -118,5 +118,5 @@
     "https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing",
     "https://docs.github.com/en/copilot/reference/copilot-billing/request-based-billing-legacy"
   ],
-  "last_verified": "2026-11-25"
+  "last_verified": "2026-12-09"
 }

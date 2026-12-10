@@ -3,9 +3,9 @@
   "label": "OpenCode",
   "vendor": "Anomaly (anomalyco, formerly SST)",
   "binary": "opencode",
-  "version_checked": "2.4.1",
+  "version_checked": "2.4.2",
   "install": "Not re-verified this session. Self-manage: `opencode upgrade`, `opencode uninstall` [local]. Repo: https://github.com/anomalyco/opencode",
-  "sources_legend": "[local] = `opencode --help` / subcommand --help / `opencode debug agents` / `opencode models` on 2.4.1; [ref] = a private local CLI bridge (not public): clis.ts",
+  "sources_legend": "[local] = `opencode --help` / `opencode run --help` / `opencode auth list --format json` / `opencode models` on 2.4.2 (2026-12-09)",
   "auth": {
     "methods": [
       "Per-provider credentials: `opencode auth login` (interactive) [local]",
@@ -22,6 +22,7 @@
       "run",
       "--format",
       "json",
+      "--archived",
       "--model",
       "<provider>/<model>",
       "--",
@@ -50,24 +51,28 @@
   },
   "models": [
     {
-      "id": "opencode/big-pickle",
-      "notes": "opencode Zen free model [local `opencode models`]"
-    },
-    {
       "id": "opencode/deepseek-v4.1-flash-free",
-      "notes": "Zen free"
+      "notes": "opencode Zen free model [local `opencode models` 2.4.2]"
     },
     {
-      "id": "opencode-go/kimi-k3",
-      "notes": "opencode Go subscription; others: glm-5.3, gpt-6-luna, grok-4.7, claude-haiku-5-5, qwen4-max, minimax-m3"
+      "id": "opencode/muse-ember-1.1-free",
+      "notes": "opencode Zen free model (Meta Muse Ember 1.1, released Dec 8, 2026)"
+    },
+    {
+      "id": "opencode/big-pickle",
+      "notes": "opencode Zen free model (13 opencode Zen models total)"
+    },
+    {
+      "id": "opencode-go/<model>",
+      "notes": "31 opencode Go models incl. glm-5.4, glm-5.3, kimi-k3.1-pro, kimi-k3, qwen4-max, minimax-m4, minimax-m3.1-flash, deepseek-v4.1-flash, grok-4.7, claude-haiku-5-5, gpt-6-luna, muse-ember-1.1-free"
     },
     {
       "id": "openrouter/<model>",
-      "notes": "352 OpenRouter models listed locally"
+      "notes": "341 OpenRouter models locally incl. amazon/ergo-1.0, anthropic/claude-fable-5.2, etc."
     },
     {
-      "id": "google/<model>",
-      "notes": "19 listed; also mistral 17, xai 7, nearai 57"
+      "id": "google/<model> / mistral/<model> / xai/<model> / nearai/<model>",
+      "notes": "google 18 (gemini-4-carbon/neon/hydrogen, gemma-4-31b-it), mistral 16 (mistral-large-4, zai-glm-5-4, deepseek-v4-1-flash-1017), xai 7, nearai 55"
     }
   ],
   "model_flag": "-m/--model provider/model[#variant] [local]",
@@ -96,7 +101,7 @@
   "web_search": null,
   "multimodal_in": "-f/--file attachments [local]; image support depends on model",
   "unique_powers": [
-    "Model-agnostic: 493 models across providers incl. free Zen models",
+    "Model-agnostic: 481 models across 7 providers locally incl. free Zen models (DeepSeek V4.1 Flash, Muse Ember 1.1) and Dec 2026 releases (GLM-5.4, MiniMax M4, Qwen4-Max, Amazon Ergo 1.0)",
     "Background service/server (`opencode service`, `serve`, `--server URL`) so runs attach to a warm process",
     "`opencode stats --cost --json` local usage/cost history",
     "Session export/import and --fork",
@@ -118,16 +123,16 @@
       "kind": "measured"
     },
     {
-      "claim": "Widest model choice of the three (493 models locally)",
-      "evidence_url": "local `opencode models`",
-      "date": "2026-11-25",
+      "claim": "Widest model choice among local provider-agnostic CLIs (481 models across 7 providers locally)",
+      "evidence_url": "local `opencode models` (2.4.2)",
+      "date": "2026-12-09",
       "kind": "measured"
     },
     {
-      "claim": "Clean NDJSON with per-step tokens and cost; parser already in clis.ts",
-      "evidence_url": "a private local CLI bridge (not public): clis.ts",
-      "date": "2026-11-25",
-      "kind": "opinion"
+      "claim": "Clean NDJSON with per-step tokens and cost, plus free auth check (`opencode auth list --format json`) and `--archived` for scripted runs",
+      "evidence_url": "local `opencode run --help` (2.4.2)",
+      "date": "2026-12-09",
+      "kind": "measured"
     }
   ],
   "weaknesses": [
@@ -162,5 +167,5 @@
     "https://github.com/anomalyco/opencode",
     "https://artificialanalysis.ai/agents/coding-agents/opencode"
   ],
-  "last_verified": "2026-11-25"
+  "last_verified": "2026-12-09"
 }

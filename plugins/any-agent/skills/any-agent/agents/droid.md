@@ -1,6 +1,6 @@
 # Factory Droid (`droid`, Factory)
 
-Checked ? on 2026-11-25. Callable: `any-agent ask droid --mode chat -- "..."`.
+Checked ? on 2026-12-09. Callable: `any-agent ask droid --mode chat -- "..."`.
 
 ## Strengths
 - Read-only by default with explicit risk tiers (--auto low/medium/high) (measured, 2026-11)
@@ -21,6 +21,10 @@ Checked ? on 2026-11-25. Callable: `any-agent ask droid --mode chat -- "..."`.
 - `gpt-6.2-sol`: 0.8x
 - `gpt-6-luna`: 0.04x
 - `gemini-4-neon`: 1.2x
+- `grok-4.7`: 0.8x
+- `glm-5.3`: 0.56x Droid Core open model
+- `kimi-k3.1-pro`: 0.8x
+- `qwen3.8-max`: 0.8x
 - flags: model `-m/--model <id or alias e.g. openai-latest-balanced>`; effort `-r/--reasoning-effort <off|none|minimal|low|medium|high|xhigh|max (per model)>`
 
 ## Unique powers
@@ -34,7 +38,7 @@ Checked ? on 2026-11-25. Callable: `any-agent ask droid --mode chat -- "..."`.
 - plans: Factory credits; per-model multipliers (e.g. 0.04x-12x)
 
 ## Pricing
-- Credit multipliers per model (docs.factory.com/docs/models); promotional pricing on some Gemini models through 2026-12-01/2027-01-01. Plan prices not checked.
+- Credit multipliers per model (docs.factory.com/docs/models); check current Gemini multipliers after Dec 1, 2026 pricing changes. Plan prices not checked.
 
 ## Gotchas
 - Without --auto, edits are blocked (read-only).
@@ -45,4 +49,4 @@ Checked ? on 2026-11-25. Callable: `any-agent ask droid --mode chat -- "..."`.
 ## Raw headless argv
 `droid exec -o json -m claude-opus-5-5 -r medium <prompt>`
 
-More: https://docs.factory.com/cli/droid-exec/overview · https://docs.factory.com/docs/models · full notes in research/droid.md (repo).
+More: https://docs.factory.com/cli/droid-exec/overview · https://docs.factory.com/docs/models · full notes in research/others.md (repo).

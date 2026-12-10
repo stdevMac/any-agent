@@ -3,22 +3,22 @@
   "label": "Grok Build CLI",
   "vendor": "xAI (SpaceXAI)",
   "binary": "grok",
-  "version_checked": "1.0.77 (50ca579fa996) [stable]",
+  "version_checked": "1.0.92 (b06756fd6256) [stable]",
   "install": "curl -fsSL https://x.ai/cli/install.sh | bash (Windows: irm https://x.ai/cli/install.ps1 | iex); update: grok update",
   "auth": {
     "methods": ["Browser OAuth on first launch (--oauth forces loopback login)", "Device code: grok login --device-auth", "XAI_API_KEY env (CI/scripts; billed per token)"],
-    "login_status_cmd": "grok models (prints 'You are not authenticated.' when signed out; this machine is currently NOT authenticated)",
+    "login_status_cmd": "grok models (prints 'You are not authenticated.' when signed out; do not treat 'Default model:' alone as logged in)",
     "notes": "ACP auth methods: xai.api_key and cached_token. `grok doctor` checks terminal only. Never run grok login/logout from an agent."
   },
   "headless": {
-    "argv_example": ["grok", "-p", "<prompt>", "--output-format", "json", "--permission-mode", "plan", "--sandbox", "read-only", "-m", "<model>", "--effort", "<level>", "--cwd", "<dir>", "--no-alt-screen"],
-    "prompt_passing": "-p/--single <PROMPT> (separate argv token; wrapper passes ['-p', prompt]); --prompt-file <path> for long/untrusted prompts; --prompt-json <JSON content blocks>; --verbatim sends it unmodified. A positional PROMPT opens the TUI.",
+    "argv_example": ["grok", "--single=<prompt>", "--output-format", "json", "--permission-mode", "plan", "--sandbox", "read-only", "--no-memory", "-m", "<model>", "--reasoning-effort", "<level>", "--no-alt-screen"],
+    "prompt_passing": "-p/--single <PROMPT> (supports glued --single=<text>); --prompt-file <path> for long/untrusted prompts; --prompt-json <JSON content blocks>; --verbatim sends it unmodified. A positional PROMPT opens the TUI.",
     "output_formats": ["plain", "json", "streaming-json", "streaming-messages-json"],
     "json_shape": {
-      "text": "text (wrapper parseGrokJsonOutput); thought holds reasoning",
-      "usage": "usage {input_tokens, output_tokens, total_tokens, cache_read_input_tokens, cache_creation_input_tokens, reasoning_tokens}; num_turns; modelUsage; usage_is_incomplete (wrapper usage.mjs — not verified against 1.0.77)",
+      "text": "text (verified live in tests/fixtures/grok.out); thought holds reasoning",
+      "usage": "usage {input_tokens, output_tokens, total_tokens, cache_read_input_tokens, cache_creation_input_tokens, reasoning_tokens}; num_turns; modelUsage (keyed by actual model id, e.g. grok-4.7-build); usage_is_incomplete (verified live)",
       "session": "sessionId (also requestId, stopReason e.g. EndTurn)",
-      "cost": "total_cost_usd (wrapper usage.mjs; ignore when usage_is_incomplete)",
+      "cost": "total_cost_usd (verified live; ignore when usage_is_incomplete)",
       "errors": "{type:'error', message} object on stdout, or non-JSON Rust error text; non-zero exit"
     },
     "stream_format": "1.0.77 --help: streaming-json = NDJSON, one ACP session update per line (native format); streaming-messages-json = NDJSON in Anthropic Messages API wire format, with --include-partial-messages adding stream_event deltas. The reference wrapper instead expects {type:'text'|'thought'|'end'|'error', data, sessionId} lines (older CLI) — re-verify before relying on it."
@@ -53,7 +53,7 @@
   "multimodal_in": "--prompt-json content blocks; image_edit / image_to_video / reference_to_video take image paths (wrapper media.mjs)",
   "unique_powers": [
     "Image + video generation in the agent: tools image_gen, image_edit, image_to_video, reference_to_video (wrapper media.mjs); output lands in ~/.grok/sessions/<cwd>/<sessionId>/{images,videos}; video often 480p",
-    "Cross-session memory: --experimental-memory / --no-memory (docs; parser accepts both), `grok memory clear`",
+    "Cross-session memory: --no-memory (first-class flag in 1.0.92; pass in headless chat/read to prevent memory pollution), `grok memory clear`",
     "Strong worktree tooling incl. Grove lazy clones",
     "--json-schema structured output (implies json)",
     "Per-session token/cost ledger after the fact: `grok usage <SESSION_ID> [TURN]`",
@@ -79,13 +79,13 @@
     {"claim": "'A notch below the top coding agents'; Claude Code and Codex finish more hard multi-step work", "evidence_url": "https://www.lindy.ai/blog/grok-build.md", "date": "2026-10-01", "kind": "opinion"}
   ],
   "gotchas": [
-    "Not authenticated on this machine (`grok models` says so) — any headless call will fail until the user runs `grok login` themselves.",
-    "Reference wrapper flags --best-of-n and --check are REJECTED by 1.0.77 ('unexpected argument'); --yolo, --experimental-memory, --no-memory are accepted though hidden from --help.",
-    "Wrapper model preset grok-composer-2.5-fast is not in the 1.0.77 model list (grok-4.7, grok-4.7-build-fast, grok-4.6, grok-4.5).",
-    "streaming-json changed to ACP session updates; wrapper's text/thought/end parser may not match.",
-    "Set RUST_LOG=off (wrapper does) to keep stderr clean; parse the last JSON line of stdout.",
+    "Pass `--no-memory` in headless chat/read runs to avoid cross-session memory pollution (first-class flag in 1.0.92).",
+    "Older wrapper flags `--best-of-n` and `--check` are rejected; `--yolo` is accepted as an alias for `--always-approve`.",
+    "Unauthenticated `grok models` still prints `Default model: grok-4.6` alongside `You are not authenticated.`.",
+    "streaming-json emits ACP session updates; `--output-format json` is verified live (tests/fixtures/grok.out).",
+    "Set RUST_LOG=off to keep stderr clean; parse the last JSON line of stdout.",
     "On macOS, --sandbox read-only/strict do not block child network.",
-    "Use --no-alt-screen when spawning so it never grabs the terminal; headless -p exits when background tasks/subagents finish (changelog).",
+    "Use --no-alt-screen when spawning so it never grabs the terminal; headless -p exits when background tasks/subagents finish.",
     "--json-schema implies --output-format json."
   ],
   "docs_urls": [
@@ -96,6 +96,6 @@
     "https://x.ai/build/changelog",
     "https://x.ai/cli"
   ],
-  "sources_for_flags": "Flags from local `grok --help`/`grok help` and subcommand help (1.0.77), parser probes (`grok <flag> --help`); output fields, tool names, media flow from a private local grok plugin (not public); sandbox profiles from docs.x.ai sandbox page.",
-  "last_verified": "2026-11-25"
+  "sources_for_flags": "Flags from local `grok --help` / `grok models` (1.0.92, 2026-12-09); JSON output fields verified live in tests/fixtures/grok.out; sandbox profiles from docs.x.ai.",
+  "last_verified": "2026-12-09"
 }

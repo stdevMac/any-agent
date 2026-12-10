@@ -9,6 +9,6 @@ When: before merging a risky change, when stuck, when the user asks "what would 
 4. Verify every finding yourself before reporting it. Report which agent said what.
 
 ```
-git diff main | any-agent ask codex --mode chat --prompt-file - 
-any-agent ask gemini --mode read --cwd "$PWD" -- "Review the auth module for bugs. List file:line."
+git diff main | any-agent ask codex --mode chat --prompt-file -
+any-agent ask agy --mode read --cwd "$PWD" -- "Review the auth module for bugs. List file:line."
 ```

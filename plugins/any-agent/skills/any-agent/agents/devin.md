@@ -1,6 +1,6 @@
 # Devin CLI (`devin`, Cognition)
 
-Checked v3000.15.14 (2026-11-25) on 2026-11-25. Callable: `any-agent ask devin --mode chat -- "..."`.
+Checked 3000.15.14 on 2026-12-09. Callable: `any-agent ask devin --mode chat -- "..."`.
 
 ## Strengths
 - Layered permission modes with OS-level sandbox (measured, 2026-11)
@@ -28,11 +28,13 @@ Checked v3000.15.14 (2026-11-25) on 2026-11-25. Callable: `any-agent ask devin -
 - ACUs and quota; /usage and /session-stats interactive only.
 
 ## Gotchas
+- `--respect-workspace-trust` defaults to `true`: non-interactive `-p` fails in untrusted/scratch dirs unless `--respect-workspace-trust false` is passed [local --help]
+- Local `--help` documents `--permission-mode` choices `auto`, `accept-edits`, `smart`, `dangerous` (use canonical `dangerous`, not `bypass`)
 - Non-zero exit with warning in pipe mode instead of partial output
 - Plan mode is slash command only
 - Org rules override modes
 
 ## Raw headless argv
-`devin -p --permission-mode accept-edits -- list all TODO comments`
+`devin -p --respect-workspace-trust false --permission-mode accept-edits -- list all TODO comments`
 
-More: https://docs.devin.ai/cli · https://docs.devin.ai/cli/reference/commands.md · https://docs.devin.ai/cli/reference/permissions.md · full notes in research/devin.md (repo).
+More: https://docs.devin.ai/cli · https://docs.devin.ai/cli/reference/commands.md · https://docs.devin.ai/cli/reference/permissions.md · full notes in research/others.md (repo).

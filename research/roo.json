@@ -3,6 +3,7 @@
   "label": "Roo Code CLI",
   "vendor": "Roo Code Inc",
   "binary": "roo",
+  "status": "archived",
   "installed_locally": false,
   "version_checked": "0.1.17 (@roo-code/cli, 2026-03-04)",
   "install": [
@@ -65,7 +66,7 @@
   "models": [
     {
       "id": "anthropic/claude-opus-4.6",
-      "notes": "default with openrouter provider",
+      "notes": "legacy default with openrouter provider (repo archived May 15, 2026)",
       "default": true
     }
   ],
@@ -121,6 +122,6 @@
   "docs_urls": [
     "https://github.com/RooCodeInc/Roo-Code"
   ],
-  "last_verified": "2026-11-25",
+  "last_verified": "2026-12-09",
   "source_of_flags": "source"
 }

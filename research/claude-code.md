@@ -1,7 +1,7 @@
 # Claude Code (`claude`) — delegation card
 
-Checked 2.1.332 on 2026-11-25. Flags were seen in local `--help` or in official docs at code.claude.com.
-Full data is in `claude.json`.
+Checked 2.1.335 on 2026-12-09. Flags were seen in local `--help` or in official docs at code.claude.com.
+Full data is in `claude-code.json`.
 
 ## Delegate here when
 - The task is frontend/UI, refactors, or long multi-step agentic work. Opus 5.5 is #1 on LMArena WebDev (1807, Oct 2026). Claude Code + Fable 5 scores 83.8% on Terminal-Bench 2.1 (#2).
@@ -38,12 +38,12 @@ claude -p --output-format json --model sonnet -- "<prompt>"
 
 ## Models and effort
 - `--model` takes an alias or a full ID:
-  - `default` = Opus 5.5 on all plans.
-  - `opus` (Opus 5.5) and `best` (= opus).
-  - `sonnet` (Sonnet 5.5), `haiku` (Haiku 5.5).
-  - `fable` (Fable 5.2), `opusplan`.
-  - `sonnet[1m]`, `opus[1m]`.
-- Full IDs look like `claude-opus-5-5` and `claude-sonnet-4-6`.
+  - `default` = Opus 5.5 on all plans ($4/$20 per M API).
+  - `opus` (`claude-opus-5-5`) and `best` (= opus).
+  - `sonnet` (`claude-sonnet-5-5`, $2/$10), `haiku` (`claude-haiku-5-5`, $0.10/$0.50 <=100k).
+  - `fable` (`claude-fable-5-2`, $8/$40), `opusplan`, and `claude-mythos-5-2` (verified orgs).
+- Native 1M context is built into all 5.x models (the legacy `[1m]` suffix is not needed).
+- Deprecations: `claude-sonnet-4-5-20250929` retired 2026-11-30 (returns 404); `claude-opus-4-5` deprecated 2026-11-23 (retires 2027-01-22).
 - `--fallback-model a,b` sets a fallback chain.
 - `--effort low|medium|high|xhigh|max`. The default is medium on the 5.5-generation models.
 - **Fable may bill usage credits with no consent prompt in -p.** Pin `--model` explicitly.
@@ -77,6 +77,8 @@ claude -p --output-format json --model sonnet -- "<prompt>"
 - Always put `--` before the prompt.
 - Older builds with `--verbose --output-format json` print an event array; clis.ts handles both shapes.
 - Background work in `-p` waits up to a 10-minute cap (`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS`). SIGTERM exits 143.
+- Since v2.1.335, `acceptEdits` requires explicit allow rules for `mv` commands in headless/background runs.
+- Additional headless safety/hygiene flags: `--permission-prompts none`, `--safe-mode`, `--no-session-persistence`.
 - The docs say `--bare` will become the default for `-p`. Scripts that rely on CLAUDE.md or hooks should keep them explicit.
 
 ## Evidence

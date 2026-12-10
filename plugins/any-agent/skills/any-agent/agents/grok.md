@@ -1,7 +1,7 @@
 # Grok Build CLI (`grok`, xAI (SpaceXAI))
 
-Checked 1.0.77 (50ca579fa996) [stable] on 2026-11-25. Callable: `any-agent ask grok --mode chat -- "..."`.
-Routing: long-context-reading #4, web-research #3, image-generation #2, video-generation #2, best-of-n #4.
+Checked 1.0.92 (b06756fd6256) [stable] on 2026-12-09. Callable: `any-agent ask grok --mode chat -- "..."`.
+Routing: long-context-reading #4, web-research #4, image-generation #3, video-generation #2, best-of-n #4.
 
 ## Strengths
 - Grok 4.7 in Grok Build: AA Coding Agent Index 56 (up from 47), Terminal-Bench 4.0 33% (from 18%), DeepSWE v1.1 73% (from 65%) (measured, 2026-09)
@@ -23,7 +23,7 @@ Routing: long-context-reading #4, web-research #3, image-generation #2, video-ge
 
 ## Unique powers
 - Image + video generation in the agent: tools image_gen, image_edit, image_to_video, reference_to_video (wrapper media.mjs); output lands in ~/.grok/sessions/<cwd>/<sessionId>/{images,videos}; video often 480p
-- Cross-session memory: --experimental-memory / --no-memory (docs; parser accepts both), `grok memory clear`
+- Cross-session memory: --no-memory (first-class flag in 1.0.92; pass in headless chat/read to prevent memory pollution), `grok memory clear`
 - Strong worktree tooling incl. Grove lazy clones
 - --json-schema structured output (implies json)
 - Per-session token/cost ledger after the fact: `grok usage <SESSION_ID> [TURN]`
@@ -47,16 +47,16 @@ Routing: long-context-reading #4, web-research #3, image-generation #2, video-ge
 - Mini eval (6 one-line checkable tasks: math, code-reading, debugging, tokenization, knowledge, extraction): 6/6 correct, 5/6 answer-only as asked, 0 failed, median 40.1s, reported $0.4004 total. Too small to rank agents; a smoke check only (live, 2026-11-26)
 
 ## Gotchas
-- Not authenticated on this machine (`grok models` says so) — any headless call will fail until the user runs `grok login` themselves.
-- Reference wrapper flags --best-of-n and --check are REJECTED by 1.0.77 ('unexpected argument'); --yolo, --experimental-memory, --no-memory are accepted though hidden from --help.
-- Wrapper model preset grok-composer-2.5-fast is not in the 1.0.77 model list (grok-4.7, grok-4.7-build-fast, grok-4.6, grok-4.5).
-- streaming-json changed to ACP session updates; wrapper's text/thought/end parser may not match.
-- Set RUST_LOG=off (wrapper does) to keep stderr clean; parse the last JSON line of stdout.
+- Pass `--no-memory` in headless chat/read runs to avoid cross-session memory pollution (first-class flag in 1.0.92).
+- Older wrapper flags `--best-of-n` and `--check` are rejected; `--yolo` is accepted as an alias for `--always-approve`.
+- Unauthenticated `grok models` still prints `Default model: grok-4.6` alongside `You are not authenticated.`.
+- streaming-json emits ACP session updates; `--output-format json` is verified live (tests/fixtures/grok.out).
+- Set RUST_LOG=off to keep stderr clean; parse the last JSON line of stdout.
 - On macOS, --sandbox read-only/strict do not block child network.
-- Use --no-alt-screen when spawning so it never grabs the terminal; headless -p exits when background tasks/subagents finish (changelog).
+- Use --no-alt-screen when spawning so it never grabs the terminal; headless -p exits when background tasks/subagents finish.
 - --json-schema implies --output-format json.
 
 ## Raw headless argv
-`grok -p <prompt> --output-format json --permission-mode plan --sandbox read-only -m <model> --effort <level> --cwd <dir> --no-alt-screen`
+`grok --single=<prompt> --output-format json --permission-mode plan --sandbox read-only --no-memory -m <model> --reasoning-effort <level> --no-alt-screen`
 
 More: https://docs.x.ai/build/overview · https://docs.x.ai/build/cli/headless-scripting · https://docs.x.ai/build/cli/reference · full notes in research/grok.md (repo).

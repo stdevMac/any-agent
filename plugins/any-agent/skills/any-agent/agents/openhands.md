@@ -1,6 +1,6 @@
 # OpenHands CLI (`openhands`, All Hands AI (OpenHands))
 
-Checked 1.16.0 (GitHub release 2026-05-08) on 2026-11-25. Not in the any-agent registry yet: no verified headless spec.
+Checked 1.16.0 (GitHub release 2026-05-08) on 2026-12-09. Status: **archived**. Not in the any-agent registry yet: no verified headless spec.
 
 ## Strengths
 - Full structured JSONL event stream including tool actions and observations (measured, 2026-11)
@@ -33,4 +33,4 @@ Checked 1.16.0 (GitHub release 2026-05-08) on 2026-11-25. Not in the any-agent r
 ## Raw headless argv
 `openhands --headless --json --override-with-envs -t Fix the failing test`
 
-More: https://github.com/OpenHands/OpenHands-CLI · full notes in research/openhands.md (repo).
+More: https://github.com/OpenHands/OpenHands-CLI · full notes in research/others.md (repo).

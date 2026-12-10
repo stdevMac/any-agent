@@ -21,6 +21,9 @@ Checked 3.6.2 (changelog, released 2026-11-25) on 2026-11-25. Not in the any-age
 - `GPT-5.6 Sol`: Display name; 4.4x credits up to 272K, 8.8x above
 - `GPT-5.6 Terra`: Display name; 2.2x credits up to 272K
 - `GPT-5.6 Luna`: Display name; 0.6x credits up to 272K
+- `Grok 4.7`: Display name; experimental; not on Free tier
+- `Kimi K3`: Display name; 2.4x; US only
+- `Qwen3 Coder Next`: Display name; open weight; 0.05x; experimental
 - flags: model `--model <MODEL>`; effort `--effort <low|medium|high|xhigh|max>`
 
 ## Unique powers
@@ -49,4 +52,4 @@ Checked 3.6.2 (changelog, released 2026-11-25) on 2026-11-25. Not in the any-age
 ## Raw headless argv
 `kiro-cli chat --no-interactive --v3 --trust-all-tools --output-format stream-json Summarize open TODOs in src/`
 
-More: https://kiro.dev/docs/cli/headless/ · https://kiro.dev/docs/reference/cli-commands/ · https://kiro.dev/changelog/cli/ · full notes in research/kiro-cli.md (repo).
+More: https://kiro.dev/docs/cli/headless/ · https://kiro.dev/docs/reference/cli-commands/ · https://kiro.dev/changelog/cli/ · full notes in research/others.md (repo).

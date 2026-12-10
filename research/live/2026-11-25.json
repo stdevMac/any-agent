@@ -38,7 +38,7 @@
     "gemini": [
       "Fails with code 41 \"Please set an Auth method\" on a consumer login, as expected after the 2026-06-18 cutoff; works only with GEMINI_API_KEY, Vertex or GCA. The JSON error comes on stderr."
     ],
-    "claude-code": [
+    "claude": [
       "`claude -p` run from inside the Claude desktop app's own session reported \"Not logged in\": the app authenticates its embedded session itself, so the standalone CLI needs its own `claude /login` before other agents can call it."
     ]
   }

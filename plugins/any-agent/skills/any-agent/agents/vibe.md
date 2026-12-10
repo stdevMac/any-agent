@@ -1,7 +1,7 @@
 # Mistral Vibe (`vibe`, Mistral AI)
 
-Checked 3.1.5 on 2026-11-25. Callable: `any-agent ask vibe --mode chat -- "..."`.
-Routing: privacy-local-models #3, best-of-n #5.
+Checked 3.2.1 on 2026-12-09. Callable: `any-agent ask vibe --mode chat -- "..."`.
+Routing: fast-cheap-edits #5, privacy-local-models #4, best-of-n #5.
 
 ## Strengths
 - Coding Agent Index 41 (above 40 median); best with Mistral Large 4 (High) (measured, 2026 (p)
@@ -17,7 +17,7 @@ Routing: privacy-local-models #3, best-of-n #5.
 ## Models
 - `mistral-large-4-0` (default): Mistral Large 4; aliases mistral-large-4; 1M ctx; reasoning low/medium/high; vision [~/.vibe/model_catalog_cache.json]
 - `mistral-medium-latest`: Mistral Medium 3.5; aliases mistral-medium, mistral-medium-3.5, mistral-vibe-cli-latest; 256k ctx; reasoning none/high; vision
-- `zai-glm-5-3`: GLM 5.3; aliases glm-5-3, zai-glm-latest; 1M ctx; reasoning low/high/max; no vision
+- `zai-glm-5-3`: GLM 5.3; aliases glm-5-3, zai-glm-5, zai-glm-latest; 1M ctx; reasoning low/high/max; no vision (note: Mistral API also hosts zai-glm-5-4)
 - `zai-glm-5-3-flash`: 1M ctx; vision
 - `zai-glm-5-3-flash-vibe-free`: free tier; 256k ctx
 - `deepseek-v4-1-flash-1017`: 1M ctx; reasoning none/low/high/max; vision
@@ -46,14 +46,13 @@ Routing: privacy-local-models #3, best-of-n #5.
 - Mini eval (6 one-line checkable tasks: math, code-reading, debugging, tokenization, knowledge, extraction): 6/6 correct, 6/6 answer-only as asked, 0 failed, median 30.2s. Too small to rank agents; a smoke check only (live, 2026-11-26)
 
 ## Gotchas
-- JSON stdout shape is inferred from source; verify once before relying on it
-- stdout JSON has no usage/cost; always pass --output-dir
+- stdout JSON has no usage/cost; always pass --output-dir (verified live in tests/fixtures/vibe.out)
 - Headless default denies non-edit tool approvals (bash etc.) silently to stderr; use --auto-approve or --enabled-tools
 - --enabled-tools in headless disables all other tools
 - --model/--thinking only affect new sessions, not --resume
 - Untrusted folder may block; pass --trust
 - Positional prompt launches TUI; use -p
-- --max-price uses indicative config prices
+- --max-price uses indicative config prices (3.2.x fixed --max-price/--max-tokens stopping and zero-price model handling)
 
 ## Raw headless argv
 `vibe -p <prompt> --output json --output-dir <dir> --max-turns 20 --max-price 1.0 --trust --workdir <cwd>`

@@ -130,7 +130,7 @@
     "how_to_inspect_headless": null,
     "budget_flags": null
   },
-  "pricing_notes": "Credit multipliers per model (docs.factory.com/docs/models); promotional pricing on some Gemini models through 2026-12-01/2027-01-01. Plan prices not checked.",
+  "pricing_notes": "Credit multipliers per model (docs.factory.com/docs/models); check current Gemini multipliers after Dec 1, 2026 pricing changes. Plan prices not checked.",
   "strengths": [
     {
       "claim": "Read-only by default with explicit risk tiers (--auto low/medium/high)",
@@ -181,6 +181,6 @@
     "https://docs.factory.com/cli/droid-exec/overview",
     "https://docs.factory.com/docs/models"
   ],
-  "last_verified": "2026-11-25",
+  "last_verified": "2026-12-09",
   "source_of_flags": "docs"
 }

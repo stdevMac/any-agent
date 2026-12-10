@@ -52,14 +52,15 @@ git diff main | any-agent ask codex --mode chat --prompt-file -
 ```
 any-agent list                      installed CLIs, versions, login, modes (versions are cached for a day; --refresh re-probes)
 any-agent doctor                    check the flags we rely on still exist in each CLI's --help (`broken`: a flag is gone; `unchecked`: the CLI did not answer in time)
+any-agent models <cli>              list models advertised by a CLI (agy, opencode, grok, kilo, devin, llm, ollama, cursor-agent)
 any-agent route "review my diff"    best agent for a task, skipping the one you are in
 any-agent card codex                lazy per-agent / per-task docs
 any-agent ask codex --mode chat -- "prompt"
-any-agent fanout codex,gemini,grok -- "prompt"
-any-agent fanout codex,ollama:qwen3:8b -- "prompt"   cli:model picks a model per CLI
+any-agent fanout codex,agy,grok -- "prompt"
+any-agent fanout codex,ollama:gemma4 -- "prompt"      cli:model picks a model per CLI
 any-agent ask claude --mode write --cwd /abs/worktree --background -- "..." ; any-agent wait <id>
-any-agent usage --since 7d          runs, tokens, cost, today's spend, cooldowns + remaining quota where exposed (copilot via `gh`, hermes)
-any-agent ask codex --resume <session_id> -- "and now?"     continue a session (claude, codex, agy, grok, vibe, copilot, hermes, opencode, kilo)
+any-agent usage --since 7d          runs, tokens, cost, today's spend, cooldowns + remaining quota where exposed (agy, copilot via `gh`, hermes)
+any-agent ask codex --resume <session_id> -- "and now?"     continue a session (claude, codex, agy, grok, vibe, copilot, hermes, opencode, kilo, devin)
 any-agent ask codex --image /abs/shot.png -- "what is wrong here?"
 any-agent jobs | status <id> | result <id> | cancel <id>    background jobs; cancel also stops what the CLI started, and works on a job still queued
 any-agent clean [--older-than 7d] [--dry-run]               remove old finished jobs and leftover scratch folders
@@ -118,21 +119,21 @@ A mode is `null` in the registry until its flags are verified, and the runtime r
 | `agy` | Google Antigravity CLI | `chat`, `read`, `write`, `yolo` | yes | — | help |
 | `grok` | Grok Build CLI | `chat`, `read`, `write`, `yolo` | yes | — | help |
 | `vibe` | Mistral Vibe | `chat`, `read`, `write`, `yolo` | yes | — | help |
-| `copilot` | GitHub Copilot CLI | `chat`, `read`, `write`, `yolo` | yes | — | help |
+| `copilot` | GitHub Copilot CLI | `chat`, `read`, `write`, `yolo` | yes | yes | help |
 | `opencode` | opencode | `write`, `yolo` | yes | yes | help |
 | `goose` | goose | `chat`, `yolo` | — | — | help |
 | `kilo` | Kilo Code CLI | `yolo` | yes | yes | help |
 | `hermes` | Hermes Agent | `yolo` | yes | — | help |
+| `devin` | Devin CLI | `write`, `yolo` | yes | — | help |
+| `llm` | llm (Simon Willison) | `chat` | — | yes | help |
+| `ollama` | Ollama | `chat` | — | — | docs |
 | `qwen` | Qwen Code | `chat`, `read`, `write`, `yolo` | — | — | docs |
 | `droid` | Factory Droid | `chat`, `read`, `write`, `yolo` | — | — | docs |
 | `cursor-agent` | Cursor CLI | `chat`, `read`, `yolo` | — | — | docs |
 | `pi` | pi coding agent | `chat`, `read`, `yolo` | — | — | docs |
 | `aider` | Aider | `chat`, `read`, `yolo` | — | — | docs |
-| `devin` | Devin CLI | `write`, `yolo` | — | — | docs |
 | `cline` | Cline CLI | `yolo` | — | — | docs |
 | `crush` | Crush | `yolo` | — | — | docs |
-| `llm` | llm (Simon Willison) | `chat` | — | — | docs |
-| `ollama` | Ollama | `chat` | — | — | docs |
 
 Run `any-agent card <cli>` for models, limits, pricing and gotchas for any CLI.
 
@@ -172,8 +173,8 @@ plugins/any-agent/
   scripts/lib/registry.mjs     per-CLI specs: argv per mode, output parsers, help-flag checks
   scripts/lib/run.mjs          spawn, guards, timeouts
   scripts/lib/{route,ledger,jobs,guard}.mjs
-  data/routing.json            task -> ranked agents (from research/)
-  data/agents.json             strengths, models, limits, pricing per agent (built by scripts/build-data.mjs)
+  data/routing.json            task -> ranked agents (built from research/routing.json by scripts/build-data.mjs)
+  data/agents.json             strengths, models, limits, pricing per agent (built from research/*.json by scripts/build-data.mjs)
   skills/any-agent/SKILL.md    the one skill hosts load
   skills/any-agent/agents/     one card per CLI
   skills/any-agent/tasks/      one card per task

@@ -20,6 +20,10 @@ Checked 1.2.3 (npm latest, published 2026-11-25; 1.3.0-prerelease also on npm) o
 - `GPT-6.1 Terra`: Display name
 - `Gemini 4 Neon`: Display name; 1M context; default effort high
 - `Gemini 3.8 Flash`: Display name
+- `Grok 4.7`: Display name
+- `Kimi K3`: Display name
+- `DeepSeek V4.1 Flash 1017`: Display name
+- `Prism`: Augment ensemble routers (Claude+Gemini, GPT)
 - flags: model `--model <name>[:<effort>]`; effort `--thinking <effort> (or :<effort> suffix on --model; `default` clears)`
 
 ## Unique powers
@@ -46,4 +50,4 @@ Checked 1.2.3 (npm latest, published 2026-11-25; 1.3.0-prerelease also on npm) o
 ## Raw headless argv
 `auggie --print --mode json --show-cost Summarize the staged changes`
 
-More: https://docs.augmentcode.com/cli/reference · https://docs.augmentcode.com/cli/automation · https://docs.augmentcode.com/cli/whats-new.md · full notes in research/auggie.md (repo).
+More: https://docs.augmentcode.com/cli/reference · https://docs.augmentcode.com/cli/automation · https://docs.augmentcode.com/cli/whats-new.md · full notes in research/others.md (repo).

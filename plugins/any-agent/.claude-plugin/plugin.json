@@ -2,5 +2,20 @@
   "name": "any-agent",
   "version": "0.2.0",
   "description": "Call any agent CLI headlessly: routing by task, per-agent cards, usage ledger, background jobs.",
+  "author": {
+    "name": "blockvantage"
+  },
+  "homepage": "https://github.com/stdevMac/any-agent#readme",
+  "repository": "https://github.com/stdevMac/any-agent",
+  "license": "MIT",
+  "keywords": [
+    "ai-agents",
+    "agent-skills",
+    "claude-code",
+    "codex",
+    "gemini-cli",
+    "cli",
+    "multi-agent"
+  ],
   "skills": "./skills/"
 }

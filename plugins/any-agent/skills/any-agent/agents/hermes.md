@@ -1,6 +1,6 @@
 # Hermes Agent (`hermes`, Nous Research (MIT))
 
-Checked Hermes Agent v0.23.1 (2026.9.24) stable on 2026-11-25. Callable: `any-agent ask hermes --mode chat -- "..."`.
+Checked Hermes Agent v0.23.1 (2026.9.24) stable (upstream v1.0.0 Olympus) on 2026-12-09. Callable: `any-agent ask hermes --mode chat -- "..."`.
 
 ## Strengths
 - Rich scripting surface: one-shot, stream-json, usage report, run budget, worktree isolation (measured, 2026-11)
@@ -38,6 +38,8 @@ Checked Hermes Agent v0.23.1 (2026.9.24) stable on 2026-11-25. Callable: `any-ag
 
 ## Gotchas
 - Off a TTY, `hermes chat -q ... --oneshot` without `--cli` hung >3 min in gateway_connection; add `--cli` (classic REPL path) [live 2026-11-25]
+- `hermes --version` prints the version within <2s then stalls ~60-75s checking GitHub for updates (timing out 15s probes unless captured stdout is parsed on timeout)
+- Pass `--no-restore-cwd` with `--resume` when delegating from another directory so resumed turns stay in the requested `--cwd`
 - -z auto-bypasses approvals - run in a worktree/sandbox
 - --usage-file only works with -z/--oneshot
 - On a TTY `hermes chat -q` seeds an interactive session unless --oneshot/-Q or non-TTY
@@ -47,4 +49,4 @@ Checked Hermes Agent v0.23.1 (2026.9.24) stable on 2026-11-25. Callable: `any-ag
 ## Raw headless argv
 `hermes chat --query=PROMPT --oneshot --cli --format stream-json --yolo`
 
-More: https://github.com/NousResearch/hermes-agent · https://hermes-agent.nousresearch.com · full notes in research/hermes.md (repo).
+More: https://github.com/NousResearch/hermes-agent · https://hermes-agent.nousresearch.com · full notes in research/others.md (repo).

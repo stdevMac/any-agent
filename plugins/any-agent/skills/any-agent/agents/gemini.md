@@ -21,6 +21,10 @@ Checked 0.66.0 on 2026-11-25. Callable: `any-agent ask gemini --mode chat -- "..
 - `gemini-3-pro-preview`: PREVIEW_GEMINI_MODEL
 - `gemini-3.8-flash`: LATEST_GEMINI_FLASH_MODEL in bundle
 - `gemini-3.5-flash`: BASE_GEMINI_FLASH_MODEL
+- `gemini-3.5-flash-lite`: LATEST_GEMINI_FLASH_LITE_MODEL
+- `gemini-3-flash-preview`: PREVIEW_GEMINI_FLASH_MODEL
+- `gemini-2.5-pro`: DEFAULT_GEMINI_MODEL constant (legacy fallback)
+- `gemini-2.5-flash`: legacy
 - flags: model `-m/--model`; effort none
 
 ## Unique powers

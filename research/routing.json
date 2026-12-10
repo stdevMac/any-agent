@@ -1,376 +1,1599 @@
-[
-  {
-    "task": "hard-bugfix",
-    "description": "Diagnose and fix a hard, multi-file bug in an existing repo (agentic terminal + code editing).",
-    "ranking": [
-      {"cli": "claude", "model": "Fable 5.2 (max) or Opus 5.5 (max)", "why": "Tied #2 on harness-level Terminal-Bench 4.1 and tied #1 on fixed-harness TB 4.0; #1 and #2 on Arena Agent Coding Index; tops self-reported SWE-bench Pro.",
-        "evidence": [
-          {"source": "Terminal-Bench 4.1", "url": "https://www.tbench.ai/leaderboard", "date": "2026-11-09", "metric": "resolution rate, Claude Code + Fable 5.2 max", "value": "65.8%"},
-          {"source": "Vals Terminal-Bench 4.0", "url": "https://vals.ai/benchmarks/terminal-bench-4", "date": "2026-11-19", "metric": "avg@3 accuracy, Opus 5.5 / Fable 5.2", "value": "65.15% / 65.15%"},
-          {"source": "Arena Agent Coding Index", "url": "https://arena.ai/leaderboard/agent/code", "date": "2026-11-22", "metric": "score, Fable 5.2 Max", "value": "1487"},
-          {"source": "llm-stats SWE-bench Pro (self-reported)", "url": "https://llm-stats.com/benchmarks/swe-bench-pro", "date": "2026-11-26", "metric": "resolved, Fable 5.2 / Opus 5.5", "value": "93.0% / 89.9%"}
-        ]},
-      {"cli": "copilot", "model": "Copilot Fusion (max)", "why": "Highest Terminal-Bench 4.1 entry overall, but it is a router entry labelled 'GitHub Copilot' and the Fusion changelog does not confirm CLI availability.",
-        "evidence": [
-          {"source": "Terminal-Bench 4.1", "url": "https://www.tbench.ai/leaderboard", "date": "2026-11-17", "metric": "resolution rate", "value": "71.2% +/- 2.9"},
-          {"source": "GitHub changelog", "url": "https://github.blog/changelog/2026-11-17-github-copilot-fusion-updates-more-availability-benchmarks-and-models", "date": "2026-11-17", "metric": "availability", "value": "github.com, Visual Studio, Mobile beta; CLI not mentioned"}
-        ]},
-      {"cli": "codex", "model": "GPT-6.2 Astra (max)", "why": "Close behind at much lower cost per task.",
-        "evidence": [
-          {"source": "Terminal-Bench 4.1", "url": "https://www.tbench.ai/leaderboard", "date": "2026-11-17", "metric": "resolution rate, Codex + GPT-6.2 Astra max", "value": "62.1%"},
-          {"source": "Vals Terminal-Bench 4.0", "url": "https://vals.ai/benchmarks/terminal-bench-4", "date": "2026-11-19", "metric": "avg@3 accuracy / cost per test", "value": "63.13% / $4.69"}
-        ]},
-      {"cli": "agy", "model": "Gemini 4 Carbon (high)", "why": "#4 on TB 4.1 at low Agent Arena cost.",
-        "evidence": [
-          {"source": "Terminal-Bench 4.1", "url": "https://www.tbench.ai/leaderboard", "date": "2026-10-28", "metric": "resolution rate, Antigravity CLI + Gemini 4 Carbon high", "value": "64.5%"}
-        ]}
-    ],
-    "confidence": "high"
-  },
-  {
-    "task": "large-refactor",
-    "description": "Repo-wide refactor or migration (rename, API change, port to another language/framework) that must keep behavior.",
-    "ranking": [
-      {"cli": "claude", "model": "Sonnet 5.5 (or Fable 5.2)", "why": "Sonnet 5.5 is #1 on Vals Code Migration; Fable 5.2 / Opus 5.5 are #2-3.",
-        "evidence": [
-          {"source": "Vals Code Migration v1.1", "url": "https://vals.ai/benchmarks/code-migration-v1-1", "date": "2026-11-19", "metric": "accuracy, Sonnet 5.5 / Fable 5.2 / Opus 5.5", "value": "86.88% / 83.27% / 81.01%"}
-        ]},
-      {"cli": "codex", "model": "GPT-6 Astra / GPT-6.1 Sol", "why": "Close on Code Migration and much cheaper for GPT-6.1 Sol; GPT-6.2 Astra leads at extending an app without regressions.",
-        "evidence": [
-          {"source": "Vals Code Migration v1.1", "url": "https://vals.ai/benchmarks/code-migration-v1-1", "date": "2026-11-19", "metric": "accuracy, GPT-6 Astra / GPT-6.1 Sol (cost)", "value": "80.58% / 77.32% ($9.51)"},
-          {"source": "Vals Vibe Code Bench 1-100 v1.1", "url": "https://vals.ai/benchmarks/vcb-1-100-v1-1", "date": "2026-11-18", "metric": "score, GPT-6.2 Astra", "value": "55.16%"}
-        ]},
-      {"cli": "agy", "model": "Gemini 4 Argon / Carbon", "why": "Lower on Code Migration but #2 on VCB 1-100.",
-        "evidence": [
-          {"source": "Vals Code Migration v1.1", "url": "https://vals.ai/benchmarks/code-migration-v1-1", "date": "2026-11-19", "metric": "accuracy, Gemini 4 Argon", "value": "70.80%"},
-          {"source": "Vals Vibe Code Bench 1-100 v1.1", "url": "https://vals.ai/benchmarks/vcb-1-100-v1-1", "date": "2026-11-18", "metric": "score, Gemini 4 Carbon", "value": "49.73%"}
-        ]}
-    ],
-    "confidence": "medium"
-  },
-  {
-    "task": "greenfield-app",
-    "description": "Build a new application from a spec.",
-    "ranking": [
-      {"cli": "claude", "model": "Fable 5.2 (quality) / Sonnet 5.5 (cheaper)", "why": "#1 and #2 on Vibe Code Bench.",
-        "evidence": [
-          {"source": "Vals Vibe Code Bench v1.1.1", "url": "https://vals.ai/benchmarks/vibe-code-v1-1-1", "date": "2026-11-21", "metric": "score (cost), Fable 5.2 / Sonnet 5.5", "value": "83.52% ($22.13) / 80.88%"}
-        ]},
-      {"cli": "agy", "model": "Gemini 4 Neon", "why": "Within 3.3 points of #1 at about a third of the cost.",
-        "evidence": [
-          {"source": "Vals Vibe Code Bench v1.1.1", "url": "https://vals.ai/benchmarks/vibe-code-v1-1-1", "date": "2026-11-21", "metric": "score (cost)", "value": "80.23% ($6.76)"}
-        ]},
-      {"cli": "codex", "model": "GPT-6.2 Sol", "why": "Cheapest strong option.",
-        "evidence": [
-          {"source": "Vals Vibe Code Bench v1.1.1", "url": "https://vals.ai/benchmarks/vibe-code-v1-1-1", "date": "2026-11-21", "metric": "score (cost)", "value": "79.48% ($3.23)"}
-        ]}
-    ],
-    "confidence": "high"
-  },
-  {
-    "task": "frontend-ui-design",
-    "description": "Build or restyle web UI, components, landing pages, 3D/web visuals, screenshot-to-code.",
-    "ranking": [
-      {"cli": "claude", "model": "Fable 5.2 / Opus 5.5", "why": "#1-3 on WebDev Arena, #1-2 on WebDev 3D, #1-2 on Image-to-WebDev.",
-        "evidence": [
-          {"source": "Arena WebDev", "url": "https://arena.ai/leaderboard/code/webdev", "date": "2026-11-23", "metric": "score, Fable 5.2 / Opus 5.5 / Sonnet 5.5", "value": "1822 / 1820 / 1773"},
-          {"source": "Arena WebDev 3D", "url": "https://arena.ai/leaderboard/code/webdev/3d", "date": "2026-11-23", "metric": "score, Fable 5.2 / Opus 5.5", "value": "1933 / 1915"},
-          {"source": "Arena Image-to-WebDev", "url": "https://arena.ai/leaderboard/code/image-to-webdev", "date": "2026-11-20", "metric": "score, Opus 5.5", "value": "1758"}
-        ]},
-      {"cli": "agy", "model": "Gemini 4 Carbon / Neon", "why": "#4-5 on WebDev.",
-        "evidence": [
-          {"source": "Arena WebDev", "url": "https://arena.ai/leaderboard/code/webdev", "date": "2026-11-23", "metric": "score, Gemini 4 Carbon / Neon", "value": "1769 / 1765"}
-        ]},
-      {"cli": "codex", "model": "GPT-6 Astra / GPT-6.2 Sol", "why": "#6-8 on WebDev; GPT-6.2 Sol #3 on WebDev 3D.",
-        "evidence": [
-          {"source": "Arena WebDev", "url": "https://arena.ai/leaderboard/code/webdev", "date": "2026-11-23", "metric": "score, GPT-6 Astra", "value": "1764"},
-          {"source": "Arena WebDev 3D", "url": "https://arena.ai/leaderboard/code/webdev/3d", "date": "2026-11-23", "metric": "score, GPT-6.2 Sol", "value": "1869"}
-        ]}
-    ],
-    "confidence": "high"
-  },
-  {
-    "task": "code-review",
-    "description": "Review a diff or PR and find real bugs with few false positives.",
-    "ranking": [
-      {"cli": "codex", "model": "GPT-5.6 Sol (max)", "why": "Only one of the 9 CLIs with a first-party ReviewBench entry.",
-        "evidence": [
-          {"source": "ReviewBench", "url": "https://review-bench.ai/", "date": "2026-10-08", "metric": "grounded F1, Codex + GPT-5.6 Sol Max", "value": "70.2%"}
-        ]},
-      {"cli": "copilot", "model": "Copilot code review (Max)", "why": "Highest of the 9 vendors, but this is the PR-review product (and the benchmark is GitHub-run), not confirmed for the CLI.",
-        "evidence": [
-          {"source": "ReviewBench", "url": "https://review-bench.ai/", "date": "2026-10-16", "metric": "grounded F1", "value": "75.7%"}
-        ]},
-      {"cli": "claude", "model": "Opus 5.5", "why": "Opus 5.5 inside third-party review harnesses scores 69-73%; there is no direct Claude Code entry.",
-        "evidence": [
-          {"source": "ReviewBench", "url": "https://review-bench.ai/", "date": "2026-10-14", "metric": "grounded F1, Laude RevEngine + Opus 5.5", "value": "73.3%"}
-        ]}
-    ],
-    "confidence": "medium"
-  },
-  {
-    "task": "terminal-ops/devops",
-    "description": "Shell-heavy work: builds, CI, containers, infra scripts, environment debugging.",
-    "ranking": [
-      {"cli": "copilot", "model": "Copilot Fusion (max)", "why": "#1 on Terminal-Bench 4.1 by 5.4 points; GitHub claims lower cost than Fable/Opus. CLI availability of Fusion unconfirmed; fall back to claude if not exposed.",
-        "evidence": [
-          {"source": "Terminal-Bench 4.1", "url": "https://www.tbench.ai/leaderboard", "date": "2026-11-17", "metric": "resolution rate", "value": "71.2% +/- 2.9"},
-          {"source": "GitHub changelog", "url": "https://github.blog/changelog/2026-11-17-github-copilot-fusion-updates-more-availability-benchmarks-and-models", "date": "2026-11-17", "metric": "cost vs Fable 5.2 / Opus 5.5", "value": "88% / 57% less"}
-        ]},
-      {"cli": "claude", "model": "Opus 5.5 / Fable 5.2 (max)", "why": "Tied #2 on TB 4.1.",
-        "evidence": [
-          {"source": "Terminal-Bench 4.1", "url": "https://www.tbench.ai/leaderboard", "date": "2026-09-22", "metric": "resolution rate, Claude Code + Opus 5.5 max", "value": "65.8%"}
-        ]},
-      {"cli": "agy", "model": "Gemini 4 Carbon (high)", "why": "#4 on TB 4.1; cheap per task on Agent Arena.",
-        "evidence": [
-          {"source": "Terminal-Bench 4.1", "url": "https://www.tbench.ai/leaderboard", "date": "2026-10-28", "metric": "resolution rate", "value": "64.5%"},
-          {"source": "Arena Agent Index", "url": "https://arena.ai/leaderboard/agent", "date": "2026-11-22", "metric": "P50 cost per task, Gemini 4 Carbon", "value": "$1.35"}
-        ]},
-      {"cli": "codex", "model": "GPT-6.2 Astra / Sol (max)", "why": "#6-7 on TB 4.1; GPT-6.2 Sol is the fastest and cheapest of the leaders on Vals TB 4.0.",
-        "evidence": [
-          {"source": "Terminal-Bench 4.1", "url": "https://www.tbench.ai/leaderboard", "date": "2026-11-17", "metric": "resolution rate, GPT-6.2 Astra / Sol", "value": "62.1% / 61.5%"},
-          {"source": "Vals Terminal-Bench 4.0", "url": "https://vals.ai/benchmarks/terminal-bench-4", "date": "2026-11-19", "metric": "GPT-6.2 Sol accuracy / cost / time", "value": "60.61% / $1.13 / 23m"}
-        ]}
-    ],
-    "confidence": "high"
-  },
-  {
-    "task": "long-context-reading",
-    "description": "Read and reason over very large inputs (whole repos, long docs, logs) in one context.",
-    "ranking": [
-      {"cli": "agy", "model": "Gemini 4 Carbon / Neon", "why": "1M context, tops Text Arena overall; no current frontier long-context benchmark could be read, so this is weak inference.",
-        "evidence": [
-          {"source": "Artificial Analysis models leaderboard", "url": "https://artificialanalysis.ai/leaderboards/models", "date": "no date shown (2026)", "metric": "context window, Gemini 4 Neon / Carbon", "value": "1M / 1M"},
-          {"source": "Arena Text", "url": "https://arena.ai/leaderboard/chat/text", "date": "2026-11-22", "metric": "score, Gemini 4 Carbon", "value": "1527 (#1)"}
-        ]},
-      {"cli": "claude", "model": "Fable 5.2 / Opus 5.5 / Sonnet 5.5 [1m]", "why": "Also 1M context; tops Document Arena (long-document chat).",
-        "evidence": [
-          {"source": "Artificial Analysis models leaderboard", "url": "https://artificialanalysis.ai/leaderboards/models", "date": "no date shown (2026)", "metric": "context window, Fable 5.2 / Opus 5.5", "value": "1M / 1M"},
-          {"source": "Arena Document", "url": "https://arena.ai/leaderboard/chat/document", "date": "2026-11-08", "metric": "score, Claude Fable 5.1", "value": "1515 (#1)"}
-        ]},
-      {"cli": "codex", "model": "GPT-6.2 Astra", "why": "1M context; GPT-5.6 Sol self-reports 0.738 on MRCR v2 8-needle 512k-1M (older model).",
-        "evidence": [
-          {"source": "llm-stats MRCR v2 8-needle 512k-1M (self-reported)", "url": "https://llm-stats.com/benchmarks/mrcr-v2-8-needle-512k-1m", "date": "2026-11-26", "metric": "score, GPT-5.6 Sol", "value": "0.738"}
-        ]},
-      {"cli": "grok", "model": "Grok 4.7", "why": "Avoid for >500k inputs: the smallest context window among the leaders.",
-        "evidence": [
-          {"source": "Artificial Analysis models leaderboard", "url": "https://artificialanalysis.ai/leaderboards/models", "date": "no date shown (2026)", "metric": "context window, Grok 4.7 Xhigh", "value": "500k"}
-        ]}
-    ],
-    "confidence": "low"
-  },
-  {
-    "task": "web-research",
-    "description": "Search the web, browse, and synthesize cited answers.",
-    "ranking": [
-      {"cli": "claude", "model": "Opus 5.5", "why": "#1 and #2 on Vals Web Search Index (with external search and native).",
-        "evidence": [
-          {"source": "Vals Web Search Index", "url": "https://vals.ai/benchmarks/web_search", "date": "2026-11-17", "metric": "score, Opus 5.5 + Parallel Fast / native", "value": "57.54% / 53.75%"}
-        ]},
-      {"cli": "codex", "model": "GPT-6 Astra / GPT-5.6 Sol", "why": "Strong on BrowseComp (self-reported) and Search Arena; cheapest native search on Vals.",
-        "evidence": [
-          {"source": "BenchLM BrowseComp (self-reported)", "url": "https://www.benchlm.ai/benchmarks/browsecomp", "date": "2026-11-23", "metric": "accuracy, GPT-5.6 Sol / GPT-6 Astra", "value": "92.2% / 91.5%"},
-          {"source": "Arena Search", "url": "https://arena.ai/leaderboard/chat/search", "date": "2026-11-20", "metric": "score, GPT-5.6 Sol (xHigh)", "value": "1256 (#3)"},
-          {"source": "Vals Web Search Index", "url": "https://vals.ai/benchmarks/web_search", "date": "2026-11-17", "metric": "score (cost), GPT-6.1 Sol native", "value": "42.89% ($0.62)"}
-        ]},
-      {"cli": "grok", "model": "Grok 4.5", "why": "#14 on Search Arena; X/real-time search is a vendor strength, not benchmarked here.",
-        "evidence": [
-          {"source": "Arena Search", "url": "https://arena.ai/leaderboard/chat/search", "date": "2026-11-20", "metric": "score", "value": "1216 (#14)"}
-        ]}
-    ],
-    "confidence": "medium"
-  },
-  {
-    "task": "fast-cheap-edits",
-    "description": "Small, well-specified edits where latency and cost matter more than peak capability.",
-    "ranking": [
-      {"cli": "codex", "model": "GPT-6.2 Sol / GPT-6.1 Terra", "why": "Lowest cost and time per task among models with AA index > 50.",
-        "evidence": [
-          {"source": "Artificial Analysis models leaderboard", "url": "https://artificialanalysis.ai/leaderboards/models", "date": "no date shown (2026)", "metric": "index / cost per task / time, GPT-6.2 Sol Max", "value": "57 / $1.01 / 10.5 min"},
-          {"source": "Artificial Analysis models leaderboard", "url": "https://artificialanalysis.ai/leaderboards/models", "date": "no date shown (2026)", "metric": "index / cost per task, GPT-6.1 Terra Max", "value": "51 / $0.96"},
-          {"source": "Vals Terminal-Bench 4.0", "url": "https://vals.ai/benchmarks/terminal-bench-4", "date": "2026-11-19", "metric": "GPT-6.2 Sol cost / time per test", "value": "$1.13 / 23m"}
-        ]},
-      {"cli": "claude", "model": "Sonnet 5.5 (high) / Haiku 5.5", "why": "Sonnet 5.5 High is the cheapest and fastest Agent Arena coding entry in the top 12; Haiku 5.5 is cheapest per AA task.",
-        "evidence": [
-          {"source": "Arena Agent Coding Index", "url": "https://arena.ai/leaderboard/agent/code", "date": "2026-11-22", "metric": "score / cost / time per task, Sonnet 5.5 High", "value": "1244 / $1.93 / 5.3 min"},
-          {"source": "Artificial Analysis models leaderboard", "url": "https://artificialanalysis.ai/leaderboards/models", "date": "no date shown (2026)", "metric": "index / cost per task, Haiku 5.5 Max", "value": "37 / $0.41"}
-        ]},
-      {"cli": "agy", "model": "Gemini 4 Carbon / Hydrogen", "why": "Low per-task cost on Agent Arena with high scores.",
-        "evidence": [
-          {"source": "Arena Agent Index", "url": "https://arena.ai/leaderboard/agent", "date": "2026-11-22", "metric": "score / P50 cost per task, Gemini 4 Carbon / Hydrogen", "value": "1304 / $1.35; 1272 / $1.47"}
-        ]}
-    ],
-    "confidence": "medium"
-  },
-  {
-    "task": "planning/architecture",
-    "description": "Design systems, write implementation plans, weigh trade-offs before coding.",
-    "ranking": [
-      {"cli": "claude", "model": "Fable 5.2", "why": "Highest on AA Intelligence Index, Arena Agent and Work indices, Vals Index, and the Epoch Capabilities Index.",
-        "evidence": [
-          {"source": "Artificial Analysis models leaderboard", "url": "https://artificialanalysis.ai/leaderboards/models", "date": "no date shown (2026)", "metric": "Intelligence Index, Fable 5.2 Max", "value": "65 (#1)"},
-          {"source": "Arena Agent Index", "url": "https://arena.ai/leaderboard/agent", "date": "2026-11-22", "metric": "Agent Index / Work Index, Fable 5.2 Max", "value": "1449 / 1450"},
-          {"source": "Vals Index v2.2", "url": "https://vals.ai/benchmarks/vals_index", "date": "2026-11-21", "metric": "score", "value": "70.06% (#1)"},
-          {"source": "Epoch Capabilities Index", "url": "https://epoch.ai/benchmarks", "date": "2026-11-09", "metric": "ECI, Fable 5.2", "value": "173 (record, preliminary)"}
-        ]},
-      {"cli": "codex", "model": "GPT-6.2 Astra (max)", "why": "#2 on AA Intelligence Index at about 15% of Fable's cost per task.",
-        "evidence": [
-          {"source": "Artificial Analysis models leaderboard", "url": "https://artificialanalysis.ai/leaderboards/models", "date": "no date shown (2026)", "metric": "index / cost per task", "value": "62 / $4.00"}
-        ]},
-      {"cli": "agy", "model": "Gemini 4 Neon (xhigh)", "why": "Tied #2 on AA index; #3 on Agent Arena at $2.45/task.",
-        "evidence": [
-          {"source": "Artificial Analysis models leaderboard", "url": "https://artificialanalysis.ai/leaderboards/models", "date": "no date shown (2026)", "metric": "index / cost per task", "value": "62 / $6.44"},
-          {"source": "Arena Agent Index", "url": "https://arena.ai/leaderboard/agent", "date": "2026-11-22", "metric": "score / P50 cost", "value": "1331 / $2.45"}
-        ]}
-    ],
-    "confidence": "medium"
-  },
-  {
-    "task": "image-generation",
-    "description": "Generate or edit raster images (assets, mockups, illustrations).",
-    "ranking": [
-      {"cli": "codex", "model": "gpt-image-2 via built-in image_gen", "why": "GPT-Image models hold #1-3 on Text-to-Image and Image Edit Arenas; gpt-image-2 itself is #5. Whether Codex exposes 2.5/2.6 is unverified.",
-        "evidence": [
-          {"source": "Arena Text-to-Image", "url": "https://arena.ai/leaderboard/image/text-to-image", "date": "2026-11-21", "metric": "score, GPT-Image-2.5 Sunburst / GPT-Image-2 (Medium)", "value": "1429 (#1) / 1382 (#5)"},
-          {"source": "Arena Image Edit", "url": "https://arena.ai/leaderboard/image/image-edit/single-image", "date": "2026-11-16", "metric": "score, GPT-Image-2.5 Sunburst", "value": "1519 (#1)"},
-          {"source": "Codex image generation write-up", "url": "https://codex.danielvaughan.com/2026/04/27/codex-cli-image-generation-gpt-image-2-visual-development-workflows/", "date": "2026-04-27", "metric": "capability", "value": "built-in image_gen tool backed by gpt-image-2"}
-        ]},
-      {"cli": "grok", "model": "Grok Imagine Image 2.0 (/imagine)", "why": "#8 text-to-image, #7 image edit; $0.04/image.",
-        "evidence": [
-          {"source": "Arena Text-to-Image", "url": "https://arena.ai/leaderboard/image/text-to-image", "date": "2026-11-21", "metric": "score", "value": "1318 (#8)"},
-          {"source": "Arena Image Edit", "url": "https://arena.ai/leaderboard/image/image-edit/single-image", "date": "2026-11-16", "metric": "score", "value": "1437 (#7)"}
-        ]},
-      {"cli": "agy", "model": "Nano Banana 2.1 via gemini-api CLI", "why": "#9 on both image arenas.",
-        "evidence": [
-          {"source": "Arena Text-to-Image", "url": "https://arena.ai/leaderboard/image/text-to-image", "date": "2026-11-21", "metric": "score", "value": "1305 (#9)"},
-          {"source": "Gemini API CLI docs", "url": "https://ai.google.dev/gemini-api/docs/cli", "date": "no date shown", "metric": "capability", "value": "image and video generation from the terminal"}
-        ]}
-    ],
-    "confidence": "high"
-  },
-  {
-    "task": "video-generation",
-    "description": "Generate short video clips from text or an image.",
-    "ranking": [
-      {"cli": "agy", "model": "Gemini Omni 1.2 Flash via gemini-api CLI", "why": "#1 on both Text-to-Video and Image-to-Video Arenas.",
-        "evidence": [
-          {"source": "Arena Text-to-Video", "url": "https://arena.ai/leaderboard/video/text-to-video", "date": "2026-11-08", "metric": "score", "value": "1540 (#1)"},
-          {"source": "Arena Image-to-Video", "url": "https://arena.ai/leaderboard/video/image-to-video", "date": "2026-11-08", "metric": "score", "value": "1503 (#1)"}
-        ]},
-      {"cli": "grok", "model": "Grok Imagine Video 1.5 (/imagine-video)", "why": "#4 text-to-video, #10 image-to-video; native command in the CLI.",
-        "evidence": [
-          {"source": "Arena Text-to-Video", "url": "https://arena.ai/leaderboard/video/text-to-video", "date": "2026-11-08", "metric": "score", "value": "1488 (#4)"},
-          {"source": "Arena Image-to-Video", "url": "https://arena.ai/leaderboard/video/image-to-video", "date": "2026-11-08", "metric": "score, 720p", "value": "1453 (#10)"}
-        ]}
-    ],
-    "confidence": "high"
-  },
-  {
-    "task": "multimodal-input",
-    "description": "Understand screenshots, diagrams, PDFs, or videos as input (e.g. bug reports with screenshots, design-to-code).",
-    "ranking": [
-      {"cli": "claude", "model": "Opus 5.5 / Fable 5.2", "why": "#1 on SWE-bench Multimodal; Anthropic holds Vision Arena #1-3 and Document Arena #1-7; #1-2 Image-to-WebDev.",
-        "evidence": [
-          {"source": "Vals SWE-bench Multimodal", "url": "https://vals.ai/benchmarks/swebench-multimodal", "date": "2026-11-19", "metric": "resolved, Opus 5.5 / Fable 5.2", "value": "70.21% / 62.29%"},
-          {"source": "Arena Vision", "url": "https://arena.ai/leaderboard/chat/vision", "date": "2026-11-25", "metric": "score, Fable 5 / Fable 5.2", "value": "1309 / 1302"},
-          {"source": "Arena Image-to-WebDev", "url": "https://arena.ai/leaderboard/code/image-to-webdev", "date": "2026-11-20", "metric": "score, Opus 5.5", "value": "1758 (#1)"}
-        ]},
-      {"cli": "agy", "model": "Gemini 4 Argon", "why": "#5 on SWE-bench Multimodal; Gemini is the only family here with native video understanding (not benchmarked in these sources).",
-        "evidence": [
-          {"source": "Vals SWE-bench Multimodal", "url": "https://vals.ai/benchmarks/swebench-multimodal", "date": "2026-11-19", "metric": "resolved, Gemini 4 Argon", "value": "56.04%"}
-        ]},
-      {"cli": "codex", "model": "GPT-6.1 Sol / GPT-6 Astra", "why": "#14 Vision Arena; #4 Image-to-WebDev.",
-        "evidence": [
-          {"source": "Arena Vision", "url": "https://arena.ai/leaderboard/chat/vision", "date": "2026-11-25", "metric": "score, GPT-6.1 Sol", "value": "1289 (#14)"},
-          {"source": "Arena Image-to-WebDev", "url": "https://arena.ai/leaderboard/code/image-to-webdev", "date": "2026-11-20", "metric": "score, GPT-6 Astra", "value": "1719 (#4)"}
-        ]}
-    ],
-    "confidence": "high"
-  },
-  {
-    "task": "data-analysis",
-    "description": "Analyze datasets, spreadsheets, financial filings; build models and charts.",
-    "ranking": [
-      {"cli": "claude", "model": "Fable 5.2", "why": "#1 on Vals Finance Agent and Excel Modeling.",
-        "evidence": [
-          {"source": "Vals Finance Agent v2.1", "url": "https://vals.ai/benchmarks/fabv2-1", "date": "2026-11-19", "metric": "accuracy", "value": "69.47% (#1)"},
-          {"source": "Vals Excel Modeling v1.1", "url": "https://vals.ai/benchmarks/emb-v1-1", "date": "2026-11-19", "metric": "score", "value": "77.38% (#1)"}
-        ]},
-      {"cli": "agy", "model": "Gemini 4 Neon / Carbon", "why": "Within 1 point of Fable on both, leads the Vals Finance Index, and much cheaper.",
-        "evidence": [
-          {"source": "Vals Finance Agent v2.1", "url": "https://vals.ai/benchmarks/fabv2-1", "date": "2026-11-19", "metric": "accuracy, Gemini 4 Neon", "value": "68.56%"},
-          {"source": "Vals Excel Modeling v1.1", "url": "https://vals.ai/benchmarks/emb-v1-1", "date": "2026-11-19", "metric": "score (cost), Gemini 4 Neon", "value": "76.46% ($3.82)"}
-        ]},
-      {"cli": "codex", "model": "GPT-6.2 Astra", "why": "Close on Excel Modeling at the lowest cost.",
-        "evidence": [
-          {"source": "Vals Excel Modeling v1.1", "url": "https://vals.ai/benchmarks/emb-v1-1", "date": "2026-11-19", "metric": "score (cost)", "value": "76.03% ($2.80)"}
-        ]}
-    ],
-    "confidence": "medium"
-  },
-  {
-    "task": "writing-docs",
-    "description": "Write READMEs, guides, specs, changelogs and other prose.",
-    "ranking": [
-      {"cli": "agy", "model": "Gemini 4 Carbon", "why": "#1-3 on Text Arena (general human preference for text).",
-        "evidence": [
-          {"source": "Arena Text", "url": "https://arena.ai/leaderboard/chat/text", "date": "2026-11-22", "metric": "score, Gemini 4 Carbon / Argon / Neon", "value": "1527 / 1520 / 1512"}
-        ]},
-      {"cli": "claude", "model": "Opus 5.5 / Fable 5.2", "why": "#5 and #8 on Text Arena, within 25 points; Anthropic holds Document Arena #1-7 for working over documents.",
-        "evidence": [
-          {"source": "Arena Text", "url": "https://arena.ai/leaderboard/chat/text", "date": "2026-11-22", "metric": "score, Opus 5.5 High", "value": "1507 (#5)"},
-          {"source": "Arena Document", "url": "https://arena.ai/leaderboard/chat/document", "date": "2026-11-08", "metric": "score, Fable 5.1", "value": "1515 (#1)"}
-        ]}
-    ],
-    "confidence": "medium"
-  },
-  {
-    "task": "math-reasoning",
-    "description": "Proofs, formalization, quantitative reasoning, reverse engineering.",
-    "ranking": [
-      {"cli": "codex", "model": "GPT-6.2 Astra", "why": "#1 Autoform-Hard (Lean); GPT-6.1 Sol is the only model with Erdős problems solved; GPT-6 Astra #1 on SRE Bench.",
-        "evidence": [
-          {"source": "Vals Autoform-Hard", "url": "https://vals.ai/benchmarks/autoform_hard", "date": "2026-11-18", "metric": "score, GPT-6.2 Astra", "value": "87.50% (#1)"},
-          {"source": "Epoch FrontierMath Erdos", "url": "https://epoch.ai/benchmarks", "date": "no date shown (benchmark launched 2026-09-03)", "metric": "problems solved, GPT-6.1 Sol", "value": "3/68"},
-          {"source": "Vals SRE Bench", "url": "https://vals.ai/benchmarks/srebench", "date": "2026-11-19", "metric": "score, GPT-6 Astra", "value": "56.87% (#1)"}
-        ]},
-      {"cli": "claude", "model": "Fable 5.2", "why": "#2 Autoform-Hard; 100% on FrontierMath Tier 4 (saturated).",
-        "evidence": [
-          {"source": "Vals Autoform-Hard", "url": "https://vals.ai/benchmarks/autoform_hard", "date": "2026-11-18", "metric": "score", "value": "85.71%"},
-          {"source": "BenchLM FrontierMath v2 Tier 4", "url": "https://www.benchlm.ai/benchmarks/frontierMathV2Tier4", "date": "2026-11-23", "metric": "score", "value": "100%"}
-        ]},
-      {"cli": "agy", "model": "Gemini 4 Neon / Carbon", "why": "Near-saturated FrontierMath T4 but well behind on Autoform-Hard.",
-        "evidence": [
-          {"source": "BenchLM FrontierMath v2 Tier 4", "url": "https://www.benchlm.ai/benchmarks/frontierMathV2Tier4", "date": "2026-11-23", "metric": "score, Gemini 4 Neon", "value": "97.56%"},
-          {"source": "Vals Autoform-Hard", "url": "https://vals.ai/benchmarks/autoform_hard", "date": "2026-11-18", "metric": "score, Gemini 4 Carbon", "value": "71.43%"}
-        ]}
-    ],
-    "confidence": "medium"
-  },
-  {
-    "task": "privacy/local-models",
-    "description": "Code must not leave the machine or must run on open weights (local or self-hosted).",
-    "ranking": [
-      {"cli": "opencode", "model": "DeepSeek V4.1 Flash 1017 or GLM-5.3 (self-hosted)", "why": "Provider-agnostic harness for open weights; DeepSeek V4.1 Flash and GLM-5.3 are the best released open weights on AA. No harness-level score for OpenCode could be read (AA Coding Agent Index lists it, values in charts).",
-        "evidence": [
-          {"source": "Artificial Analysis Intelligence Index v5", "url": "https://artificialanalysis.ai/articles/artificial-analysis-intelligence-index-v5", "date": "2026-10-27", "metric": "index, best released open weights DeepSeek V4.1 Flash 1017 / GLM-5.3", "value": "32 / 32"},
-          {"source": "Vals Code Migration v1.1", "url": "https://vals.ai/benchmarks/code-migration-v1-1", "date": "2026-11-19", "metric": "accuracy (cost), DeepSeek V4.1 Flash 1017", "value": "67.52% ($1.76)"},
-          {"source": "Terminal-Bench 4.1", "url": "https://www.tbench.ai/leaderboard", "date": "2026-10-17", "metric": "resolution rate, DeepSeek V4.1 Flash 1017 (in Claude Code)", "value": "38.5%"}
-        ]},
-      {"cli": "goose", "model": "local model via built-in llama.cpp / Ollama (e.g. 30B-class MoE)", "why": "Ships local inference; needs native tool calling. No 2026 benchmark found.",
-        "evidence": [
-          {"source": "Sebastian Raschka, local open-weight LLMs and coding harnesses", "url": "https://sebastianraschka.com/blog/2026/local-open-weight-llms-coding-harnesses.html", "date": "2026-06-26", "metric": "throughput, 30B MoE on Mac / DGX Spark", "value": "about 40 tok/s"}
-        ]},
-      {"cli": "vibe", "model": "Mistral Large 4 (open weights, 1M ctx) or Mistral Medium 3.5", "why": "First-party harness for Mistral's open weights; Large 4 is weak on TB 4.1, while Medium 3.5's 77.6% SWE-bench Verified is vendor-reported.",
-        "evidence": [
-          {"source": "Terminal-Bench 4.1", "url": "https://www.tbench.ai/leaderboard", "date": "2026-10-06", "metric": "resolution rate, Mistral Large 4 (in Claude Code)", "value": "27.6%"},
-          {"source": "Mistral news (vendor-reported)", "url": "https://mistral.ai/news/vibe-remote-agents-mistral-medium-3-5", "date": "2026-04-29", "metric": "SWE-bench Verified, Mistral Medium 3.5", "value": "77.6%"}
-        ]},
-      {"cli": "claude", "model": "GLM-5.3 via compatible endpoint", "why": "Claude Code is the harness used for most open-weight TB 4.1 entries; GLM-5.3 is the best of them there. Only private if the endpoint is self-hosted.",
-        "evidence": [
-          {"source": "Terminal-Bench 4.1", "url": "https://www.tbench.ai/leaderboard", "date": "2026-08-14", "metric": "resolution rate, GLM-5.3 (in Claude Code)", "value": "41.2%"}
-        ]}
-    ],
-    "confidence": "low"
-  }
-]
+{
+  "updated": "2026-12-09",
+  "source": "research/routing.json + research/leaderboards.md (every ranking entry carries evidence with url and date)",
+  "note": "Rankings are per CLI with its best model. Optional model_id/effort fields carry CLI-ready flag values where applicable. Re-run leaderboard research monthly; boards move fast.",
+  "categories": [
+    {
+      "task": "hard-bugfix",
+      "description": "Diagnose and fix a hard, multi-file bug in an existing repo (agentic terminal + code editing).",
+      "card": "tasks/hard-bug.md",
+      "confidence": "high",
+      "keywords": [
+        "bug",
+        "debug",
+        "crash",
+        "failing test",
+        "race",
+        "deadlock",
+        "regression",
+        "why does",
+        "fix",
+        "broken",
+        "error"
+      ],
+      "ranking": [
+        {
+          "cli": "claude",
+          "model": "Fable 5.2 (max) or Opus 5.5 (max)",
+          "model_id": "fable",
+          "effort": "max",
+          "why": "Tied #2 on harness-level Terminal-Bench 4.1 and tied #1 on fixed-harness TB 4.0; #1 and #2 on Arena Agent Coding Index; tops self-reported SWE-bench Pro. Note: Fable may draw on usage credits silently in -p mode.",
+          "evidence": [
+            {
+              "source": "Terminal-Bench 4.1",
+              "url": "https://www.tbench.ai/leaderboard",
+              "date": "2026-11-09",
+              "metric": "resolution rate, Claude Code + Fable 5.2 max",
+              "value": "65.8%"
+            },
+            {
+              "source": "Vals Terminal-Bench 4.0",
+              "url": "https://vals.ai/benchmarks/terminal-bench-4",
+              "date": "2026-11-19",
+              "metric": "avg@3 accuracy, Opus 5.5 / Fable 5.2",
+              "value": "65.15% / 65.15%"
+            },
+            {
+              "source": "Arena Agent Coding Index",
+              "url": "https://arena.ai/leaderboard/agent/code",
+              "date": "2026-11-22",
+              "metric": "score, Fable 5.2 Max",
+              "value": "1487"
+            },
+            {
+              "source": "llm-stats SWE-bench Pro (self-reported)",
+              "url": "https://llm-stats.com/benchmarks/swe-bench-pro",
+              "date": "2026-11-26",
+              "metric": "resolved, Fable 5.2 / Opus 5.5",
+              "value": "93.0% / 89.9%"
+            }
+          ]
+        },
+        {
+          "cli": "copilot",
+          "model": "Copilot Fusion (max)",
+          "model_id": "fusion",
+          "effort": "max",
+          "why": "Highest Terminal-Bench 4.1 entry overall (71.2%); CLI support confirmed in Dec 2026 (`--model fusion` + `--fusion-tier standard|high|max`, 30% promo discount through 2026-12-31). Older CLI builds (e.g. 1.0.119) expose `--auto-tier` instead of `--fusion-tier`; fall back to `claude-fable-5.2` or `gpt-6.2-astra` if `fusion` is not yet enabled on the local build.",
+          "evidence": [
+            {
+              "source": "Terminal-Bench 4.1",
+              "url": "https://www.tbench.ai/leaderboard",
+              "date": "2026-11-17",
+              "metric": "resolution rate",
+              "value": "71.2% +/- 2.9"
+            },
+            {
+              "source": "GitHub Copilot Fusion CLI docs & changelog",
+              "url": "https://github.blog/changelog/2026-11-17-github-copilot-fusion-updates-more-availability-benchmarks-and-models",
+              "date": "2026-12-09",
+              "metric": "CLI availability & pricing",
+              "value": "Confirmed in Copilot CLI (`--model fusion`); 30% promo discount through 2026-12-31"
+            }
+          ]
+        },
+        {
+          "cli": "codex",
+          "model": "GPT-6.2 Astra (max)",
+          "model_id": "gpt-6.2-astra",
+          "effort": "max",
+          "why": "Close behind at much lower cost per task ($4.69 vs $12-$15 on Vals TB 4.0) with strong OS sandboxing.",
+          "evidence": [
+            {
+              "source": "Terminal-Bench 4.1",
+              "url": "https://www.tbench.ai/leaderboard",
+              "date": "2026-11-17",
+              "metric": "resolution rate, Codex + GPT-6.2 Astra max",
+              "value": "62.1%"
+            },
+            {
+              "source": "Vals Terminal-Bench 4.0",
+              "url": "https://vals.ai/benchmarks/terminal-bench-4",
+              "date": "2026-11-19",
+              "metric": "avg@3 accuracy / cost per test",
+              "value": "63.13% / $4.69"
+            }
+          ]
+        },
+        {
+          "cli": "agy",
+          "model": "Gemini 4 Carbon (high)",
+          "model_id": "gemini-4-carbon-high",
+          "why": "#4 on TB 4.1 (64.5%) and Antigravity CLI + Gemini 4 Neon (xhigh) leads AA Coding Agent Index (~59). Note: Carbon API price doubled to $4/$20 per M on 2026-12-01 (matching Opus 5.5); Neon ($3/$15) is the lower-cost alternative.",
+          "evidence": [
+            {
+              "source": "Terminal-Bench 4.1",
+              "url": "https://www.tbench.ai/leaderboard",
+              "date": "2026-10-28",
+              "metric": "resolution rate, Antigravity CLI + Gemini 4 Carbon high",
+              "value": "64.5%"
+            },
+            {
+              "source": "Google Gemini API pricing update",
+              "url": "https://ai.google.dev/gemini-api/docs/pricing",
+              "date": "2026-12-01",
+              "metric": "Gemini 4 Carbon API price",
+              "value": "$4.00/M in, $20.00/M out (doubled from $2/$10 on Dec 1)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "task": "large-refactor",
+      "description": "Repo-wide refactor or migration (rename, API change, port to another language/framework) that must keep behavior.",
+      "card": "tasks/risky-change.md",
+      "confidence": "medium",
+      "keywords": [
+        "refactor",
+        "migrate",
+        "migration",
+        "rename",
+        "upgrade",
+        "port",
+        "rewrite",
+        "multi-file"
+      ],
+      "ranking": [
+        {
+          "cli": "claude",
+          "model": "Sonnet 5.5 (or Fable 5.2)",
+          "model_id": "sonnet",
+          "effort": "high",
+          "why": "Sonnet 5.5 is #1 on Vals Code Migration; Fable 5.2 / Opus 5.5 are #2-3.",
+          "evidence": [
+            {
+              "source": "Vals Code Migration v1.1",
+              "url": "https://vals.ai/benchmarks/code-migration-v1-1",
+              "date": "2026-11-19",
+              "metric": "accuracy, Sonnet 5.5 / Fable 5.2 / Opus 5.5",
+              "value": "86.88% / 83.27% / 81.01%"
+            }
+          ]
+        },
+        {
+          "cli": "codex",
+          "model": "GPT-6.2 Astra / GPT-6.2 Sol",
+          "model_id": "gpt-6.2-astra",
+          "effort": "high",
+          "why": "GPT-6.2 Astra leads Vibe Code Bench 1-100 (extending an app over 10 dependent steps without regressions); previous-gen GPT-6 Astra / 6.1 Sol scored 80.6% / 77.3% on Code Migration.",
+          "evidence": [
+            {
+              "source": "Vals Code Migration v1.1",
+              "url": "https://vals.ai/benchmarks/code-migration-v1-1",
+              "date": "2026-11-19",
+              "metric": "accuracy, GPT-6 Astra / GPT-6.1 Sol (cost)",
+              "value": "80.58% / 77.32% ($9.51)"
+            },
+            {
+              "source": "Vals Vibe Code Bench 1-100 v1.1",
+              "url": "https://vals.ai/benchmarks/vcb-1-100-v1-1",
+              "date": "2026-11-18",
+              "metric": "score, GPT-6.2 Astra",
+              "value": "55.16%"
+            }
+          ]
+        },
+        {
+          "cli": "agy",
+          "model": "Gemini 4 Neon / Carbon",
+          "model_id": "gemini-4-neon-high",
+          "why": "Carbon is #2 on VCB 1-100 (49.73%) and Neon is #3 (42.30%) at $3/$15 per M; older Argon scored 70.80% on Code Migration.",
+          "evidence": [
+            {
+              "source": "Vals Code Migration v1.1",
+              "url": "https://vals.ai/benchmarks/code-migration-v1-1",
+              "date": "2026-11-19",
+              "metric": "accuracy, Gemini 4 Argon",
+              "value": "70.80%"
+            },
+            {
+              "source": "Vals Vibe Code Bench 1-100 v1.1",
+              "url": "https://vals.ai/benchmarks/vcb-1-100-v1-1",
+              "date": "2026-11-18",
+              "metric": "score, Gemini 4 Carbon / Neon",
+              "value": "49.73% / 42.30%"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "task": "greenfield-app",
+      "description": "Build a new application from a spec.",
+      "card": "tasks/risky-change.md",
+      "confidence": "high",
+      "keywords": [
+        "new app",
+        "scaffold",
+        "from scratch",
+        "prototype",
+        "mvp",
+        "greenfield",
+        "build an app",
+        "vibe code"
+      ],
+      "ranking": [
+        {
+          "cli": "claude",
+          "model": "Fable 5.2 (quality) / Sonnet 5.5 (cheaper)",
+          "model_id": "sonnet",
+          "effort": "high",
+          "why": "#1 and #2 on Vibe Code Bench.",
+          "evidence": [
+            {
+              "source": "Vals Vibe Code Bench v1.1.1",
+              "url": "https://vals.ai/benchmarks/vibe-code-v1-1-1",
+              "date": "2026-11-21",
+              "metric": "score (cost), Fable 5.2 / Sonnet 5.5",
+              "value": "83.52% ($22.13) / 80.88%"
+            }
+          ]
+        },
+        {
+          "cli": "agy",
+          "model": "Gemini 4 Neon",
+          "model_id": "gemini-4-neon-high",
+          "why": "Within 3.3 points of #1 at about a third of Fable's cost ($3/$15 API pricing).",
+          "evidence": [
+            {
+              "source": "Vals Vibe Code Bench v1.1.1",
+              "url": "https://vals.ai/benchmarks/vibe-code-v1-1-1",
+              "date": "2026-11-21",
+              "metric": "score (cost)",
+              "value": "80.23% ($6.76)"
+            }
+          ]
+        },
+        {
+          "cli": "codex",
+          "model": "GPT-6.2 Sol",
+          "model_id": "gpt-6.2-sol",
+          "effort": "high",
+          "why": "Cheapest strong option ($2/$10 API pricing, $3.23/task on VCB).",
+          "evidence": [
+            {
+              "source": "Vals Vibe Code Bench v1.1.1",
+              "url": "https://vals.ai/benchmarks/vibe-code-v1-1-1",
+              "date": "2026-11-21",
+              "metric": "score (cost)",
+              "value": "79.48% ($3.23)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "task": "frontend-ui-design",
+      "description": "Build or restyle web UI, components, landing pages, 3D/web visuals, screenshot-to-code.",
+      "card": "tasks/frontend.md",
+      "confidence": "high",
+      "keywords": [
+        "frontend",
+        "ui",
+        "ux",
+        "css",
+        "react",
+        "landing page",
+        "website",
+        "design",
+        "component",
+        "webdev",
+        "tailwind",
+        "3d"
+      ],
+      "ranking": [
+        {
+          "cli": "claude",
+          "model": "Fable 5.2 / Opus 5.5",
+          "model_id": "opus",
+          "effort": "max",
+          "why": "#1-3 on WebDev Arena, #1-2 on WebDev 3D, #1-2 on Image-to-WebDev.",
+          "evidence": [
+            {
+              "source": "Arena WebDev",
+              "url": "https://arena.ai/leaderboard/code/webdev",
+              "date": "2026-11-23",
+              "metric": "score, Fable 5.2 / Opus 5.5 / Sonnet 5.5",
+              "value": "1822 / 1820 / 1773"
+            },
+            {
+              "source": "Arena WebDev 3D",
+              "url": "https://arena.ai/leaderboard/code/webdev/3d",
+              "date": "2026-11-23",
+              "metric": "score, Fable 5.2 / Opus 5.5",
+              "value": "1933 / 1915"
+            },
+            {
+              "source": "Arena Image-to-WebDev",
+              "url": "https://arena.ai/leaderboard/code/image-to-webdev",
+              "date": "2026-11-20",
+              "metric": "score, Opus 5.5",
+              "value": "1758"
+            }
+          ]
+        },
+        {
+          "cli": "agy",
+          "model": "Gemini 4 Carbon / Neon",
+          "model_id": "gemini-4-carbon-high",
+          "why": "#4-5 on WebDev; also exposes Claude Opus 5.5 / Sonnet 5.5 on the same Google quota.",
+          "evidence": [
+            {
+              "source": "Arena WebDev",
+              "url": "https://arena.ai/leaderboard/code/webdev",
+              "date": "2026-11-23",
+              "metric": "score, Gemini 4 Carbon / Neon",
+              "value": "1769 / 1765"
+            }
+          ]
+        },
+        {
+          "cli": "codex",
+          "model": "GPT-6.2 Astra / GPT-6.2 Sol",
+          "model_id": "gpt-6.2-sol",
+          "effort": "high",
+          "why": "#6-8 on WebDev; GPT-6.2 Sol #3 on WebDev 3D.",
+          "evidence": [
+            {
+              "source": "Arena WebDev",
+              "url": "https://arena.ai/leaderboard/code/webdev",
+              "date": "2026-11-23",
+              "metric": "score, GPT-6 Astra / GPT-6.2 Astra",
+              "value": "1764 / 1761"
+            },
+            {
+              "source": "Arena WebDev 3D",
+              "url": "https://arena.ai/leaderboard/code/webdev/3d",
+              "date": "2026-11-23",
+              "metric": "score, GPT-6.2 Sol",
+              "value": "1869"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "task": "code-review",
+      "description": "Review a diff or PR and find real bugs with few false positives.",
+      "card": "tasks/second-opinion.md",
+      "confidence": "medium",
+      "keywords": [
+        "review",
+        "second opinion",
+        "sanity check",
+        "critique",
+        "double check",
+        "audit",
+        "pr",
+        "diff"
+      ],
+      "ranking": [
+        {
+          "cli": "codex",
+          "model": "GPT-6.2 Sol / GPT-6.2 Astra (ReviewBench entry used GPT-5.6 Sol max)",
+          "model_id": "gpt-6.2-sol",
+          "effort": "high",
+          "why": "Only CLI here with a first-party ReviewBench entry (70.2% grounded F1 on GPT-5.6 Sol; current Codex default is newer GPT-6.2 Sol / Astra) and built-in `codex review`.",
+          "evidence": [
+            {
+              "source": "ReviewBench",
+              "url": "https://review-bench.ai/",
+              "date": "2026-10-08",
+              "metric": "grounded F1, Codex + GPT-5.6 Sol Max (older model)",
+              "value": "70.2%"
+            }
+          ]
+        },
+        {
+          "cli": "copilot",
+          "model": "Copilot Fusion / Copilot code review (Max)",
+          "model_id": "fusion",
+          "effort": "max",
+          "why": "Highest of the 9 vendors on ReviewBench (75.7%, PR-review product; benchmark is GitHub-run). Copilot CLI also exposes Fusion and all frontier Claude/GPT-6.2 models.",
+          "evidence": [
+            {
+              "source": "ReviewBench",
+              "url": "https://review-bench.ai/",
+              "date": "2026-10-16",
+              "metric": "grounded F1 (Copilot code review PR product)",
+              "value": "75.7%"
+            }
+          ]
+        },
+        {
+          "cli": "claude",
+          "model": "Opus 5.5",
+          "model_id": "opus",
+          "effort": "high",
+          "why": "Opus 5.5 inside third-party review harnesses scores 69-73%; no direct Claude Code entry on ReviewBench.",
+          "evidence": [
+            {
+              "source": "ReviewBench",
+              "url": "https://review-bench.ai/",
+              "date": "2026-10-14",
+              "metric": "grounded F1, Laude RevEngine + Opus 5.5",
+              "value": "73.3%"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "task": "terminal-ops",
+      "description": "Shell-heavy work: builds, CI, containers, infra scripts, environment debugging.",
+      "card": "tasks/risky-change.md",
+      "confidence": "high",
+      "keywords": [
+        "terminal",
+        "devops",
+        "shell",
+        "docker",
+        "ci",
+        "deploy",
+        "kubernetes",
+        "infra",
+        "server",
+        "bash"
+      ],
+      "ranking": [
+        {
+          "cli": "copilot",
+          "model": "Copilot Fusion (max)",
+          "model_id": "fusion",
+          "effort": "max",
+          "why": "#1 on Terminal-Bench 4.1 by 5.4 points (71.2%); CLI support confirmed (`--model fusion` + `--fusion-tier`, 30% promo discount through 2026-12-31). Older builds (e.g. 1.0.119) expose `--auto-tier`; fall back to `claude` if `fusion` is unavailable locally.",
+          "evidence": [
+            {
+              "source": "Terminal-Bench 4.1",
+              "url": "https://www.tbench.ai/leaderboard",
+              "date": "2026-11-17",
+              "metric": "resolution rate",
+              "value": "71.2% +/- 2.9"
+            },
+            {
+              "source": "GitHub Copilot Fusion changelog",
+              "url": "https://github.blog/changelog/2026-11-17-github-copilot-fusion-updates-more-availability-benchmarks-and-models",
+              "date": "2026-12-09",
+              "metric": "cost vs Fable 5.2 / Opus 5.5 & CLI availability",
+              "value": "88% / 57% less; confirmed in Copilot CLI with 30% promo through 2026-12-31"
+            }
+          ]
+        },
+        {
+          "cli": "claude",
+          "model": "Opus 5.5 / Fable 5.2 (max)",
+          "model_id": "opus",
+          "effort": "max",
+          "why": "Tied #2 on TB 4.1.",
+          "evidence": [
+            {
+              "source": "Terminal-Bench 4.1",
+              "url": "https://www.tbench.ai/leaderboard",
+              "date": "2026-09-22",
+              "metric": "resolution rate, Claude Code + Opus 5.5 max",
+              "value": "65.8%"
+            }
+          ]
+        },
+        {
+          "cli": "agy",
+          "model": "Gemini 4 Carbon (high)",
+          "model_id": "gemini-4-carbon-high",
+          "why": "#4 on TB 4.1 (64.5%). Note: Carbon API price doubled to $4/$20 per M on 2026-12-01 (use `gemini-4-neon-high` at $3/$15 for lower cost).",
+          "evidence": [
+            {
+              "source": "Terminal-Bench 4.1",
+              "url": "https://www.tbench.ai/leaderboard",
+              "date": "2026-10-28",
+              "metric": "resolution rate",
+              "value": "64.5%"
+            },
+            {
+              "source": "Google Gemini API pricing update",
+              "url": "https://ai.google.dev/gemini-api/docs/pricing",
+              "date": "2026-12-01",
+              "metric": "Gemini 4 Carbon / Neon API pricing",
+              "value": "$4/$20 (doubled Dec 1) / $3/$15 per M tokens"
+            }
+          ]
+        },
+        {
+          "cli": "codex",
+          "model": "GPT-6.2 Astra / Sol (max)",
+          "model_id": "gpt-6.2-sol",
+          "effort": "max",
+          "why": "#6-7 on TB 4.1; GPT-6.2 Sol is the fastest and cheapest of the leaders on Vals TB 4.0 ($1.13/test, 23m).",
+          "evidence": [
+            {
+              "source": "Terminal-Bench 4.1",
+              "url": "https://www.tbench.ai/leaderboard",
+              "date": "2026-11-17",
+              "metric": "resolution rate, GPT-6.2 Astra / Sol",
+              "value": "62.1% / 61.5%"
+            },
+            {
+              "source": "Vals Terminal-Bench 4.0",
+              "url": "https://vals.ai/benchmarks/terminal-bench-4",
+              "date": "2026-11-19",
+              "metric": "GPT-6.2 Sol accuracy / cost / time",
+              "value": "60.61% / $1.13 / 23m"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "task": "long-context-reading",
+      "description": "Read and reason over very large inputs (whole repos, long docs, logs) in one context.",
+      "card": "tasks/long-context.md",
+      "confidence": "low",
+      "keywords": [
+        "long context",
+        "whole repo",
+        "large file",
+        "huge",
+        "1m",
+        "entire codebase",
+        "logs",
+        "transcript",
+        "read everything"
+      ],
+      "ranking": [
+        {
+          "cli": "agy",
+          "model": "Gemini 4 Carbon / Neon",
+          "model_id": "gemini-4-neon-high",
+          "why": "Native 1M context across all Gemini 4 models; tops Text Arena overall. Weak inference because frontier long-context boards lack full H2-2026 coverage.",
+          "evidence": [
+            {
+              "source": "Artificial Analysis models leaderboard",
+              "url": "https://artificialanalysis.ai/leaderboards/models",
+              "date": "no date shown (2026)",
+              "metric": "context window, Gemini 4 Neon / Carbon",
+              "value": "1M / 1M"
+            },
+            {
+              "source": "Arena Text",
+              "url": "https://arena.ai/leaderboard/chat/text",
+              "date": "2026-11-22",
+              "metric": "score, Gemini 4 Carbon",
+              "value": "1527 (#1)"
+            }
+          ]
+        },
+        {
+          "cli": "claude",
+          "model": "Fable 5.2 / Opus 5.5 / Sonnet 5.5",
+          "model_id": "sonnet",
+          "effort": "high",
+          "why": "Native 1M context on all Claude 5.x models (no legacy `[1m]` suffix needed); tops Document Arena (long-document chat).",
+          "evidence": [
+            {
+              "source": "Artificial Analysis models leaderboard",
+              "url": "https://artificialanalysis.ai/leaderboards/models",
+              "date": "no date shown (2026)",
+              "metric": "context window, Fable 5.2 / Opus 5.5 / Sonnet 5.5",
+              "value": "1M native"
+            },
+            {
+              "source": "Arena Document",
+              "url": "https://arena.ai/leaderboard/chat/document",
+              "date": "2026-11-08",
+              "metric": "score, Claude Fable 5.1",
+              "value": "1515 (#1)"
+            }
+          ]
+        },
+        {
+          "cli": "codex",
+          "model": "GPT-6.2 Sol / GPT-6.2 Astra",
+          "model_id": "gpt-6.2-sol",
+          "effort": "high",
+          "why": "OpenAI API supports 1.05M context, but inside Codex CLI `gpt-6.2-sol` defaults to 500k (max 872k) and `gpt-6.2-astra` defaults to 272k (max 872k). Older GPT-5.6 Sol self-reports 0.738 on MRCR v2 8-needle 512k-1M.",
+          "evidence": [
+            {
+              "source": "Codex CLI local catalog (`codex debug models` 0.171.0)",
+              "url": "https://learn.chatgpt.com/docs",
+              "date": "2026-12-09",
+              "metric": "context_window / max_context_window",
+              "value": "gpt-6.2-sol 500k/872k; gpt-6.2-astra 272k/872k (API 1.05M)"
+            },
+            {
+              "source": "llm-stats MRCR v2 8-needle 512k-1M (self-reported)",
+              "url": "https://llm-stats.com/benchmarks/mrcr-v2-8-needle-512k-1m",
+              "date": "2026-11-26",
+              "metric": "score, GPT-5.6 Sol",
+              "value": "0.738"
+            }
+          ]
+        },
+        {
+          "cli": "grok",
+          "model": "Grok 4.7",
+          "model_id": "grok-4.7",
+          "why": "Avoid for >500k inputs: smallest context window among frontier leaders (500k).",
+          "evidence": [
+            {
+              "source": "Artificial Analysis models leaderboard",
+              "url": "https://artificialanalysis.ai/leaderboards/models",
+              "date": "no date shown (2026)",
+              "metric": "context window, Grok 4.7 Xhigh",
+              "value": "500k"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "task": "web-research",
+      "description": "Search the web, browse, and synthesize cited answers.",
+      "card": "tasks/research.md",
+      "confidence": "medium",
+      "keywords": [
+        "research",
+        "search",
+        "web",
+        "latest",
+        "news",
+        "look up",
+        "find out",
+        "current",
+        "browse",
+        "sources"
+      ],
+      "ranking": [
+        {
+          "cli": "claude",
+          "model": "Opus 5.5",
+          "model_id": "opus",
+          "effort": "high",
+          "why": "#1 and #2 on Vals Web Search Index (with external search and native).",
+          "evidence": [
+            {
+              "source": "Vals Web Search Index",
+              "url": "https://vals.ai/benchmarks/web_search",
+              "date": "2026-11-17",
+              "metric": "score, Opus 5.5 + Parallel Fast / native",
+              "value": "57.54% / 53.75%"
+            }
+          ]
+        },
+        {
+          "cli": "codex",
+          "model": "GPT-6.2 Astra / GPT-6.2 Sol",
+          "model_id": "gpt-6.2-sol",
+          "effort": "high",
+          "why": "Strong on BrowseComp (self-reported) and Search Arena; cheapest native search on Vals (measured on 5.6/6.1 Sol).",
+          "evidence": [
+            {
+              "source": "BenchLM BrowseComp (self-reported)",
+              "url": "https://www.benchlm.ai/benchmarks/browsecomp",
+              "date": "2026-11-23",
+              "metric": "accuracy, GPT-5.6 Sol / GPT-6 Astra",
+              "value": "92.2% / 91.5%"
+            },
+            {
+              "source": "Arena Search",
+              "url": "https://arena.ai/leaderboard/chat/search",
+              "date": "2026-11-20",
+              "metric": "score, GPT-5.6 Sol (xHigh)",
+              "value": "1256 (#3)"
+            },
+            {
+              "source": "Vals Web Search Index",
+              "url": "https://vals.ai/benchmarks/web_search",
+              "date": "2026-11-17",
+              "metric": "score (cost), GPT-6.1 Sol native",
+              "value": "42.89% ($0.62)"
+            }
+          ]
+        },
+        {
+          "cli": "agy",
+          "model": "Gemini 4 Neon / Carbon (Google Search grounding)",
+          "model_id": "gemini-4-neon-high",
+          "why": "Built-in Google Search grounding (`search_web` / `google_search` + URL reading) backed by Google's index. Gemini 4 models are not yet on Search Arena (older Gemini 3 Pro Grounding was #17).",
+          "evidence": [
+            {
+              "source": "Antigravity CLI docs & binary inspection",
+              "url": "https://antigravity.google/docs/cli/headless",
+              "date": "2026-12-09",
+              "metric": "capability",
+              "value": "native Google Search grounding and URL reading"
+            },
+            {
+              "source": "Arena Search",
+              "url": "https://arena.ai/leaderboard/chat/search",
+              "date": "2026-11-20",
+              "metric": "score, Gemini 3 Pro (Grounding)",
+              "value": "#17 (Gemini 4 not yet listed)"
+            }
+          ]
+        },
+        {
+          "cli": "grok",
+          "model": "Grok 4.7 / 4.5",
+          "model_id": "grok-4.7",
+          "why": "#14 on Search Arena (Grok 4.5); X/real-time social search is a vendor strength not captured on standard web-search boards.",
+          "evidence": [
+            {
+              "source": "Arena Search",
+              "url": "https://arena.ai/leaderboard/chat/search",
+              "date": "2026-11-20",
+              "metric": "score, Grok 4.5",
+              "value": "1216 (#14)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "task": "fast-cheap-edits",
+      "description": "Small, well-specified edits where latency and cost matter more than peak capability.",
+      "card": "tasks/cheap-bulk.md",
+      "confidence": "medium",
+      "keywords": [
+        "cheap",
+        "quick",
+        "fast",
+        "small edit",
+        "bulk",
+        "boilerplate",
+        "typo",
+        "batch",
+        "summarize",
+        "classify"
+      ],
+      "ranking": [
+        {
+          "cli": "codex",
+          "model": "GPT-6.2 Sol / GPT-6.1 Terra",
+          "model_id": "gpt-6.2-sol",
+          "effort": "low",
+          "why": "Lowest cost and time per task among frontier models with AA index > 50 ($1.01/task, 10.5 min on AA; $2/$10 API pricing).",
+          "evidence": [
+            {
+              "source": "Artificial Analysis models leaderboard",
+              "url": "https://artificialanalysis.ai/leaderboards/models",
+              "date": "no date shown (2026)",
+              "metric": "index / cost per task / time, GPT-6.2 Sol Max",
+              "value": "57 / $1.01 / 10.5 min"
+            },
+            {
+              "source": "Artificial Analysis models leaderboard",
+              "url": "https://artificialanalysis.ai/leaderboards/models",
+              "date": "no date shown (2026)",
+              "metric": "index / cost per task, GPT-6.1 Terra Max",
+              "value": "51 / $0.96"
+            },
+            {
+              "source": "Vals Terminal-Bench 4.0",
+              "url": "https://vals.ai/benchmarks/terminal-bench-4",
+              "date": "2026-11-19",
+              "metric": "GPT-6.2 Sol cost / time per test",
+              "value": "$1.13 / 23m"
+            }
+          ]
+        },
+        {
+          "cli": "claude",
+          "model": "Sonnet 5.5 (high) / Haiku 5.5",
+          "model_id": "haiku",
+          "effort": "medium",
+          "why": "Sonnet 5.5 High is the cheapest and fastest Agent Arena coding entry in the top 12 ($1.93 / 5.3 min); Haiku 5.5 is $0.10/$0.50 per M (<=100k) and $0.41/AA task.",
+          "evidence": [
+            {
+              "source": "Arena Agent Coding Index",
+              "url": "https://arena.ai/leaderboard/agent/code",
+              "date": "2026-11-22",
+              "metric": "score / cost / time per task, Sonnet 5.5 High",
+              "value": "1244 / $1.93 / 5.3 min"
+            },
+            {
+              "source": "Artificial Analysis models leaderboard",
+              "url": "https://artificialanalysis.ai/leaderboards/models",
+              "date": "no date shown (2026)",
+              "metric": "index / cost per task, Haiku 5.5 Max",
+              "value": "37 / $0.41"
+            }
+          ]
+        },
+        {
+          "cli": "agy",
+          "model": "Gemini 4 Hydrogen",
+          "model_id": "gemini-4-hydrogen-high",
+          "why": "Fast everyday Gemini 4 workhorse ($1.50/$7.50 per M, AA index 54 at xhigh, $1.47 P50 Agent Arena cost). Prefer Hydrogen over Carbon now that Carbon doubled to $4/$20 on Dec 1.",
+          "evidence": [
+            {
+              "source": "Arena Agent Index",
+              "url": "https://arena.ai/leaderboard/agent",
+              "date": "2026-11-22",
+              "metric": "score / P50 cost per task, Gemini 4 Hydrogen",
+              "value": "1272 / $1.47"
+            },
+            {
+              "source": "Google Gemini API pricing",
+              "url": "https://ai.google.dev/gemini-api/docs/pricing",
+              "date": "2026-12-01",
+              "metric": "Gemini 4 Hydrogen API pricing",
+              "value": "$1.50/M in, $7.50/M out"
+            }
+          ]
+        },
+        {
+          "cli": "opencode",
+          "model": "DeepSeek V4.1 Flash Free / Muse Ember 1.1 Free (Zen)",
+          "model_id": "opencode/deepseek-v4.1-flash-free",
+          "why": "Zero-cost Zen tiers (`opencode/deepseek-v4.1-flash-free`, `opencode/muse-ember-1.1-free` released Dec 8) and ultra-cheap APIs (DeepSeek V4.1 Flash $0.15/$0.60 off-peak, Muse Ember 1.1 $0.07/$0.35 matching Haiku 5.5 on AA index ~36). Note: write/yolo modes only (no verified chat/read mode in any-agent).",
+          "evidence": [
+            {
+              "source": "Local `opencode models` (v2.4.2)",
+              "url": "https://opencode.ai/docs",
+              "date": "2026-12-09",
+              "metric": "free Zen models",
+              "value": "opencode/deepseek-v4.1-flash-free, opencode/muse-ember-1.1-free"
+            },
+            {
+              "source": "Artificial Analysis & Meta Muse Ember 1.1 release",
+              "url": "https://artificialanalysis.ai/leaderboards/models",
+              "date": "2026-12-08",
+              "metric": "DeepSeek V4.1 Flash / Muse Ember 1.1",
+              "value": "AA 32 ($0.60/task) / AA ~36 ($0.07-$0.10 in)"
+            }
+          ]
+        },
+        {
+          "cli": "vibe",
+          "model": "GLM 5.3 Flash Free / Mistral Large 4",
+          "model_id": "zai-glm-5-3-flash-vibe-free",
+          "why": "Lightest harness overhead tested (~7.7k input tokens), built-in hard dollar caps (`--max-price`), ~$1.34/task median on AA, plus a free GLM 5.3 Flash alias.",
+          "evidence": [
+            {
+              "source": "Artificial Analysis Coding Agents (Mistral Vibe)",
+              "url": "https://artificialanalysis.ai/agents/coding-agents/mistral-vibe",
+              "date": "2026-11-25",
+              "metric": "median cost per task",
+              "value": "$1.34"
+            },
+            {
+              "source": "Local Vibe model catalog (v3.2.1)",
+              "url": "https://docs.mistral.ai/vibe/code/cli/work-with-cli",
+              "date": "2026-12-05",
+              "metric": "free tier model",
+              "value": "zai-glm-5-3-flash-vibe-free (256k ctx)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "task": "planning-architecture",
+      "description": "Design systems, write implementation plans, weigh trade-offs before coding.",
+      "card": "tasks/second-opinion.md",
+      "confidence": "medium",
+      "keywords": [
+        "plan",
+        "architecture",
+        "design doc",
+        "system design",
+        "approach",
+        "tradeoff",
+        "strategy",
+        "spec"
+      ],
+      "ranking": [
+        {
+          "cli": "claude",
+          "model": "Fable 5.2",
+          "model_id": "fable",
+          "effort": "max",
+          "why": "Highest on AA Intelligence Index, Arena Agent and Work indices, Vals Index, and the Epoch Capabilities Index.",
+          "evidence": [
+            {
+              "source": "Artificial Analysis models leaderboard",
+              "url": "https://artificialanalysis.ai/leaderboards/models",
+              "date": "no date shown (2026)",
+              "metric": "Intelligence Index, Fable 5.2 Max",
+              "value": "65 (#1)"
+            },
+            {
+              "source": "Arena Agent Index",
+              "url": "https://arena.ai/leaderboard/agent",
+              "date": "2026-11-22",
+              "metric": "Agent Index / Work Index, Fable 5.2 Max",
+              "value": "1449 / 1450"
+            },
+            {
+              "source": "Vals Index v2.2",
+              "url": "https://vals.ai/benchmarks/vals_index",
+              "date": "2026-11-21",
+              "metric": "score",
+              "value": "70.06% (#1)"
+            },
+            {
+              "source": "Epoch Capabilities Index",
+              "url": "https://epoch.ai/benchmarks",
+              "date": "2026-11-09",
+              "metric": "ECI, Fable 5.2",
+              "value": "173 (record, preliminary)"
+            }
+          ]
+        },
+        {
+          "cli": "codex",
+          "model": "GPT-6.2 Astra (max)",
+          "model_id": "gpt-6.2-astra",
+          "effort": "max",
+          "why": "#2 on AA Intelligence Index at about 15% of Fable's cost per task ($4.00 vs $26.54).",
+          "evidence": [
+            {
+              "source": "Artificial Analysis models leaderboard",
+              "url": "https://artificialanalysis.ai/leaderboards/models",
+              "date": "no date shown (2026)",
+              "metric": "index / cost per task",
+              "value": "62 / $4.00"
+            }
+          ]
+        },
+        {
+          "cli": "agy",
+          "model": "Gemini 4 Neon (xhigh)",
+          "model_id": "gemini-4-neon-xhigh",
+          "why": "Tied #2 on AA index (62); #3 on Agent Arena at $2.45/task; Antigravity Orchestrator pairs Neon/Carbon planning with Hydrogen execution.",
+          "evidence": [
+            {
+              "source": "Artificial Analysis models leaderboard",
+              "url": "https://artificialanalysis.ai/leaderboards/models",
+              "date": "no date shown (2026)",
+              "metric": "index / cost per task",
+              "value": "62 / $6.44"
+            },
+            {
+              "source": "Arena Agent Index",
+              "url": "https://arena.ai/leaderboard/agent",
+              "date": "2026-11-22",
+              "metric": "score / P50 cost",
+              "value": "1331 / $2.45"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "task": "image-generation",
+      "description": "Generate or edit raster images (assets, mockups, illustrations).",
+      "card": "tasks/image-video.md",
+      "confidence": "high",
+      "keywords": [
+        "generate image",
+        "image generation",
+        "logo",
+        "illustration",
+        "picture",
+        "icon",
+        "draw"
+      ],
+      "ranking": [
+        {
+          "cli": "codex",
+          "model": "gpt-image-2 via built-in image_gen",
+          "model_id": "gpt-6.2-sol",
+          "why": "GPT-Image-2.5/2.6 Sunburst & Flare hold #1-3 on Text-to-Image and Image Edit Arenas (~$210/1k images); gpt-image-2 itself is #5. Whether Codex exposes 2.5/2.6 is unverified (legacy gpt-image-1.5/1-mini sunsetted early Dec 2026).",
+          "evidence": [
+            {
+              "source": "Arena Text-to-Image",
+              "url": "https://arena.ai/leaderboard/image/text-to-image",
+              "date": "2026-11-21",
+              "metric": "score, GPT-Image-2.5 Sunburst / GPT-Image-2 (Medium)",
+              "value": "1429 (#1) / 1382 (#5)"
+            },
+            {
+              "source": "Arena Image Edit",
+              "url": "https://arena.ai/leaderboard/image/image-edit/single-image",
+              "date": "2026-11-16",
+              "metric": "score, GPT-Image-2.5 Sunburst",
+              "value": "1519 (#1)"
+            },
+            {
+              "source": "Codex image generation write-up",
+              "url": "https://codex.danielvaughan.com/2026/04/27/codex-cli-image-generation-gpt-image-2-visual-development-workflows/",
+              "date": "2026-04-27",
+              "metric": "capability",
+              "value": "built-in image_gen tool backed by gpt-image-2"
+            }
+          ]
+        },
+        {
+          "cli": "agy",
+          "model": "Nano Banana 3 via built-in generate_image / gemini-api CLI",
+          "model_id": "gemini-4-neon-high",
+          "why": "Released early Dec 2026: jumped to ~#7 Text-to-Image and #4 Image Edit on Arena (superseding Nano Banana 2.1 at #9/#9), with native transparent backgrounds and ~6x lower API cost (~$33.60/1k images vs ~$210/1k for GPT-Image-2.5/2.6).",
+          "evidence": [
+            {
+              "source": "Arena Text-to-Image & Image Edit (Dec 2026)",
+              "url": "https://arena.ai/leaderboard/image/text-to-image",
+              "date": "2026-12-09",
+              "metric": "Nano Banana 3 rank / API cost",
+              "value": "~#7 T2I, #4 Image Edit (~$33.60/1k images)"
+            },
+            {
+              "source": "Gemini API CLI docs",
+              "url": "https://ai.google.dev/gemini-api/docs/cli",
+              "date": "no date shown",
+              "metric": "capability",
+              "value": "image and video generation from the terminal"
+            }
+          ]
+        },
+        {
+          "cli": "grok",
+          "model": "Grok Imagine Image 2.0 (/imagine)",
+          "model_id": "grok-4.7",
+          "why": "#8 text-to-image, #7 image edit; $0.04/image; native tool inside Grok Build CLI.",
+          "evidence": [
+            {
+              "source": "Arena Text-to-Image",
+              "url": "https://arena.ai/leaderboard/image/text-to-image",
+              "date": "2026-11-21",
+              "metric": "score",
+              "value": "1318 (#8)"
+            },
+            {
+              "source": "Arena Image Edit",
+              "url": "https://arena.ai/leaderboard/image/image-edit/single-image",
+              "date": "2026-11-16",
+              "metric": "score",
+              "value": "1437 (#7)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "task": "video-generation",
+      "description": "Generate short video clips from text or an image.",
+      "card": "tasks/image-video.md",
+      "confidence": "high",
+      "keywords": [
+        "video",
+        "generate video",
+        "animation",
+        "clip",
+        "text to video"
+      ],
+      "ranking": [
+        {
+          "cli": "agy",
+          "model": "Gemini Omni 1.2 Flash via gemini-api CLI",
+          "why": "#1 on both Text-to-Video and Image-to-Video Arenas (up to 15s native audio-visual clips).",
+          "evidence": [
+            {
+              "source": "Arena Text-to-Video",
+              "url": "https://arena.ai/leaderboard/video/text-to-video",
+              "date": "2026-11-08",
+              "metric": "score",
+              "value": "1540 (#1)"
+            },
+            {
+              "source": "Arena Image-to-Video",
+              "url": "https://arena.ai/leaderboard/video/image-to-video",
+              "date": "2026-11-08",
+              "metric": "score",
+              "value": "1503 (#1)"
+            }
+          ]
+        },
+        {
+          "cli": "grok",
+          "model": "Grok Imagine Video 1.5 (/imagine-video)",
+          "model_id": "grok-4.7",
+          "why": "#4 text-to-video, #10 image-to-video; native command in the CLI.",
+          "evidence": [
+            {
+              "source": "Arena Text-to-Video",
+              "url": "https://arena.ai/leaderboard/video/text-to-video",
+              "date": "2026-11-08",
+              "metric": "score",
+              "value": "1488 (#4)"
+            },
+            {
+              "source": "Arena Image-to-Video",
+              "url": "https://arena.ai/leaderboard/video/image-to-video",
+              "date": "2026-11-08",
+              "metric": "score, 720p",
+              "value": "1453 (#10)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "task": "multimodal-input",
+      "description": "Understand screenshots, diagrams, PDFs, or videos as input (e.g. bug reports with screenshots, design-to-code).",
+      "card": "tasks/image-video.md",
+      "confidence": "high",
+      "keywords": [
+        "screenshot",
+        "image",
+        "photo",
+        "diagram",
+        "vision",
+        "pdf",
+        "mockup",
+        "look at"
+      ],
+      "ranking": [
+        {
+          "cli": "claude",
+          "model": "Opus 5.5 / Fable 5.2",
+          "model_id": "opus",
+          "effort": "high",
+          "why": "#1 on SWE-bench Multimodal; Anthropic holds Vision Arena #1-3 and Document Arena #1-7; #1-2 Image-to-WebDev.",
+          "evidence": [
+            {
+              "source": "Vals SWE-bench Multimodal",
+              "url": "https://vals.ai/benchmarks/swebench-multimodal",
+              "date": "2026-11-19",
+              "metric": "resolved, Opus 5.5 / Fable 5.2",
+              "value": "70.21% / 62.29%"
+            },
+            {
+              "source": "Arena Vision",
+              "url": "https://arena.ai/leaderboard/chat/vision",
+              "date": "2026-11-25",
+              "metric": "score, Fable 5 / Fable 5.2",
+              "value": "1309 / 1302"
+            },
+            {
+              "source": "Arena Image-to-WebDev",
+              "url": "https://arena.ai/leaderboard/code/image-to-webdev",
+              "date": "2026-11-20",
+              "metric": "score, Opus 5.5",
+              "value": "1758 (#1)"
+            }
+          ]
+        },
+        {
+          "cli": "agy",
+          "model": "Gemini 4 Neon / Carbon",
+          "model_id": "gemini-4-neon-high",
+          "why": "Older Argon was #5 on SWE-bench Multimodal; Gemini 4 is the only frontier family here with native video + audio + PDF understanding.",
+          "evidence": [
+            {
+              "source": "Vals SWE-bench Multimodal",
+              "url": "https://vals.ai/benchmarks/swebench-multimodal",
+              "date": "2026-11-19",
+              "metric": "resolved, Gemini 4 Argon",
+              "value": "56.04%"
+            }
+          ]
+        },
+        {
+          "cli": "codex",
+          "model": "GPT-6.1 Terra / GPT-6.2 Sol",
+          "model_id": "gpt-6.1-terra",
+          "effort": "high",
+          "why": "Supports headless `--image` natively in any-agent; GPT-6.1 Terra is OpenAI's visual/computer-use specialist, and GPT-6 Astra is #4 on Image-to-WebDev.",
+          "evidence": [
+            {
+              "source": "Arena Vision",
+              "url": "https://arena.ai/leaderboard/chat/vision",
+              "date": "2026-11-25",
+              "metric": "score, GPT-6.1 Sol",
+              "value": "1289 (#14)"
+            },
+            {
+              "source": "Arena Image-to-WebDev",
+              "url": "https://arena.ai/leaderboard/code/image-to-webdev",
+              "date": "2026-11-20",
+              "metric": "score, GPT-6 Astra",
+              "value": "1719 (#4)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "task": "data-analysis",
+      "description": "Analyze datasets, spreadsheets, financial filings; build models and charts.",
+      "card": "tasks/data-analysis.md",
+      "confidence": "medium",
+      "keywords": [
+        "data",
+        "analysis",
+        "csv",
+        "excel",
+        "spreadsheet",
+        "sql",
+        "finance",
+        "statistics",
+        "chart"
+      ],
+      "ranking": [
+        {
+          "cli": "claude",
+          "model": "Fable 5.2",
+          "model_id": "fable",
+          "effort": "max",
+          "why": "#1 on Vals Finance Agent and Excel Modeling.",
+          "evidence": [
+            {
+              "source": "Vals Finance Agent v2.1",
+              "url": "https://vals.ai/benchmarks/fabv2-1",
+              "date": "2026-11-19",
+              "metric": "accuracy",
+              "value": "69.47% (#1)"
+            },
+            {
+              "source": "Vals Excel Modeling v1.1",
+              "url": "https://vals.ai/benchmarks/emb-v1-1",
+              "date": "2026-11-19",
+              "metric": "score",
+              "value": "77.38% (#1)"
+            }
+          ]
+        },
+        {
+          "cli": "agy",
+          "model": "Gemini 4 Neon / Carbon",
+          "model_id": "gemini-4-neon-high",
+          "why": "Within 1 point of Fable on both, leads the Vals Finance Index, and Neon ($3/$15) is much cheaper than Fable ($8/$40).",
+          "evidence": [
+            {
+              "source": "Vals Finance Agent v2.1",
+              "url": "https://vals.ai/benchmarks/fabv2-1",
+              "date": "2026-11-19",
+              "metric": "accuracy, Gemini 4 Neon",
+              "value": "68.56%"
+            },
+            {
+              "source": "Vals Excel Modeling v1.1",
+              "url": "https://vals.ai/benchmarks/emb-v1-1",
+              "date": "2026-11-19",
+              "metric": "score (cost), Gemini 4 Neon",
+              "value": "76.46% ($3.82)"
+            }
+          ]
+        },
+        {
+          "cli": "codex",
+          "model": "GPT-6.2 Astra",
+          "model_id": "gpt-6.2-astra",
+          "effort": "high",
+          "why": "Close on Excel Modeling at the lowest cost ($2.80).",
+          "evidence": [
+            {
+              "source": "Vals Excel Modeling v1.1",
+              "url": "https://vals.ai/benchmarks/emb-v1-1",
+              "date": "2026-11-19",
+              "metric": "score (cost)",
+              "value": "76.03% ($2.80)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "task": "writing-docs",
+      "description": "Write READMEs, guides, specs, changelogs and other prose.",
+      "card": "tasks/writing-docs.md",
+      "confidence": "medium",
+      "keywords": [
+        "write",
+        "docs",
+        "documentation",
+        "readme",
+        "blog",
+        "copy",
+        "prose",
+        "email",
+        "explain"
+      ],
+      "ranking": [
+        {
+          "cli": "agy",
+          "model": "Gemini 4 Carbon / Neon",
+          "model_id": "gemini-4-carbon-high",
+          "why": "#1-3 on Text Arena (general human preference for text).",
+          "evidence": [
+            {
+              "source": "Arena Text",
+              "url": "https://arena.ai/leaderboard/chat/text",
+              "date": "2026-11-22",
+              "metric": "score, Gemini 4 Carbon / Argon / Neon",
+              "value": "1527 / 1520 / 1512"
+            }
+          ]
+        },
+        {
+          "cli": "claude",
+          "model": "Opus 5.5 / Fable 5.2",
+          "model_id": "opus",
+          "effort": "high",
+          "why": "#5 and #8 on Text Arena, within 25 points; Anthropic holds Document Arena #1-7 for working over documents.",
+          "evidence": [
+            {
+              "source": "Arena Text",
+              "url": "https://arena.ai/leaderboard/chat/text",
+              "date": "2026-11-22",
+              "metric": "score, Opus 5.5 High",
+              "value": "1507 (#5)"
+            },
+            {
+              "source": "Arena Document",
+              "url": "https://arena.ai/leaderboard/chat/document",
+              "date": "2026-11-08",
+              "metric": "score, Fable 5.1",
+              "value": "1515 (#1)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "task": "math-reasoning",
+      "description": "Proofs, formalization, quantitative reasoning, reverse engineering.",
+      "card": "tasks/second-opinion.md",
+      "confidence": "medium",
+      "keywords": [
+        "math",
+        "proof",
+        "prove",
+        "algorithm",
+        "complexity",
+        "lean",
+        "theorem",
+        "puzzle",
+        "reasoning"
+      ],
+      "ranking": [
+        {
+          "cli": "codex",
+          "model": "GPT-6.2 Astra",
+          "model_id": "gpt-6.2-astra",
+          "effort": "max",
+          "why": "#1 Autoform-Hard (Lean); GPT-6.1 Sol is the only model with Erdős problems solved; GPT-6 Astra #1 on SRE Bench.",
+          "evidence": [
+            {
+              "source": "Vals Autoform-Hard",
+              "url": "https://vals.ai/benchmarks/autoform_hard",
+              "date": "2026-11-18",
+              "metric": "score, GPT-6.2 Astra",
+              "value": "87.50% (#1)"
+            },
+            {
+              "source": "Epoch FrontierMath Erdos",
+              "url": "https://epoch.ai/benchmarks",
+              "date": "no date shown (benchmark launched 2026-09-03)",
+              "metric": "problems solved, GPT-6.1 Sol",
+              "value": "3/68"
+            },
+            {
+              "source": "Vals SRE Bench",
+              "url": "https://vals.ai/benchmarks/srebench",
+              "date": "2026-11-19",
+              "metric": "score, GPT-6 Astra",
+              "value": "56.87% (#1)"
+            }
+          ]
+        },
+        {
+          "cli": "claude",
+          "model": "Fable 5.2",
+          "model_id": "fable",
+          "effort": "max",
+          "why": "#2 Autoform-Hard; 100% on FrontierMath Tier 4 (saturated).",
+          "evidence": [
+            {
+              "source": "Vals Autoform-Hard",
+              "url": "https://vals.ai/benchmarks/autoform_hard",
+              "date": "2026-11-18",
+              "metric": "score",
+              "value": "85.71%"
+            },
+            {
+              "source": "BenchLM FrontierMath v2 Tier 4",
+              "url": "https://www.benchlm.ai/benchmarks/frontierMathV2Tier4",
+              "date": "2026-11-23",
+              "metric": "score",
+              "value": "100%"
+            }
+          ]
+        },
+        {
+          "cli": "agy",
+          "model": "Gemini 4 Neon / Carbon",
+          "model_id": "gemini-4-neon-xhigh",
+          "why": "Near-saturated FrontierMath T4 (97.56%) but well behind on Autoform-Hard (71.43%).",
+          "evidence": [
+            {
+              "source": "BenchLM FrontierMath v2 Tier 4",
+              "url": "https://www.benchlm.ai/benchmarks/frontierMathV2Tier4",
+              "date": "2026-11-23",
+              "metric": "score, Gemini 4 Neon",
+              "value": "97.56%"
+            },
+            {
+              "source": "Vals Autoform-Hard",
+              "url": "https://vals.ai/benchmarks/autoform_hard",
+              "date": "2026-11-18",
+              "metric": "score, Gemini 4 Carbon",
+              "value": "71.43%"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "task": "privacy-local-models",
+      "description": "Code must not leave the machine or must run on open weights (local or self-hosted).",
+      "card": "tasks/local-models.md",
+      "confidence": "low",
+      "keywords": [
+        "local",
+        "offline",
+        "private",
+        "privacy",
+        "open weights",
+        "self-hosted",
+        "on-device",
+        "confidential"
+      ],
+      "ranking": [
+        {
+          "cli": "opencode",
+          "model": "GLM-5.4, Qwen4-Max, Amazon Ergo 1.0, or DeepSeek V4.1 Flash (self-hosted / local)",
+          "model_id": "mistral/zai-glm-5-4",
+          "why": "Provider-agnostic coding harness for local or self-hosted open weights. Top self-hosted open-weight models in Dec 2026: Qwen4-Max (45.2% TB 4.1), GLM-5.4 (44.2% TB 4.1, up from GLM-5.3's 41.2%), DeepSeek V4.1 Flash 1017 (38.5% TB 4.1, 67.5% Code Migration), and Amazon Ergo 1.0 (1.1T/55B SWE MoE). Point at local Ollama/vLLM for strict privacy.",
+          "evidence": [
+            {
+              "source": "Terminal-Bench 4.1 (Dec 2026)",
+              "url": "https://www.tbench.ai/leaderboard",
+              "date": "2026-12-09",
+              "metric": "resolution rate, Qwen4-Max / GLM-5.4 / GLM-5.3 / DeepSeek V4.1 Flash",
+              "value": "45.2% / 44.2% / 41.2% / 38.5%"
+            },
+            {
+              "source": "Vals Code Migration v1.1",
+              "url": "https://vals.ai/benchmarks/code-migration-v1-1",
+              "date": "2026-11-19",
+              "metric": "accuracy (cost), DeepSeek V4.1 Flash 1017",
+              "value": "67.52% ($1.76)"
+            },
+            {
+              "source": "AWS re:Invent / OpenRouter Amazon Ergo 1.0",
+              "url": "https://openrouter.ai/",
+              "date": "2026-12-09",
+              "metric": "open-weight SWE MoE",
+              "value": "1.1T total / 55B active, 1M ctx"
+            }
+          ]
+        },
+        {
+          "cli": "ollama",
+          "model": "Qwen4-35B-A3B, Gemma 4 (26B-A4B / 31B), Devstral, or gpt-oss (local)",
+          "model_id": "qwen4-35b-a3b",
+          "why": "Zero-account, offline one-shot local inference callable directly via `any-agent ask ollama --model <tag>` (chat mode, no agent tools). Expand `OLLAMA_CONTEXT_LENGTH` (e.g. 65536+) for code tasks; MoE models like Qwen4-35B-A3B and Gemma 4 26B-A4B run fast on 24-32 GB Apple Silicon / consumer GPUs.",
+          "evidence": [
+            {
+              "source": "Ollama CLI docs & local live verification (0.40.18)",
+              "url": "https://docs.ollama.com/cli",
+              "date": "2026-12-09",
+              "metric": "local coding MoEs",
+              "value": "Qwen4-35B-A3B, Gemma 4 26B-A4B / 31B, Devstral, gpt-oss"
+            }
+          ]
+        },
+        {
+          "cli": "goose",
+          "model": "local model via Ollama / LM Studio / built-in llama.cpp (e.g. Qwen4-35B-A3B, Gemma 4, Devstral)",
+          "why": "Ships local inference and supports 50+ providers; needs native tool calling. No 2026 independent harness benchmark found.",
+          "evidence": [
+            {
+              "source": "Sebastian Raschka, local open-weight LLMs and coding harnesses",
+              "url": "https://sebastianraschka.com/blog/2026/local-open-weight-llms-coding-harnesses.html",
+              "date": "2026-06-26",
+              "metric": "throughput, 30B MoE on Mac / DGX Spark",
+              "value": "about 40 tok/s"
+            }
+          ]
+        },
+        {
+          "cli": "vibe",
+          "model": "Mistral Large 4 (open weights, 1M ctx) or Mistral Medium 3.5",
+          "model_id": "mistral-large-4-0",
+          "why": "First-party harness for Mistral's open weights; Large 4 is weak on TB 4.1 (27.6%), while Medium 3.5's 77.6% SWE-bench Verified is vendor-reported. Hosted Mistral API is not local-private unless self-hosted.",
+          "evidence": [
+            {
+              "source": "Terminal-Bench 4.1",
+              "url": "https://www.tbench.ai/leaderboard",
+              "date": "2026-10-06",
+              "metric": "resolution rate, Mistral Large 4 (in Claude Code)",
+              "value": "27.6%"
+            },
+            {
+              "source": "Mistral news (vendor-reported)",
+              "url": "https://mistral.ai/news/vibe-remote-agents-mistral-medium-3-5",
+              "date": "2026-04-29",
+              "metric": "SWE-bench Verified, Mistral Medium 3.5",
+              "value": "77.6%"
+            }
+          ]
+        },
+        {
+          "cli": "claude",
+          "model": "GLM-5.4 / GLM-5.3 via self-hosted compatible endpoint",
+          "why": "Claude Code is the harness used for most open-weight TB 4.1 entries; GLM-5.4 hits 44.2% (up from GLM-5.3's 41.2%). Only private if pointed at a self-hosted endpoint.",
+          "evidence": [
+            {
+              "source": "Terminal-Bench 4.1",
+              "url": "https://www.tbench.ai/leaderboard",
+              "date": "2026-12-09",
+              "metric": "resolution rate, GLM-5.4 / GLM-5.3",
+              "value": "44.2% / 41.2%"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "task": "best-of-n",
+      "description": "Same prompt to several agents from different model families, pick the best.",
+      "card": "tasks/best-of-n.md",
+      "confidence": "n/a",
+      "keywords": [
+        "best of",
+        "compare",
+        "several answers",
+        "ensemble",
+        "vote",
+        "options",
+        "alternatives",
+        "fanout"
+      ],
+      "ranking": [
+        {
+          "cli": "codex",
+          "model": "GPT-6.2 Sol / Astra",
+          "model_id": "gpt-6.2-sol",
+          "why": "OpenAI family; top on math/review/value and strong across coding boards"
+        },
+        {
+          "cli": "claude",
+          "model": "Opus 5.5 / Fable 5.2 / Sonnet 5.5",
+          "model_id": "sonnet",
+          "why": "Anthropic family; top on most agentic and UI boards"
+        },
+        {
+          "cli": "agy",
+          "model": "Gemini 4 Neon / Carbon",
+          "model_id": "gemini-4-neon-high",
+          "why": "Google Gemini 4 family; #1 Text Arena and strong agentic coding"
+        },
+        {
+          "cli": "grok",
+          "model": "Grok 4.7",
+          "model_id": "grok-4.7",
+          "why": "xAI family; fast generation and media tools"
+        },
+        {
+          "cli": "vibe",
+          "model": "Mistral Large 4",
+          "model_id": "mistral-large-4-0",
+          "why": "Mistral family; lightest overhead and cheap"
+        }
+      ]
+    }
+  ]
+}

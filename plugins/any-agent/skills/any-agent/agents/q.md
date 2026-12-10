@@ -1,6 +1,6 @@
 # Amazon Q Developer CLI (DEPRECATED - superseded by Kiro CLI) (`q`, AWS)
 
-Checked 1.19.7 (last open-source workspace version in aws/amazon-q-developer-cli Cargo.toml) on 2026-11-25. Not in the any-agent registry yet: no verified headless spec.
+Checked 1.19.7 (last open-source workspace version in aws/amazon-q-developer-cli Cargo.toml) on 2026-12-09. Status: **deprecated**. Not in the any-agent registry yet: no verified headless spec.
 
 ## Strengths
 - Open-source Rust codebase (Apache/MIT) usable for reading flag definitions (measured, 2026-11)
@@ -28,4 +28,4 @@ Checked 1.19.7 (last open-source workspace version in aws/amazon-q-developer-cli
 ## Raw headless argv
 `q chat --no-interactive --trust-all-tools Summarize open TODOs in src/`
 
-More: https://github.com/aws/amazon-q-developer-cli · https://docs.aws.amazon.com/amazonq/latest/qdeveloper-ug/upgrade-to-kiro.html · https://kiro.dev/docs/cli/migrating-from-q/ · full notes in research/q.md (repo).
+More: https://github.com/aws/amazon-q-developer-cli · https://docs.aws.amazon.com/amazonq/latest/qdeveloper-ug/upgrade-to-kiro.html · https://kiro.dev/docs/cli/migrating-from-q/ · full notes in research/others.md (repo).

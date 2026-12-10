@@ -34,4 +34,4 @@ Checked ? on 2026-11-25. Not in the any-agent registry yet: no verified headless
 ## Raw headless argv
 `letta -p Fix the lint errors --output-format json --permission-mode acceptEdits -m sonnet --new`
 
-More: https://docs.letta.com/letta-code/headless · https://github.com/letta-ai/letta-code · full notes in research/letta.md (repo).
+More: https://docs.letta.com/letta-code/headless · https://github.com/letta-ai/letta-code · full notes in research/others.md (repo).

@@ -1,6 +1,6 @@
 # OpenAI Codex CLI (`codex`, OpenAI)
 
-Checked codex-cli 0.171.0 on 2026-11-25. Callable: `any-agent ask codex --mode chat -- "..."`.
+Checked codex-cli 0.171.0 (upstream 0.175.0 released 2026-12-09) on 2026-12-09. Callable: `any-agent ask codex --mode chat -- "..."`.
 Routing: hard-bugfix #3, large-refactor #2, greenfield-app #3, frontend-ui-design #3, code-review #1, terminal-ops #4, long-context-reading #3, web-research #2, fast-cheap-edits #1, planning-architecture #2, image-generation #1, multimodal-input #3, data-analysis #3, math-reasoning #1, best-of-n #1.
 
 ## Strengths
@@ -16,14 +16,15 @@ Routing: hard-bugfix #3, large-refactor #2, greenfield-app #3, frontend-ui-desig
 - There are no headless quota visibility, budget flag, or dedicated effort flag. (documented, 2026-11)
 
 ## Models
-- `gpt-6.2-sol` (default): Priority 1 in the catalog: 'fast, go-to model for coding and everyday work'. 500k context (max 872k), default effort low, text+image input. The 'priority'…
-- `gpt-6.2-astra`: 'Most capable model for complex coding and professional work'. 272k context, default effort low [local]
-- `gpt-6.1-terra`: Strongest at visual understanding and computer use. 500k context [local]
-- `gpt-6.1-sol`: Previous generation, 500k [local]
-- `gpt-6-astra`: Previous generation, 272k. Tops Terminal-Bench 2.1 inside Codex CLI [local + leaderboard]
-- `gpt-6-sol`: Legacy, default effort medium [local]
-- `gpt-6-luna`: Fast and affordable; the most messages per plan window. No `ultra` effort [local + docs pricing]
-- `gpt-5.6-sol / gpt-5.6-terra / gpt-5.6-luna / gpt-5.5`: Legacy. gpt-5.5 supports efforts low-xhigh only [local]
+- `gpt-6.2-sol` (default): Priority 1 in catalog: 'Fast, go-to model for coding and everyday work.' 500k CLI ctx (max 872k; 1.05M API), default effort medium, API $2/$10 per M ($0.1…
+- `gpt-6.2-astra`: 'Most capable model for complex coding and professional work.' 272k CLI ctx (max 872k; 1.05M API), default effort low, API $8/$40 per M ($0.40 cached) [local]
+- `gpt-6.1-terra`: Visual understanding and computer use. 500k CLI ctx (max 872k), default effort low [local]
+- `gpt-6.1-sol`: Previous generation, 500k CLI ctx (max 872k), default effort medium [local]
+- `gpt-6-astra`: Previous generation, 272k CLI ctx. Tops Terminal-Bench 2.1 inside Codex CLI [local + leaderboard]
+- `gpt-6-sol`: Legacy, 272k CLI ctx, default effort medium [local]
+- `gpt-6-luna`: Fast and affordable; most messages per plan window. No `ultra` effort [local + docs pricing]
+- `gpt-5.6-sol / gpt-5.6-terra / gpt-5.6-luna`: Legacy 272k CLI ctx. Note: OpenAI API `gpt-5` / `gpt-5-mini` / `gpt-5-nano` / `gpt-5-pro` shut down 2026-12-11 (`gpt-5.5` already rem…
+- `gpt-reserve / codex-auto-review`: Hidden catalog models (`visibility: hide`) in 0.171.0 (`gpt-daybreak-*` removed) [local]
 - flags: model `-m/--model <slug> [local]; --oss with --local-provider lmstudio|ollama for loca…`; effort `No dedicated flag. Use `-c model_reasoning_effort="<level>"` (key shown in docs…`
 
 ## Unique powers
@@ -40,7 +41,7 @@ Routing: hard-bugfix #3, large-refactor #2, greenfield-app #3, frontend-ui-desig
 - budget flags: []
 
 ## Pricing
-- Usage counts against the ChatGPT plan when logged in with ChatGPT. The 'priority'/Fast service tier on gpt-6.2-sol is 2x speed with increased usage [local]. No per-run spend cap flag.
+- Usage counts against the ChatGPT plan when logged in with ChatGPT. Direct API rates (inputs <=272k): GPT-6.2 Astra $8/$40 per M ($0.40 cached), GPT-6.2 Sol $2/$10 per M ($0.10 cached). Fast service tier on gpt-6.2-sol is 2x speed with increased usage [local]. No per-run spend cap flag.
 
 ## Live tests (newest last)
 - chat/read/write pass (codex-cli, default model). ~25k input tokens of harness overhead for a one-word answer. (live, 2026-11-25)
@@ -59,7 +60,7 @@ Routing: hard-bugfix #3, large-refactor #2, greenfield-app #3, frontend-ui-desig
 - Global options such as -C and --sandbox must come BEFORE the `resume` subcommand to apply [docs].
 - Project config and project MCP servers load only for trusted projects; pass --trust or they are skipped silently [docs].
 - --ignore-user-config and --ignore-rules give reproducible runs [local + docs].
-- The final message is on stdout and the progress log is on stderr even without --json [docs].
+- Upstream 0.175.0 (2026-12-09) replaced legacy `codex cloud`/`codex apply` with `codex exec --cloud` and deprecated `-c`/`--config` outside recognized legacy keys (`model_reasoning_effort` still works, monitor on upgrade…
 
 ## Raw headless argv
 `codex exec --json --sandbox read-only -m gpt-6.2-sol -- <prompt>`

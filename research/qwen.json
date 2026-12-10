@@ -67,8 +67,17 @@
   },
   "models": [
     {
+      "id": "qwen4-max",
+      "notes": "Flagship (Dec 2026): 2.4T MoE (71B active), 1M ctx, $1.50/$4.50 per M, 45.2% Terminal-Bench 4.1",
+      "default": true
+    },
+    {
+      "id": "qwen4-35b-a3b",
+      "notes": "Efficient coding MoE (35B total, ~3B active; also top local coding model via Ollama)"
+    },
+    {
       "id": "qwen3.8-max",
-      "notes": "Flagship"
+      "notes": "Previous flagship (27.0% TB 4.1)"
     },
     {
       "id": "qwen3.7-plus",
@@ -83,24 +92,16 @@
       "notes": ""
     },
     {
-      "id": "qwen3.6-plus",
-      "notes": ""
+      "id": "glm-5.4 / glm-5.3",
+      "notes": "Third-party via Coding Plan / OpenAI-compatible"
     },
     {
-      "id": "qwen3.5-plus",
-      "notes": ""
+      "id": "kimi-k3.1-pro",
+      "notes": "Third-party via Coding Plan / OpenAI-compatible"
     },
     {
-      "id": "glm-5",
-      "notes": "Third-party via Coding Plan"
-    },
-    {
-      "id": "kimi-k2.5",
-      "notes": "Third-party via Coding Plan"
-    },
-    {
-      "id": "MiniMax-M2.5",
-      "notes": "Third-party via Coding Plan"
+      "id": "MiniMax-M4",
+      "notes": "Third-party via Coding Plan / OpenAI-compatible (2.74T MoE, 1M ctx, Dec 2026)"
     }
   ],
   "model_flag": "-m/--model <id> (default from settings model.name; --fallback-model, --advisor)",
@@ -187,6 +188,6 @@
     "https://qwenlm.github.io/qwen-code-docs/en/users/configuration/auth/",
     "https://github.com/QwenLM/qwen-code"
   ],
-  "last_verified": "2026-11-25",
+  "last_verified": "2026-12-09",
   "source_of_flags": "source"
 }

@@ -35,4 +35,4 @@ Checked ? on 2026-11-25. Not in the any-agent registry yet: no verified headless
 ## Raw headless argv
 `lms chat openai/gpt-oss-20b -p Summarize this release note -s You are terse. --stats`
 
-More: https://lmstudio.ai/docs/cli · https://lmstudio.ai/docs/cli/local-models/chat · https://lmstudio.ai/docs/developer/core/headless · full notes in research/lms.md (repo).
+More: https://lmstudio.ai/docs/cli · https://lmstudio.ai/docs/cli/local-models/chat · https://lmstudio.ai/docs/developer/core/headless · full notes in research/others.md (repo).

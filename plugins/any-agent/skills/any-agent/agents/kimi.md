@@ -38,4 +38,4 @@ Checked @moonshot-ai/kimi-code 2.8.0 (2026-11-25); legacy Python kimi-cli archiv
 ## Raw headless argv
 `kimi -p <prompt> --output-format stream-json -m <model>`
 
-More: https://moonshotai.github.io/kimi-code/en/ · https://github.com/MoonshotAI/kimi-code/blob/main/docs/en/reference/kimi-command.md · https://github.com/MoonshotAI/kimi-code · full notes in research/kimi.md (repo).
+More: https://moonshotai.github.io/kimi-code/en/ · https://github.com/MoonshotAI/kimi-code/blob/main/docs/en/reference/kimi-command.md · https://github.com/MoonshotAI/kimi-code · full notes in research/others.md (repo).

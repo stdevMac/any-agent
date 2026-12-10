@@ -3,6 +3,7 @@
   "label": "OpenHands CLI",
   "vendor": "All Hands AI (OpenHands)",
   "binary": "openhands",
+  "status": "archived",
   "installed_locally": false,
   "version_checked": "1.16.0 (GitHub release 2026-05-08)",
   "install": [
@@ -168,6 +169,6 @@
   "docs_urls": [
     "https://github.com/OpenHands/OpenHands-CLI"
   ],
-  "last_verified": "2026-11-25",
+  "last_verified": "2026-12-09",
   "source_of_flags": "source"
 }

@@ -1,7 +1,7 @@
 # goose (`goose`, AAIF (Agentic AI Foundation; formerly Block))
 
-Checked 1.30.0 (latest upstream v1.61.1, 2026-11-26; local install is ~31 minors behind) on 2026-11-25. Callable: `any-agent ask goose --mode chat -- "..."`.
-Routing: privacy-local-models #2.
+Checked 1.30.0 (upstream v1.61-1.63+ as of 2026-12-09; local install is 31+ minors behind) on 2026-12-09. Callable: `any-agent ask goose --mode chat -- "..."`.
+Routing: privacy-local-models #3.
 
 ## Strengths
 - Broadest provider support incl. local models and ACP reuse of Claude/Codex/Gemini subscriptions (opinion, 2026-11)
@@ -33,8 +33,8 @@ Routing: privacy-local-models #2.
 - Configured provider here was claude-code (goose shells out to the claude CLI). With that CLI not logged in, goose exits 0 with status completed, 0 tokens and no assistant message; any-agent now reports that as an error. (live, 2026-11-25)
 
 ## Gotchas
-- Default GOOSE_MODE=auto = full autonomy; set GOOSE_MODE=chat for no-tools
-- Local install 1.30.0 is far behind 1.61.1; flags/shape may have changed upstream
+- Default GOOSE_MODE=auto = full autonomy; set GOOSE_MODE=chat and `--no-profile` for no-tools
+- Local install 1.30.0 is far behind upstream 1.61-1.63+; re-verify GOOSE_MODE=chat after upgrading (strict GOOSE_MODE validation landed upstream)
 - Detect failure from exit code + stderr, not metadata.status
 - Unconfigured here: needs `goose configure` or env provider vars by the user
 - Session naming costs an extra model call unless GOOSE_DISABLE_SESSION_NAMING=true

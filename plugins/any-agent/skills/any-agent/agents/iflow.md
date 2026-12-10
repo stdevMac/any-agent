@@ -1,6 +1,6 @@
 # iFlow CLI (`iflow`, iFlow (Alibaba))
 
-Checked 0.5.19 (npm @iflow-ai/iflow-cli) on 2026-11-25. Not in the any-agent registry yet: no verified headless spec.
+Checked 0.5.19 (npm @iflow-ai/iflow-cli) on 2026-12-09. Status: **archived**. Not in the any-agent registry yet: no verified headless spec.
 
 ## Strengths
 - Headless run emits token usage and session id (measured, 2026-11)
@@ -34,4 +34,4 @@ Checked 0.5.19 (npm @iflow-ai/iflow-cli) on 2026-11-25. Not in the any-agent reg
 ## Raw headless argv
 `iflow -p Explain this repo -y -o exec-info.json`
 
-More: https://github.com/iflow-ai/iflow-cli · https://github.com/iflow-ai/iflow-cli/blob/main/docs_en/configuration/settings.md · full notes in research/iflow.md (repo).
+More: https://github.com/iflow-ai/iflow-cli · https://github.com/iflow-ai/iflow-cli/blob/main/docs_en/configuration/settings.md · full notes in research/others.md (repo).

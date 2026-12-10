@@ -42,4 +42,4 @@ Checked 2026.11.19 (changelog, released 2026-11-19) on 2026-11-25. Callable: `an
 ## Raw headless argv
 `cursor-agent -p --trust --output-format json --model auto <prompt>`
 
-More: https://cursor.com/docs/cli/reference/parameters · https://cursor.com/docs/cli/reference/output-format · https://cursor.com/docs/cli/headless · full notes in research/cursor-agent.md (repo).
+More: https://cursor.com/docs/cli/reference/parameters · https://cursor.com/docs/cli/reference/output-format · https://cursor.com/docs/cli/headless · full notes in research/others.md (repo).

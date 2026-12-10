@@ -1,6 +1,6 @@
 # OpenAI Codex CLI (`codex`) — delegation card
 
-Checked codex-cli 0.171.0 on 2026-11-25. Flags were seen in local `codex --help`, `codex exec --help` or `codex debug models`, or in docs at learn.chatgpt.com/docs (developers.openai.com/codex redirects there).
+Checked codex-cli 0.171.0 locally (upstream 0.175.0 released 2026-12-09) on 2026-12-09. Flags were seen in local `codex --help`, `codex exec --help` or `codex debug models`, or in docs at learn.chatgpt.com/docs (developers.openai.com/codex redirects there).
 Full data is in `codex.json`.
 
 ## Delegate here when
@@ -45,17 +45,17 @@ codex exec --json --sandbox read-only -m gpt-6.2-sol -- "<prompt>"
 - For reproducible runs: `--ignore-user-config` and `--ignore-rules`.
 
 ## Models and effort
-- From `codex debug models` (local catalog):
-  - `gpt-6.2-sol`: priority 1, "fast go-to"; likely the default, unconfirmed.
-  - `gpt-6.2-astra`: "most capable".
-  - `gpt-6.1-terra`: vision and computer use.
+- From `codex debug models` (local 0.171.0 catalog):
+  - `gpt-6.2-sol`: priority 1, "fast go-to"; 500k CLI ctx (max 872k; 1.05M API), default effort **medium**, API $2/$10 per M.
+  - `gpt-6.2-astra`: "most capable"; 272k CLI ctx (max 872k; 1.05M API), default effort **low**, API $8/$40 per M.
+  - `gpt-6.1-terra`: vision and computer use; 500k CLI ctx, default effort **low**.
   - `gpt-6.1-sol`, `gpt-6-astra`, `gpt-6-sol`.
   - `gpt-6-luna`: cheap and fast.
-  - Legacy: gpt-5.6-*, gpt-5.5.
-- **No effort flag.** Use `-c model_reasoning_effort="high"`.
+  - Legacy: `gpt-5.6-*` (`gpt-5.5` removed; OpenAI API `gpt-5*` shuts down 2026-12-11).
+  - Hidden: `gpt-reserve`, `codex-auto-review`.
+- **No effort flag.** Use `-c model_reasoning_effort="high"` (note: upstream 0.175.0 deprecated `-c` outside recognized legacy keys; `model_reasoning_effort` still works, monitor future releases).
   - Levels: low, medium, high, xhigh, max, and `ultra` ("maximum reasoning with automatic task delegation").
   - `ultra` is not available on the luna models.
-  - Most 6.x models default to low.
 - `-p/--profile NAME` selects a config profile. `-c key=value` overrides any config.toml key.
 - `--enable/--disable FEATURE` toggles features.
 
@@ -71,7 +71,7 @@ codex exec --json --sandbox read-only -m gpt-6.2-sol -- "<prompt>"
 - **Plugins**: `codex plugin add|list|remove|marketplace`. `codex agents` handles agents. AGENTS.md holds instructions.
 - **Web search**: config `web_search = cached|indexed|live|disabled`; the default is cached. `--search` (top level) makes it live.
 - **Images**: `-i/--image FILE...`.
-- **Other**: `codex cloud` tasks, `app-server` / `exec-server` for embedding, `codex sandbox` to run a command sandboxed.
+- **Other**: `codex exec --cloud` (replaced legacy `codex cloud` / `codex apply` in upstream 0.175.0), `app-server` / `exec-server` for embedding, `codex sandbox` to run a command sandboxed.
 
 ## Auth and quota
 - Login check (free): `codex login status`, which prints "Logged in using ChatGPT" or "Not logged in".

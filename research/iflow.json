@@ -3,6 +3,7 @@
   "label": "iFlow CLI",
   "vendor": "iFlow (Alibaba)",
   "binary": "iflow",
+  "status": "archived",
   "installed_locally": false,
   "version_checked": "0.5.19 (npm @iflow-ai/iflow-cli)",
   "install": [
@@ -130,6 +131,6 @@
     "https://github.com/iflow-ai/iflow-cli",
     "https://github.com/iflow-ai/iflow-cli/blob/main/docs_en/configuration/settings.md"
   ],
-  "last_verified": "2026-11-25",
+  "last_verified": "2026-12-09",
   "source_of_flags": "source"
 }
