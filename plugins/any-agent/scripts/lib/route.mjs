@@ -14,7 +14,10 @@ export function loadRouting() {
   return JSON.parse(readFileSync(join(DATA, "routing.json"), "utf8"));
 }
 
-const words = (s) => String(s).toLowerCase().match(/[a-z0-9+#.-]+/g) || [];
+const words = (s) =>
+  (String(s).toLowerCase().match(/[a-z0-9+#.-]+/g) || [])
+    .map((w) => w.replace(/^[.-]+|[.-]+$/g, ""))
+    .filter(Boolean);
 
 export function scoreCategories(task, routing = loadRouting()) {
   const text = ` ${words(task).join(" ")} `;
@@ -36,7 +39,7 @@ export function scoreCategories(task, routing = loadRouting()) {
  * @param {{installed?: Set<string>, exclude?: string[], category?: string}} opts
  */
 export function route(task, opts = {}) {
-  const routing = loadRouting();
+  const routing = opts.routing ?? loadRouting();
   const byId = Object.fromEntries(routing.categories.map((c) => [c.task, c]));
   const pick = opts.category ? [{ task: opts.category, score: 99 }] : scoreCategories(task, routing);
   if (!pick.length || !byId[pick[0].task]) {

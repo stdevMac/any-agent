@@ -61,8 +61,9 @@ export function parseSince(s) {
 }
 
 export function summarize({ since, cli } = {}) {
-  if (!existsSync(FILE())) return { since: since ?? null, by_cli: {} };
   const from = parseSince(since);
+  const note = "Counts runs made through any-agent only. cost_usd is what the CLI reported (API-priced); subscription quota left is not exposed headlessly by most CLIs.";
+  if (!existsSync(FILE())) return { since: since ?? "all", by_cli: {}, note };
   const by = {};
   for (const line of readFileSync(FILE(), "utf8").split("\n")) {
     if (!line.trim()) continue;
@@ -86,5 +87,5 @@ export function summarize({ since, cli } = {}) {
     b.last_run = r.ts;
   }
   for (const b of Object.values(by)) b.cost_usd = Math.round(b.cost_usd * 10000) / 10000;
-  return { since: since ?? "all", by_cli: by, note: "Counts runs made through any-agent only. cost_usd is what the CLI reported (API-priced); subscription quota left is not exposed headlessly by most CLIs." };
+  return { since: since ?? "all", by_cli: by, note };
 }

@@ -42,26 +42,73 @@ export function spentToday(now = new Date()) {
   return Math.round(sum * 10000) / 10000;
 }
 
-/** "Resets in 1h24m39s" / "retry after 30s" / "try again in 2 hours 5 minutes" -> ms, or null. */
-export function parseResetMs(text) {
-  const m = String(text ?? "").match(/(?:resets?|retry|try again)\s+(?:in|after)\s+([^.;\n]{1,60})/i);
-  if (!m) return null;
-  let ms = 0;
-  for (const [, n, u] of m[1].matchAll(/(\d+(?:\.\d+)?)\s*(h(?:(?:ou)?rs?)?|m(?:in(?:ute)?s?)?|s(?:ec(?:ond)?s?)?)(?![a-z])/gi)) {
-    ms += Number(n) * { h: 3600e3, m: 60e3, s: 1e3 }[u[0].toLowerCase()];
+const MAX_RESET_MS = 30 * 86400e3;
+
+/**
+ * Parse a stated reset delay from CLI output -> ms (clamped to 30 days), or null.
+ * Handles relative durations ("Resets in 2d 1h24m39s", "retry after 30s", "try again in 2 hours 5 minutes"),
+ * ISO timestamps ("resets at 2026-12-10T05:00:00Z", "resets_at: ..."), and clock times ("resets at 5:30 PM UTC").
+ */
+export function parseResetMs(text, now = Date.now()) {
+  const s = String(text ?? "");
+  const clamp = (ms) => (Number.isFinite(ms) && ms > 0 ? Math.min(Math.round(ms), MAX_RESET_MS) : null);
+
+  // 1. ISO-8601 timestamp after reset/retry wording (or resets_at / reset_time field)
+  const iso = s.match(/(?:resets?(?:_at|_time)?|retry|try again)[^.\n]{0,20}?(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2}))/i);
+  if (iso) {
+    const t = Date.parse(iso[1]);
+    if (Number.isFinite(t)) return clamp(t - now);
   }
-  return ms ? Math.round(ms) : null;
+
+  // 2. Relative duration ("Resets in 1h24m39s", "retry after 2d 3h", "try again in 5 minutes")
+  const rel = s.match(/(?:resets?|retry|try again)\s+(?:in|after)\s+([^.;\n]{1,60})/i);
+  if (rel) {
+    let ms = 0;
+    for (const [, n, u] of rel[1].matchAll(/(\d+(?:\.\d+)?)\s*(d(?:ays?)?|h(?:(?:ou)?rs?)?|m(?:in(?:ute)?s?)?|s(?:ec(?:ond)?s?)?)(?![a-z])/gi)) {
+      ms += Number(n) * { d: 86400e3, h: 3600e3, m: 60e3, s: 1e3 }[u[0].toLowerCase()];
+    }
+    if (ms > 0) return clamp(ms);
+  }
+
+  // 3. Clock time ("resets at 3pm", "resets 5:30 PM UTC", "resets at 17:00 (UTC)")
+  const clk = s.match(/(?:resets?|try again)\s+(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)?(?:\s*\(?(UTC|GMT|Z)\)?)?(?![a-z0-9:])/i);
+  if (clk && (clk[2] !== undefined || clk[3] !== undefined || clk[4] !== undefined)) {
+    let h = Number(clk[1]);
+    const min = clk[2] ? Number(clk[2]) : 0;
+    const ampm = clk[3]?.toLowerCase();
+    const isUtc = Boolean(clk[4]);
+    if (ampm) {
+      if (h < 1 || h > 12 || min > 59) return null;
+      if (ampm === "pm" && h !== 12) h += 12;
+      else if (ampm === "am" && h === 12) h = 0;
+    } else if (h > 23 || min > 59) {
+      return null;
+    }
+    const base = new Date(now);
+    const target = isUtc
+      ? Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate(), h, min, 0, 0)
+      : new Date(base.getFullYear(), base.getMonth(), base.getDate(), h, min, 0, 0).getTime();
+    let delta = target - now;
+    if (delta <= 0) delta += 86400e3;
+    return clamp(delta);
+  }
+
+  return null;
 }
 
 // What counts as "this CLI is out of quota". Deliberately narrow: a cooldown takes a CLI out of
 // routing, so a stray "rate limit" in a log line or in the model's own answer must not trigger one.
-const LIMIT = "(?:quota|usage limit|rate[ _-]?limit|credit balance|credits?)";
-const HIT = "(?:exceed(?:ed|s)?|reached|exhausted|hit|ran out|run out|out of|too low|used up|depleted)";
+const LIMIT = "(?:quota|usage limit|spending (?:cap|limit)|billing limit|rate[ _-]?limit|credit balance|credits?)";
+const HIT = "(?:exceed(?:ed|s)?|reached|exhausted|hit|ran out|run out|out of|too low|used up|depleted|insufficient)";
 const QUOTA_RE = new RegExp(
   [
     "RESOURCE_EXHAUSTED",
+    "insufficient_quota",
+    "billing_error",
+    "overloaded_error",
     "too many requests",
     "rate[ _-]?limit(?:ed|[ _]error|[ _]exceeded)",
+    "hit (?:your|the) (?:[a-z]+ )?(?:limit|cap)",
     `${LIMIT}[^.\\n]{0,40}${HIT}`,
     `${HIT}[^.\\n]{0,40}${LIMIT}`,
     "\\b(?:status|code|http|error)[ :=(]*429\\b",
@@ -72,7 +119,7 @@ const QUOTA_RE = new RegExp(
 // The reason kept on disk is only the limit wording itself (plus the stated reset), never a slice
 // of the CLI's raw output: that output can echo the prompt or the answer.
 function quotaReason(text, hit) {
-  const reset = text.match(/(?:resets?|retry|try again)\s+(?:in|after)\s+[\w .:]{1,40}/i);
+  const reset = text.match(/(?:resets?|retry|try again)\s+(?:in|after|at)\s+[\w .:-]{1,40}/i);
   return [hit[0], reset?.[0]].filter(Boolean).join("; ").replace(/\s+/g, " ").trim().slice(0, 120);
 }
 
@@ -98,8 +145,9 @@ export function noteFailure(result, now = Date.now()) {
   const hit = text.match(QUOTA_RE);
   if (!hit) return null;
   // No stated reset: back off 15 min so routing tries someone else meanwhile.
-  const ms = parseResetMs(text) ?? 15 * 60e3;
-  const c = { until: new Date(now + ms).toISOString(), reason: quotaReason(text, hit), stated: parseResetMs(text) !== null };
+  const parsed = parseResetMs(text, now);
+  const ms = parsed ?? 15 * 60e3;
+  const c = { until: new Date(now + ms).toISOString(), reason: quotaReason(text, hit), stated: parsed !== null };
   const all = { ...cooldowns(now), [result.cli]: c };
   ensureHome();
   writeJsonAtomic(COOL(), all);

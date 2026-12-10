@@ -3,13 +3,19 @@
 // straight to the binary.
 
 import { spawn, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, existsSync, statSync, chmodSync, realpathSync, readFileSync, rmSync, readdirSync, writeFileSync, renameSync } from "node:fs";
+import { mkdirSync, mkdtempSync, existsSync, statSync, chmodSync, realpathSync, readFileSync, rmSync, readdirSync, writeFileSync, renameSync, accessSync, constants } from "node:fs";
 import { homedir, cpus } from "node:os";
 import { join, delimiter, isAbsolute, dirname } from "node:path";
 import { CLIS, buildArgs, ignoredOptions, CliReportedError, readVersion } from "./registry.mjs";
 
 export const HOME = process.env.ANY_AGENT_HOME || join(homedir(), ".any-agent");
-export const MAX_DEPTH = Number(process.env.ANY_AGENT_MAX_DEPTH || 2);
+export function maxDepth() {
+  const raw = process.env.ANY_AGENT_MAX_DEPTH;
+  if (raw === undefined || raw === "") return 2;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < 0) throw new Error(`ANY_AGENT_MAX_DEPTH must be a whole number of at least 0, got "${raw}"`);
+  return n;
+}
 const OUTPUT_CAP = 32 * 1024 * 1024;
 const PROBE_SET = Number(process.env.ANY_AGENT_PROBE_SEC) > 0;
 export const PROBE_MS = (PROBE_SET ? Number(process.env.ANY_AGENT_PROBE_SEC) : 15) * 1000;
@@ -17,7 +23,7 @@ export const PROBE_MS = (PROBE_SET ? Number(process.env.ANY_AGENT_PROBE_SEC) : 1
 // be read as a missing flag, so wait a minute, or four times ANY_AGENT_PROBE_SEC when that is set.
 export const PATIENT_MS = PROBE_SET ? PROBE_MS * 4 : 60000;
 const WIN = process.platform === "win32";
-const MAX_TIMER = 2 ** 31 - 1;
+export const MAX_TIMER = 2 ** 31 - 1;
 
 /** The state folder holds job requests and answers: keep it private to the user. */
 let homeChecked = false;
@@ -97,9 +103,11 @@ export function which(bin) {
     if (!dir) continue;
     const p = join(dir, bin);
     try {
-      if (statSync(p).isFile()) return p;
+      if (!statSync(p).isFile()) continue;
+      if (!WIN) accessSync(p, constants.X_OK);
+      return p;
     } catch {
-      /* not here */
+      /* not here or not executable */
     }
   }
   return null;
@@ -143,6 +151,17 @@ export function scratchDir() {
 // Every child runs in its own process group so a timeout or a cancel also stops
 // whatever the CLI itself started (MCP servers, shells, sub-agents).
 const active = new Set();
+const tempDirs = new Set();
+function cleanupTempDirs() {
+  for (const d of [...tempDirs]) {
+    tempDirs.delete(d);
+    try {
+      rmSync(d, { recursive: true, force: true });
+    } catch {
+      /* best effort */
+    }
+  }
+}
 function killTree(child, sig) {
   try {
     if (WIN || !child.pid) child.kill(sig);
@@ -181,12 +200,18 @@ let watcher = null;
 function watch(op, pid) {
   if (WIN || !pid || process.env.ANY_AGENT_NO_WATCHER) return;
   try {
+    if (watcher && (watcher.killed || watcher.exitCode !== null || watcher.stdin.destroyed)) watcher = null;
     if (!watcher) {
-      watcher = spawn(process.execPath, ["-e", WATCHER], { detached: true, stdio: ["pipe", "ignore", "ignore"], cwd: HOME_PARENT() });
-      watcher.on("error", () => {});
-      watcher.stdin.on("error", () => {});
-      watcher.unref();
-      watcher.stdin.unref?.();
+      const w = spawn(process.execPath, ["-e", WATCHER], { detached: true, stdio: ["pipe", "ignore", "ignore"], cwd: HOME_PARENT() });
+      watcher = w;
+      const reset = () => {
+        if (watcher === w) watcher = null;
+      };
+      w.on("error", reset);
+      w.on("exit", reset);
+      w.stdin.on("error", reset);
+      w.unref();
+      w.stdin.unref?.();
     }
     watcher.stdin.write(`${op} ${pid}\n`);
   } catch {
@@ -202,13 +227,17 @@ function hookSignals() {
   for (const [sig, code] of [["SIGINT", 130], ["SIGTERM", 143], ["SIGHUP", 129]]) {
     process.once(sig, () => {
       for (const c of active) killTree(c, "SIGTERM");
-      if (!active.size) process.exit(code);
+      if (!active.size) {
+        cleanupTempDirs();
+        process.exit(code);
+      }
       // Give the CLIs a moment to stop cleanly, then make sure nothing we started outlives us.
       const started = Date.now();
       const tick = setInterval(() => {
         if (active.size && Date.now() - started < 2000) return;
         for (const c of active) killTree(c, "SIGKILL");
         clearInterval(tick);
+        cleanupTempDirs();
         process.exit(code);
       }, 50);
     });
@@ -217,10 +246,13 @@ function hookSignals() {
 
 function capture(bin, args, { cwd, env, timeoutMs, signal } = {}) {
   return new Promise((resolve) => {
+    if (signal?.aborted) return resolve({ code: -1, stdout: "", stderr: "aborted", killedFor: "aborted" });
     hookSignals();
     let child;
     try {
-      child = spawn(bin, args, { cwd, env, stdio: ["ignore", "pipe", "pipe"], signal, detached: !WIN });
+      // Do not forward `signal` directly to spawn(): with detached: true, Node only signals the
+      // child PID instead of its process group. Handle abort below via stop() -> killTree().
+      child = spawn(bin, args, { cwd, env, stdio: ["ignore", "pipe", "pipe"], detached: !WIN });
     } catch (e) {
       return resolve({ code: -1, stdout: "", stderr: String(e.message), killedFor: null });
     }
@@ -228,27 +260,48 @@ function capture(bin, args, { cwd, env, timeoutMs, signal } = {}) {
     watch("+", child.pid);
     let out = "";
     let err = "";
+    let bytes = 0;
     let killedFor = null;
     let done = false;
+    let killTimer = null;
     // Stop the whole group: ask first, insist five seconds later.
     const stop = (why) => {
       if (killedFor) return;
       killedFor = why;
       killTree(child, "SIGTERM");
-      setTimeout(() => !done && killTree(child, "SIGKILL"), 5000).unref();
+      killTimer = setTimeout(() => !done && killTree(child, "SIGKILL"), 5000);
+      killTimer.unref();
     };
+    const onAbort = () => stop("aborted");
+    if (signal) signal.addEventListener("abort", onAbort, { once: true });
     const onData = (which) => (buf) => {
+      if (killedFor) {
+        if (which === "err" && err.length < 4096) err += buf.slice(0, 4096 - err.length);
+        return;
+      }
+      bytes += buf.length;
+      if (bytes > OUTPUT_CAP) {
+        const room = Math.max(0, OUTPUT_CAP - (out.length + err.length));
+        if (room > 0) {
+          if (which === "out") out += buf.slice(0, room);
+          else err += buf.slice(0, room);
+        }
+        stop("output cap");
+        return;
+      }
       if (which === "out") out += buf;
       else err += buf;
-      if (out.length + err.length > OUTPUT_CAP) stop("output cap");
     };
     child.stdout.setEncoding("utf8").on("data", onData("out"));
     child.stderr.setEncoding("utf8").on("data", onData("err"));
     // setTimeout treats anything over 2^31-1 ms as 1 ms, which would kill the run at once.
     const timer = timeoutMs ? setTimeout(() => stop(`timeout after ${Math.round(timeoutMs / 1000)}s`), Math.min(timeoutMs, MAX_TIMER)) : null;
     const finish = (r) => {
+      if (done) return;
       done = true;
       if (timer) clearTimeout(timer);
+      if (killTimer) clearTimeout(killTimer);
+      if (signal) signal.removeEventListener("abort", onAbort);
       // The CLI itself is gone; when we were the ones stopping it, nothing it started may stay behind.
       if (killedFor) killTree(child, "SIGKILL");
       watch("-", child.pid);
@@ -266,6 +319,7 @@ const CACHE_FILE = () => join(HOME, "cache.json");
 const CACHE_TTL = 24 * 3600e3;
 let cache = null;
 let cacheDirty = false;
+const dirtyKeys = new Set();
 function loadCache() {
   if (cache) return cache;
   try {
@@ -291,17 +345,30 @@ function cacheGet(kind, path, { stale = false } = {}) {
 function cacheSet(kind, path, value) {
   const k = binKey(path);
   if (!k) return;
-  loadCache()[`${kind}:${k}`] = { at: Date.now(), value };
+  const full = `${kind}:${k}`;
+  loadCache()[full] = { at: Date.now(), value };
+  dirtyKeys.add(full);
   cacheDirty = true;
 }
-/** Persist the cache (best effort). Call once at the end of a command. */
+/** Persist the cache (best effort), merging with any concurrent updates on disk. */
 export function saveCache() {
   if (!cacheDirty) return;
   try {
     const now = Date.now();
-    const fresh = Object.fromEntries(Object.entries(cache).filter(([, e]) => now - e.at < 7 * CACHE_TTL));
+    let onDisk = {};
+    try {
+      const parsed = JSON.parse(readFileSync(CACHE_FILE(), "utf8"));
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) onDisk = parsed;
+    } catch {
+      /* first write or corrupt cache */
+    }
+    const merged = { ...onDisk };
+    for (const k of dirtyKeys) if (cache && k in cache) merged[k] = cache[k];
+    const fresh = Object.fromEntries(Object.entries(merged).filter(([, e]) => e && now - e.at < 7 * CACHE_TTL));
     ensureHome();
     writeJsonAtomic(CACHE_FILE(), fresh);
+    cache = fresh;
+    dirtyKeys.clear();
     cacheDirty = false;
   } catch {
     /* cache is best effort */
@@ -382,9 +449,10 @@ export async function quotaInfo(ids = Object.keys(CLIS)) {
     ids.map(async (id) => {
       const q = CLIS[id]?.quota;
       if (!q) return;
+      if (!which(id)) return;
       if (!which(q.bin)) return void (out[id] = { error: `${q.bin} not installed` });
       const r = await probe(q.bin, q.args);
-      if (r.code !== 0) return void (out[id] = { error: `${q.bin} ${q.args.join(" ")} exited ${r.code}: ${r.stderr.trim().split("\n").pop()?.slice(0, 200) ?? ""}` });
+      if (r.code !== 0) return void (out[id] = { error: `${q.bin} ${q.args.join(" ")} exited ${r.code}: ${stderrSummary(r.stderr).slice(0, 200)}` });
       try {
         out[id] = { source: `${q.bin} ${q.args.join(" ")}`, ...q.read(r.stdout) };
       } catch (e) {
@@ -404,7 +472,8 @@ export async function cliInfo(id, { login = true, fresh = false } = {}) {
     const cached = fresh ? undefined : cacheGet("version", path);
     if (cached) return void (info.version = cached);
     const v = await probe(path, ["--version"]);
-    info.version = v.timed_out ? null : readVersion(v.stdout, v.stderr);
+    // Some CLIs (hermes) print their version right away and then hang on an update check: keep it.
+    info.version = readVersion(v.stdout, v.stderr);
     if (info.version) return void cacheSet("version", path, info.version);
     if (!v.timed_out) return;
     // Slow start or busy machine: fall back to what we knew, then to the package's own manifest.
@@ -425,6 +494,23 @@ export async function cliInfo(id, { login = true, fresh = false } = {}) {
   return info;
 }
 
+const HINT_LINE_RE = /^(?:[•·‣▪▫]\s|if the problem persists|for more information|try ['"`]?--help|see https?:\/\/|run with --)/i;
+/** Pick the most informative stderr line(s), skipping trailing bullet/help hints. */
+export function stderrSummary(stderr) {
+  const lines = String(stderr ?? "")
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (!lines.length) return "";
+  const useful = [...lines];
+  while (useful.length > 1 && HINT_LINE_RE.test(useful[useful.length - 1])) useful.pop();
+  const last = useful[useful.length - 1];
+  const prev = useful.length > 1 ? useful[useful.length - 2] : "";
+  const isErr = (s) => /error|fail|quota|limit|denied|unauth|invalid|not found|refused/i.test(s);
+  const picked = prev && isErr(prev) && !isErr(last) ? `${prev} — ${last}` : last;
+  return picked.slice(0, 300);
+}
+
 /**
  * Run one turn. Returns {ok, cli, text, usage?, session_id?, model?, cost_usd?, duration_ms, ...}
  * or {ok:false, error}. Never throws for CLI failures.
@@ -433,6 +519,7 @@ export async function ask(id, o, opts = {}) {
   const r = await askOnce(id, o, opts);
   // A scratch folder is ours: keep it only if the agent left files there, and say where.
   if (r._scratch) {
+    tempDirs.delete(r._scratch);
     const files = listFiles(r._scratch);
     if (files.length) Object.assign(r, { scratch_dir: r._scratch, files });
     else rmSync(r._scratch, { recursive: true, force: true });
@@ -444,9 +531,19 @@ export async function ask(id, o, opts = {}) {
 async function askOnce(id, o, { signal } = {}) {
   const spec = CLIS[id];
   if (!spec) return { ok: false, cli: id, error: `unknown cli "${id}"` };
-  const depth = Number(process.env.ANY_AGENT_DEPTH || 0);
-  if (depth >= MAX_DEPTH) {
-    return { ok: false, cli: id, error: `refused: delegation depth ${depth} reached ANY_AGENT_MAX_DEPTH=${MAX_DEPTH}` };
+  let limit;
+  try {
+    limit = maxDepth();
+  } catch (e) {
+    return { ok: false, cli: id, error: e.message };
+  }
+  const rawDepth = process.env.ANY_AGENT_DEPTH;
+  const depth = rawDepth === undefined || rawDepth === "" ? 0 : Number(rawDepth);
+  if (!Number.isInteger(depth) || depth < 0) {
+    return { ok: false, cli: id, error: `ANY_AGENT_DEPTH must be a non-negative whole number, got "${rawDepth}"` };
+  }
+  if (depth >= limit) {
+    return { ok: false, cli: id, error: `refused: delegation depth ${depth} reached ANY_AGENT_MAX_DEPTH=${limit}` };
   }
   const host = detectHost();
   if (host === id && !o.allowSelf) {
@@ -467,14 +564,25 @@ async function askOnce(id, o, { signal } = {}) {
   const scratch = !cwd;
   if (cwd) {
     if (!isAbsolute(cwd) || !existsSync(cwd)) return { ok: false, cli: id, error: `cwd must be an existing absolute path: ${cwd}` };
+    try {
+      if (!statSync(cwd).isDirectory()) return { ok: false, cli: id, error: `cwd must be a directory: ${cwd}` };
+    } catch {
+      return { ok: false, cli: id, error: `cwd must be an existing directory: ${cwd}` };
+    }
     cwd = realpathSync(cwd);
   } else {
     cwd = scratchDir();
   }
 
   const _scratch = scratch ? cwd : undefined;
+  if (_scratch) tempDirs.add(_scratch);
   for (const img of o.images ?? []) {
     if (!isAbsolute(img) || !existsSync(img)) return { ok: false, cli: id, error: `image must be an existing absolute path: ${img}`, _scratch };
+    try {
+      if (!statSync(img).isFile()) return { ok: false, cli: id, error: `image must be a regular file: ${img}`, _scratch };
+    } catch {
+      return { ok: false, cli: id, error: `image must be a readable file: ${img}`, _scratch };
+    }
   }
 
   // Some CLIs only write usage/cost to a folder (vibe export.json): give them a private one.
@@ -483,13 +591,17 @@ async function askOnce(id, o, { signal } = {}) {
     ensureHome();
     mkdirSync(join(HOME, "runs"), { recursive: true, mode: 0o700 });
     outDir = mkdtempSync(join(HOME, "runs", `${id}-`));
+    tempDirs.add(outDir);
   }
 
   let args;
   try {
     args = buildArgs(id, { ...o, scratch, cwd, outDir });
   } catch (e) {
-    if (outDir) rmSync(outDir, { recursive: true, force: true });
+    if (outDir) {
+      tempDirs.delete(outDir);
+      rmSync(outDir, { recursive: true, force: true });
+    }
     return { ok: false, cli: id, error: e.message, _scratch };
   }
 
@@ -518,6 +630,7 @@ async function askOnce(id, o, { signal } = {}) {
     } catch {
       /* usage is best effort */
     }
+    tempDirs.delete(outDir);
     rmSync(outDir, { recursive: true, force: true });
   }
   if (r.killedFor) return { ok: false, ...base, error: `${id} stopped: ${r.killedFor}`, stderr_tail: r.stderr.slice(-800) };
@@ -534,14 +647,17 @@ async function askOnce(id, o, { signal } = {}) {
   }
   try {
     const a = spec.parse(r.stdout);
-    if (r.code !== 0 && !a.text) throw new CliReportedError(`${id} exited ${r.code}${codeNote ? ` (${codeNote})` : ""}: ${r.stderr.slice(-400)}`);
+    if (r.code !== 0) {
+      const detail = stderrSummary(r.stderr) || String(a.text ?? "").trim().slice(0, 400);
+      throw new CliReportedError(`${id} exited ${r.code}${codeNote ? ` (${codeNote})` : ""}${detail ? `: ${detail}` : ""}`);
+    }
     if (!String(a.text ?? "").trim()) throw new CliReportedError(`${id} finished but returned no answer text (check the provider/model it is configured with)`);
     return { ok: true, ...base, ...a, ...extra, usage: extra.usage ?? a.usage };
   } catch (e) {
     let why = e instanceof CliReportedError ? e.message : `parse failed${codeNote ? ` (exit ${r.code}: ${codeNote})` : ""}: ${e.message}`;
-    // "printed no answer" alone hides the real cause: add the last stderr line when the CLI failed.
-    const lastErr = r.stderr.trim().split("\n").filter((l) => l.trim()).pop();
-    if (r.code && lastErr && !why.includes(lastErr)) why += ` (exit ${r.code}: ${lastErr.slice(0, 300)})`;
+    // "printed no answer" alone hides the real cause: add the best stderr line when the CLI failed.
+    const lastErr = stderrSummary(r.stderr);
+    if (r.code && lastErr && !why.includes(lastErr)) why += ` (exit ${r.code}: ${lastErr})`;
     return { ok: false, ...base, ...extra, error: why, stderr_tail: r.stderr.slice(-800) };
   }
 }

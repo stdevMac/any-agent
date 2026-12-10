@@ -16,7 +16,7 @@ for (const name of ["claude", "codex"]) {
 }
 process.env.PATH = `${FAKES}:/usr/bin:/bin`;
 for (const k of Object.keys(process.env)) if (k.startsWith("ANY_AGENT_") && k !== "ANY_AGENT_HOME") delete process.env[k];
-const { ask, detectHost } = await import("../plugins/any-agent/scripts/lib/run.mjs");
+const { ask, detectHost, which, quotaInfo, stderrSummary, saveCache, cliInfo } = await import("../plugins/any-agent/scripts/lib/run.mjs");
 const { record, summarize, parseSince } = await import("../plugins/any-agent/scripts/lib/ledger.mjs");
 const { route, scoreCategories } = await import("../plugins/any-agent/scripts/lib/route.mjs");
 const { jobPath } = await import("../plugins/any-agent/scripts/lib/jobs.mjs");
@@ -106,4 +106,246 @@ test("failed runs do not leave empty scratch folders", async () => {
   assert.notEqual(r.status, 0);
   const s = join(home, "scratch");
   assert.equal(existsSync(s) ? readdirSync(s).length : 0, 0);
+});
+
+test("ANY_AGENT_MAX_DEPTH and ANY_AGENT_DEPTH fail closed on invalid values", async () => {
+  for (const bad of ["abc", "-1", "1.5"]) {
+    process.env.ANY_AGENT_MAX_DEPTH = bad;
+    const r = await ask("claude", { prompt: "hi", mode: "chat", allowSelf: true });
+    delete process.env.ANY_AGENT_MAX_DEPTH;
+    assert.equal(r.ok, false, bad);
+    assert.match(r.error, /ANY_AGENT_MAX_DEPTH/);
+  }
+  process.env.ANY_AGENT_MAX_DEPTH = "0";
+  const r0 = await ask("claude", { prompt: "hi", mode: "chat", allowSelf: true });
+  delete process.env.ANY_AGENT_MAX_DEPTH;
+  assert.equal(r0.ok, false);
+  assert.match(r0.error, /reached ANY_AGENT_MAX_DEPTH=0/);
+
+  process.env.ANY_AGENT_DEPTH = "nope";
+  const rd = await ask("claude", { prompt: "hi", mode: "chat", allowSelf: true });
+  delete process.env.ANY_AGENT_DEPTH;
+  assert.equal(rd.ok, false);
+  assert.match(rd.error, /ANY_AGENT_DEPTH/);
+});
+
+test("which skips non-executable files and finds real executables later in PATH", () => {
+  if (process.platform === "win32") return;
+  const d1 = mkdtempSync(join(tmpdir(), "aa-noexec-"));
+  const d2 = mkdtempSync(join(tmpdir(), "aa-exec-"));
+  writeFileSync(join(d1, "fakebin"), "not executable");
+  chmodSync(join(d1, "fakebin"), 0o644);
+  writeFileSync(join(d2, "fakebin"), "#!/bin/sh\nexit 0\n");
+  chmodSync(join(d2, "fakebin"), 0o755);
+  const prev = process.env.PATH;
+  process.env.PATH = `${d1}:${d2}:/usr/bin:/bin`;
+  try {
+    assert.equal(which("fakebin"), join(d2, "fakebin"));
+  } finally {
+    process.env.PATH = prev;
+  }
+});
+
+test("cwd must be a directory and image must be a regular file", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "aa-fd-"));
+  const file = join(dir, "not-a-dir.txt");
+  writeFileSync(file, "hello");
+  const r1 = await ask("claude", { prompt: "hi", mode: "read", cwd: file, allowSelf: true });
+  assert.equal(r1.ok, false);
+  assert.match(r1.error, /cwd must be a directory/);
+  const r2 = await ask("codex", { prompt: "hi", mode: "chat", images: [dir], allowSelf: true });
+  assert.equal(r2.ok, false);
+  assert.match(r2.error, /image must be a regular file/);
+});
+
+test("non-zero exit with non-empty stdout fails and stderrSummary skips trailing hints", async () => {
+  assert.equal(
+    stderrSummary("Error: 429 rate limit exceeded\n• If the problem persists, contact support\n• See https://example.com\n"),
+    "Error: 429 rate limit exceeded",
+  );
+  const dir = mkdtempSync(join(tmpdir(), "aa-nz-"));
+  writeFileSync(
+    join(dir, "llm"),
+    `#!/bin/sh
+case "$*" in *--help*) echo "--no-stream --no-log --model"; exit 0;; esac
+echo "Error: model foo not found"
+echo "Fatal: bad model" >&2
+echo "• If the problem persists, open an issue" >&2
+exit 1
+`,
+  );
+  chmodSync(join(dir, "llm"), 0o755);
+  const prev = process.env.PATH;
+  process.env.PATH = `${dir}:/usr/bin:/bin`;
+  try {
+    const r = await ask("llm", { prompt: "hi", mode: "chat", allowSelf: true });
+    assert.equal(r.ok, false);
+    assert.equal(r.exit_code, 1);
+    assert.match(r.error, /exited 1/);
+    assert.match(r.error, /Fatal: bad model/);
+    assert.doesNotMatch(r.error, /If the problem persists/);
+  } finally {
+    process.env.PATH = prev;
+  }
+});
+
+test("ask supports write scratch files, vibe outDir export.json, stderr JSON errors, and AbortSignal process-group kill", async () => {
+  const { existsSync, readFileSync } = await import("node:fs");
+  const dir = mkdtempSync(join(tmpdir(), "aa-feat-"));
+  const pidFile = join(dir, "grandchild.pid");
+  // vibe fake: writes export.json into --output-dir and creates a file in scratch cwd when mode=write
+  writeFileSync(
+    join(dir, "vibe"),
+    `#!/bin/sh
+out=""
+for a in "$@"; do
+  case "$a" in
+    --output-dir=*) out="\${a#--output-dir=}" ;;
+  esac
+done
+if [ -n "$out" ]; then
+  printf '{"session_id":"s-vibe","cost_usd":0.04,"usage":{"input_tokens":11,"output_tokens":5}}\n' > "$out/export.json"
+fi
+echo "artifact content" > generated.txt
+printf '[{"id":"1","type":"message","role":"assistant","generationStatus":"completed","content":[{"type":"text","text":"wrote it"}]}]\n'
+`,
+  );
+  chmodSync(join(dir, "vibe"), 0o755);
+
+  // gemini fake: prints JSON error on stderr with empty stdout
+  writeFileSync(
+    join(dir, "gemini"),
+    `#!/bin/sh
+printf '{"error":{"message":"invalid api key"}}\n' >&2
+exit 1
+`,
+  );
+  chmodSync(join(dir, "gemini"), 0o755);
+
+  // claude fake: spawns grandchild sleep for AbortSignal test
+  writeFileSync(
+    join(dir, "claude"),
+    `#!/bin/sh
+sleep 60 &
+echo $! > "${pidFile}"
+wait
+`,
+  );
+  chmodSync(join(dir, "claude"), 0o755);
+
+  const prev = process.env.PATH;
+  process.env.PATH = `${dir}:/usr/bin:/bin`;
+  try {
+    const v = await ask("vibe", { prompt: "make a file", mode: "write", allowSelf: true });
+    assert.equal(v.ok, true, v.error);
+    assert.equal(v.text, "wrote it");
+    assert.equal(v.cost_usd, 0.04);
+    assert.equal(v.usage.input_tokens, 11);
+    assert.ok(v.scratch_dir && existsSync(v.scratch_dir));
+    assert.equal(v.files.length, 1);
+    assert.ok(v.files[0].path.endsWith("generated.txt"));
+
+    const g = await ask("gemini", { prompt: "hi", mode: "chat", allowSelf: true });
+    assert.equal(g.ok, false);
+    assert.match(g.error, /invalid api key/);
+
+    const ac = new AbortController();
+    const p = ask("claude", { prompt: "hi", mode: "chat", allowSelf: true }, { signal: ac.signal });
+    let gpid = 0;
+    for (let i = 0; i < 60 && !gpid; i++) {
+      await new Promise((r) => setTimeout(r, 50));
+      try {
+        const n = Number(readFileSync(pidFile, "utf8").trim());
+        if (n) gpid = n;
+      } catch {
+        /* wait */
+      }
+    }
+    assert.ok(gpid > 0, "grandchild started");
+    ac.abort();
+    const res = await p;
+    assert.equal(res.ok, false);
+    assert.match(res.error, /aborted/);
+    const alive = (pid) => {
+      try {
+        process.kill(pid, 0);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    for (let i = 0; i < 40 && alive(gpid); i++) await new Promise((r) => setTimeout(r, 50));
+    assert.equal(alive(gpid), false, "AbortSignal killed grandchild process group");
+  } finally {
+    process.env.PATH = prev;
+  }
+});
+
+test("quotaInfo skips uninstalled CLIs and parses installed ones", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "aa-quota-"));
+  // Install only hermes (not copilot, even though gh is on PATH)
+  writeFileSync(
+    join(dir, "gh"),
+    `#!/bin/sh
+echo "gh should not be called when copilot is uninstalled" >&2
+exit 1
+`,
+  );
+  writeFileSync(
+    join(dir, "hermes"),
+    `#!/bin/sh
+printf '{"provider":"anthropic","plan":"pro","windows":[{"label":"5h","used_percent":25,"resets_at":"2026-12-10T15:00:00Z"}]}\n'
+`,
+  );
+  chmodSync(join(dir, "gh"), 0o755);
+  chmodSync(join(dir, "hermes"), 0o755);
+  const prev = process.env.PATH;
+  process.env.PATH = `${dir}:/usr/bin:/bin`;
+  try {
+    const q = await quotaInfo();
+    assert.equal("copilot" in q, false, "uninstalled copilot skipped");
+    assert.equal(q.hermes.provider, "anthropic");
+    assert.equal(q.hermes.windows[0].used_percent, 25);
+  } finally {
+    process.env.PATH = prev;
+  }
+});
+
+test("route handles trailing punctuation and preserves model_id and effort", () => {
+  assert.equal(scoreCategories("fix this bug.")[0].task, "hard-bugfix");
+  assert.equal(scoreCategories("bug.")[0].task, "hard-bugfix");
+  assert.equal(scoreCategories("review this PR.")[0].task, "code-review");
+  const customRouting = {
+    updated: "2026-12-09",
+    categories: [
+      {
+        task: "hard-bugfix",
+        confidence: "high",
+        keywords: ["bug"],
+        ranking: [{ cli: "codex", model: "GPT-6.2 Astra", model_id: "gpt-6.2-astra", effort: "max", why: "strong" }],
+      },
+    ],
+  };
+  const r = route("fix this bug.", { installed: new Set(["codex"]), routing: customRouting });
+  assert.equal(r.recommended.cli, "codex");
+  assert.equal(r.recommended.model_id, "gpt-6.2-astra");
+  assert.equal(r.recommended.effort, "max");
+});
+
+test("summarize validates --since even when ledger does not exist yet", () => {
+  const emptyHome = mkdtempSync(join(tmpdir(), "aa-empty-ledger-"));
+  const r = spawnSync(process.execPath, [CLI, "usage", "--no-quota", "--since", "bogus"], {
+    encoding: "utf8",
+    env: { ...process.env, ANY_AGENT_HOME: emptyHome },
+  });
+  assert.equal(r.status, 2);
+  assert.match(JSON.parse(r.stdout).error, /--since/);
+  const ok = spawnSync(process.execPath, [CLI, "usage", "--no-quota"], {
+    encoding: "utf8",
+    env: { ...process.env, ANY_AGENT_HOME: emptyHome },
+  });
+  assert.equal(ok.status, 0);
+  const j = JSON.parse(ok.stdout);
+  assert.equal(j.since, "all");
+  assert.ok(j.note);
 });

@@ -6,8 +6,8 @@ import { readFileSync, existsSync, writeFileSync, mkdirSync, chmodSync, readdirS
 import { join, dirname, isAbsolute } from "node:path";
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { CLIS, CLI_IDS, MODES } from "./lib/registry.mjs";
-import { ask, cliInfo, which, probe, checkHelp, detectHost, quotaInfo, saveCache, othersActive, ensureHome, HOME, PATIENT_MS } from "./lib/run.mjs";
+import { CLIS, CLI_IDS, MODES, buildArgs } from "./lib/registry.mjs";
+import { ask, cliInfo, which, probe, checkHelp, detectHost, quotaInfo, saveCache, othersActive, ensureHome, HOME, PATIENT_MS, MAX_TIMER } from "./lib/run.mjs";
 import { record, summarize, parseSince } from "./lib/ledger.mjs";
 import { startJob, readJob, writeJob, listJobs, cancelJob, pruneJobs, jobDays } from "./lib/jobs.mjs";
 import { route, SKILL_DIR } from "./lib/route.mjs";
@@ -25,7 +25,7 @@ const HELP = `any-agent — call any agent CLI from any agent
   any-agent ask <cli[:model]> [opts] -- <prompt>   one headless turn
   any-agent fanout <cli[:model],..> [opts] -- <p>  same prompt to several CLIs in parallel
   any-agent usage [--since 7d] [--cli x] [--no-quota]  runs, tokens, cost recorded by any-agent + remaining quota where exposed
-  any-agent jobs [--limit n] | status <id> | result <id> | wait <id> [--timeout s] | cancel <id>
+  any-agent jobs [--limit n] | status <id> | result <id> [--text] | wait <id> [--timeout s] [--text] | cancel <id>
   any-agent clean [--older-than 7d] [--dry-run]  remove old finished jobs and leftover scratch folders
   any-agent install-shim                      put an 'any-agent' launcher in ~/.local/bin
   any-agent version
@@ -59,13 +59,18 @@ env: ANY_AGENT_DAILY_USD (refuse once reported spend today reaches it), ANY_AGEN
 
 class UsageError extends Error {}
 
-const BOOL_FLAGS = ["background", "text", "allow-self", "no-login", "no-quota", "json", "ignore-cooldown", "refresh", "dry-run", "shared-cwd", "help", "version"];
+const BOOL_FLAGS = ["background", "text", "allow-self", "no-login", "no-quota", "ignore-cooldown", "refresh", "dry-run", "shared-cwd", "help", "version"];
 const VALUE_FLAGS = ["mode", "cwd", "model", "effort", "budget-usd", "max-turns", "timeout", "resume", "image", "prompt-file", "task", "since", "cli", "limit", "older-than"];
+const MULTI_FLAGS = new Set(["image"]);
 
 function parseArgs(argv) {
   const flags = {};
   const pos = [];
   let rest = null;
+  const setVal = (k, val) => {
+    if (MULTI_FLAGS.has(k)) (flags[k] ??= []).push(val);
+    else flags[k] = val;
+  };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--") {
@@ -78,11 +83,11 @@ function parseArgs(argv) {
       if (BOOL_FLAGS.includes(k)) flags[k] = v === undefined ? true : !/^(false|0|no)$/i.test(v);
       else if (!VALUE_FLAGS.includes(k)) {
         throw new UsageError(`unknown option --${k}. Run any-agent help. (Put the prompt after "--" so it is never read as an option.)`);
-      } else if (v !== undefined) flags[k] = v;
+      } else if (v !== undefined) setVal(k, v);
       else {
         const next = argv[i + 1];
         if (next === undefined || next === "--" || (next.startsWith("--") && next.length > 2)) throw new UsageError(`--${k} needs a value`);
-        flags[k] = argv[++i];
+        setVal(k, argv[++i]);
       }
     } else if (a.length > 1 && a.startsWith("-")) {
       throw new UsageError(`unknown option ${a}. Options are spelled out (--model, not -m); a prompt that starts with "-" goes after "--".`);
@@ -125,7 +130,8 @@ async function readStdin({ asked }) {
     /* treat as a stream */
   }
   if (isFile) return readFileSync(0, "utf8");
-  const waitMs = (Number(process.env.ANY_AGENT_STDIN_SEC) > 0 ? Number(process.env.ANY_AGENT_STDIN_SEC) : 3) * 1000;
+  const stdinSec = Number(process.env.ANY_AGENT_STDIN_SEC) > 0 ? Number(process.env.ANY_AGENT_STDIN_SEC) : 3;
+  const waitMs = Math.min(stdinSec * 1000, MAX_TIMER);
   return new Promise((resolve, reject) => {
     const chunks = [];
     const timer = asked
@@ -176,6 +182,8 @@ function askOptions(flags, prompt) {
   if (flags.cwd && !isAbsolute(flags.cwd)) throw new UsageError(`--cwd must be an absolute path, got "${flags.cwd}"`);
   const timeoutSec = num(flags, "timeout");
   if (timeoutSec > 2147483) throw new UsageError("--timeout is at most 2147483 seconds (about 24 days)");
+  const rawImages = Array.isArray(flags.image) ? flags.image : flags.image ? [flags.image] : [];
+  const images = rawImages.flatMap((s) => String(s).split(",")).filter(Boolean);
   return {
     prompt,
     mode,
@@ -188,7 +196,7 @@ function askOptions(flags, prompt) {
     allowSelf: Boolean(flags["allow-self"]),
     ignoreCooldown: Boolean(flags["ignore-cooldown"]),
     resume: flags.resume,
-    images: flags.image ? String(flags.image).split(",").filter(Boolean) : undefined,
+    images: images.length ? images : undefined,
   };
 }
 
@@ -239,12 +247,69 @@ function clean(cutoff, dryRun) {
 /** "cli" or "cli:model" (model may itself hold colons, e.g. ollama:gemma3:270m). */
 function target(spec) {
   const i = spec.indexOf(":");
-  return i < 0 ? { cli: spec } : { cli: spec.slice(0, i), model: spec.slice(i + 1) };
+  if (i < 0) return { cli: spec };
+  const cli = spec.slice(0, i);
+  const model = spec.slice(i + 1);
+  if (!model) throw new UsageError(`missing model after ":" in "${spec}"`);
+  return { cli, model };
 }
 const runTarget = (spec, o) => {
   const t = target(spec);
   return runAndRecord(t.cli, t.model ? { ...o, model: t.model } : o);
 };
+
+function validateBackgroundRequest(clis, o) {
+  if (o.cwd) {
+    if (!existsSync(o.cwd)) throw new UsageError(`cwd must be an existing absolute path: ${o.cwd}`);
+    try {
+      if (!statSync(o.cwd).isDirectory()) throw new UsageError(`cwd must be a directory: ${o.cwd}`);
+    } catch (e) {
+      if (e instanceof UsageError) throw e;
+      throw new UsageError(`cwd must be an existing directory: ${o.cwd}`);
+    }
+  }
+  for (const img of o.images ?? []) {
+    if (!isAbsolute(img) || !existsSync(img)) throw new UsageError(`image must be an existing absolute path: ${img}`);
+    try {
+      if (!statSync(img).isFile()) throw new UsageError(`image must be a regular file: ${img}`);
+    } catch (e) {
+      if (e instanceof UsageError) throw e;
+      throw new UsageError(`image must be a readable file: ${img}`);
+    }
+  }
+  for (const spec of clis) {
+    const t = target(spec);
+    const opts = { ...o, ...(t.model ? { model: t.model } : {}), scratch: !o.cwd, cwd: o.cwd || "/tmp", outDir: CLIS[t.cli].outDir ? "/tmp" : undefined };
+    try {
+      buildArgs(t.cli, opts);
+    } catch (e) {
+      throw new UsageError(e.message);
+    }
+  }
+}
+
+function outputResult(res, { text = false, clis } = {}) {
+  if (!text) return out(res, res?.ok ? 0 : 1);
+  if (Array.isArray(res?.results)) {
+    const labels = clis && clis.length === res.results.length ? clis : res.results.map((r) => r.cli);
+    process.stdout.write(res.results.map((r, i) => `## ${labels[i]}\n${r.ok ? r.text : `ERROR: ${r.error}`}\n`).join("\n"));
+    process.exitCode = res.ok ? 0 : 1;
+    return;
+  }
+  process.stdout.write((res?.ok ? res.text : `ERROR: ${res?.error || res?.status || "failed"}`) + "\n");
+  process.exitCode = res?.ok ? 0 : 1;
+}
+
+function waitForWorkerRelease() {
+  if (process.env.ANY_AGENT_WORKER_WAIT !== "1") return Promise.resolve();
+  delete process.env.ANY_AGENT_WORKER_WAIT;
+  return new Promise((resolve) => {
+    process.stdin.resume();
+    process.stdin.once("end", resolve);
+    process.stdin.once("close", resolve);
+    process.stdin.once("error", resolve);
+  });
+}
 
 async function runAndRecord(cli, o) {
   const refused = preflight(cli, { ignoreCooldown: o.ignoreCooldown });
@@ -268,8 +333,8 @@ async function main() {
   const [cmd, ...argv] = process.argv.slice(2);
   // An existing state folder is checked on every command, so one left open by an older version gets closed.
   if (existsSync(HOME)) ensureHome();
-  if (process.platform === "win32" && ["ask", "fanout", "_worker"].includes(cmd)) {
-    return fail("any-agent does not run agent CLIs on Windows yet (it relies on POSIX process groups to stop them). Use WSL, macOS or Linux.");
+  if (process.platform === "win32" && ["ask", "fanout", "_worker", "install-shim"].includes(cmd)) {
+    return fail("any-agent does not support this command on Windows yet (it relies on POSIX process groups and /bin/sh). Use WSL, macOS or Linux.");
   }
   if (cmd === undefined || ["help", "--help", "-h"].includes(cmd)) return void process.stdout.write(HELP);
   if (cmd === "version" || cmd === "--version" || cmd === "-v") return void process.stdout.write(`any-agent ${version()}\n`);
@@ -343,16 +408,37 @@ async function main() {
       if (!spec) return fail(`models <cli>. Known: ${CLI_IDS.join(", ")}`);
       const bin = which(id);
       if (!bin) return fail(`${id} not installed`, 1);
-      if (!spec.models) return out({ cli: id, models: null, note: `${id} has no model-listing command; see 'any-agent card ${id}'` });
+      if (!spec.models) return out({ ok: true, cli: id, models: null, note: `${id} has no model-listing command; see 'any-agent card ${id}'` });
       const r = await probe(bin, spec.models);
-      return out({ cli: id, exit_code: r.code, output: (r.stdout || r.stderr).trim().split("\n").slice(0, 200) });
+      const ok = !r.timed_out && r.code === 0;
+      const raw = (r.stdout || r.stderr).trim();
+      return out(
+        {
+          ok,
+          cli: id,
+          exit_code: r.code,
+          ...(r.timed_out
+            ? { timed_out: true, error: `${id} ${spec.models.join(" ")} timed out` }
+            : ok
+              ? {}
+              : { error: `${id} ${spec.models.join(" ")} exited ${r.code}` }),
+          output: raw ? raw.split("\n").slice(0, 200) : [],
+        },
+        ok ? 0 : 1,
+      );
     }
 
     case "ask":
     case "fanout": {
       const clis = (pos.shift() || "").split(",").filter(Boolean);
       if (!clis.length) return fail(`${cmd} <cli${cmd === "fanout" ? ",cli,..." : ""}> -- <prompt>`);
-      for (const c of clis) if (!CLIS[target(c).cli]) return fail(`unknown cli "${target(c).cli}". Known: ${CLI_IDS.join(", ")}`);
+      for (const c of clis) {
+        const t = target(c);
+        if (!CLIS[t.cli]) return fail(`unknown cli "${t.cli}". Known: ${CLI_IDS.join(", ")}`);
+        if (t.model && flags.model) {
+          return fail(`model given twice for ${t.cli}: "${t.model}" in "${c}" and --model "${flags.model}". Use one or the other.`);
+        }
+      }
       if (cmd === "ask" && clis.length > 1) return fail("ask takes one cli; use fanout for several");
       if (clis.length > 1 && clis.length > maxFanout()) return fail(`fanout to ${clis.length} CLIs is over ANY_AGENT_MAX_FANOUT=${maxFanout()}; raise it if you mean it`);
       const o = askOptions(flags, await readPrompt(flags, rest, pos));
@@ -364,40 +450,33 @@ async function main() {
             "Drop --cwd (each agent then gets its own scratch folder), give each agent its own git worktree with separate ask calls, or pass --shared-cwd if you mean it.",
         );
       }
-      if (flags.background) return out({ ok: true, ...startJob(SELF, { clis, ...o }) });
+      if (flags.background) {
+        validateBackgroundRequest(clis, o);
+        return out({ ok: true, ...startJob(SELF, { clis, fanout: cmd === "fanout", ...o }) });
+      }
       const results = await Promise.all(clis.map((c) => runTarget(c, o)));
       saveCache();
-      if (cmd === "ask") {
-        const r = results[0];
-        if (flags.text) {
-          process.stdout.write((r.ok ? r.text : `ERROR: ${r.error}`) + "\n");
-          process.exitCode = r.ok ? 0 : 1;
-          return;
-        }
-        return out(r, r.ok ? 0 : 1);
-      }
+      if (cmd === "ask") return outputResult(results[0], { text: Boolean(flags.text) });
       const anyOk = results.some((r) => r.ok);
-      if (flags.text) {
-        process.stdout.write(results.map((r, i) => `## ${clis[i]}\n${r.ok ? r.text : `ERROR: ${r.error}`}\n`).join("\n"));
-        process.exitCode = anyOk ? 0 : 1;
-        return;
-      }
-      return out({ ok: anyOk, results }, anyOk ? 0 : 1);
+      return outputResult({ ok: anyOk, results }, { text: Boolean(flags.text), clis });
     }
 
     case "_worker": {
+      await waitForWorkerRelease();
       const job = findJob(pos[0]);
       if (!job || job.status === "cancelled") return;
-      const { clis, ...o } = job.request;
+      const { clis, fanout, ...o } = job.request;
       let results;
       try {
         results = await Promise.all(clis.map((c) => runTarget(c, o)));
       } catch (e) {
         results = clis.map((c) => ({ ok: false, cli: target(c).cli, error: String(e?.message || e) }));
       }
+      saveCache();
       const cur = findJob(job.id);
       if (!cur || cur.status === "cancelled") return;
-      writeJob({ ...cur, status: "done", finished_at: new Date().toISOString(), result: clis.length === 1 ? results[0] : { ok: results.some((r) => r.ok), results } });
+      const isFanout = fanout ?? clis.length > 1;
+      writeJob({ ...cur, status: "done", finished_at: new Date().toISOString(), result: isFanout ? { ok: results.some((r) => r.ok), results } : results[0] });
       return;
     }
 
@@ -414,7 +493,7 @@ async function main() {
       }
       if (j.status === "running" || j.status === "queued") return out({ id: j.id, status: j.status, note: `not finished; use any-agent wait ${j.id}` }, 1);
       // Failed and cancelled jobs are final too: show what there is instead of "not finished".
-      return out(j.result ?? { ok: false, id: j.id, status: j.status }, j.result?.ok ? 0 : 1);
+      return outputResult(j.result ?? { ok: false, id: j.id, status: j.status }, { text: Boolean(flags.text), clis: j.clis });
     }
 
     case "wait": {
@@ -424,7 +503,9 @@ async function main() {
       for (let pause = 250; ; pause = Math.min(pause * 2, 2000)) {
         const j = findJob(id);
         if (!j) return fail(`no such job "${id}" (see any-agent jobs)`, 1);
-        if (j.status !== "running" && j.status !== "queued") return out(j.result ?? { ok: false, id, status: j.status }, j.result?.ok ? 0 : 1);
+        if (j.status !== "running" && j.status !== "queued") {
+          return outputResult(j.result ?? { ok: false, id, status: j.status }, { text: Boolean(flags.text), clis: j.clis });
+        }
         if (Date.now() > until) return out({ ok: false, id, status: j.status, note: `still running; call any-agent wait ${id} again, or cancel it` }, 1);
         await new Promise((r) => setTimeout(r, pause));
       }
@@ -451,7 +532,7 @@ async function main() {
       try {
         if (flags.cli && !CLIS[flags.cli]) return fail(`unknown cli "${flags.cli}". Known: ${CLI_IDS.join(", ")}`);
         const sum = summarize({ since: flags.since, cli: flags.cli });
-        // Live remaining quota where the vendor exposes it (today: copilot). --no-quota skips the lookup.
+        // Live remaining quota where the vendor exposes it (e.g. copilot, hermes, agy). --no-quota skips the lookup.
         if (!flags["no-quota"]) sum.remaining = await quotaInfo(flags.cli ? [flags.cli] : undefined);
         sum.today = { spent_usd: spentToday(), daily_cap_usd: dailyCap(), max_fanout: maxFanout() };
         sum.cooling_down = cooldowns();
@@ -464,8 +545,8 @@ async function main() {
       const dir = join(homedir(), ".local", "bin");
       mkdirSync(dir, { recursive: true });
       const p = join(dir, "any-agent");
-      const quoted = `'${SELF.replace(/'/g, `'\\''`)}'`;
-      writeFileSync(p, `#!/bin/sh\nexec node ${quoted} "$@"\n`);
+      const shQuote = (s) => `'${s.replace(/'/g, `'\\''`)}'`;
+      writeFileSync(p, `#!/bin/sh\nNODE=${shQuote(process.execPath)}\n[ -x "$NODE" ] || NODE=node\nexec "$NODE" ${shQuote(SELF)} "$@"\n`);
       chmodSync(p, 0o755);
       const onPath = (process.env.PATH || "").split(":").includes(dir);
       return out({ ok: true, path: p, home: HOME, on_path: onPath, ...(onPath ? {} : { note: `${dir} is not on PATH: add it, or call ${p} directly` }) });

@@ -41,9 +41,22 @@ const alive = (pid) => {
 function isWorker(pid, id) {
   if (!alive(pid)) return false;
   if (process.platform === "win32") return true;
-  const r = spawnSync("ps", ["-p", String(pid), "-o", "command="], { encoding: "utf8", timeout: 5000 });
+  if (process.platform === "linux") {
+    try {
+      const cmdline = readFileSync(`/proc/${pid}/cmdline`, "utf8").replace(/\0/g, " ");
+      if (cmdline.trim()) return cmdline.includes(`_worker ${id}`);
+    } catch (e) {
+      if (e.code === "ENOENT" || e.code === "ESRCH") return false;
+      /* unreadable /proc: fall through to ps */
+    }
+  }
+  const r = spawnSync("ps", ["-ww", "-p", String(pid), "-o", "command="], { encoding: "utf8", timeout: 5000 });
   if (r.error) return true; // no usable `ps` here: trust the pid
-  if (r.status !== 0 || !r.stdout.trim()) return false;
+  if (r.status !== 0) {
+    if (/invalid|illegal|unrecognized|usage:/i.test(r.stderr || "")) return true; // BusyBox/minimal ps
+    return false;
+  }
+  if (!r.stdout.trim()) return false;
   return r.stdout.includes(`_worker ${id}`);
 }
 
@@ -129,11 +142,39 @@ export function startJob(scriptPath, request) {
   const id = `${request.clis.join("+").slice(0, 20)}-${randomBytes(4).toString("hex")}`.toLowerCase().replace(/[^a-z0-9-]/g, "-");
   const job = { id, status: "queued", created_at: new Date().toISOString(), clis: request.clis, mode: request.mode, request };
   writeJob(job);
-  const child = spawn(process.execPath, [scriptPath, "_worker", id], { detached: true, stdio: "ignore", env: process.env });
-  child.unref();
+  // Hold the worker on its stdin pipe until we finish writing worker_pid and status:"running",
+  // so a fast-finishing worker can never race with and be overwritten by this write.
+  const child = spawn(process.execPath, [scriptPath, "_worker", id], {
+    detached: true,
+    stdio: ["pipe", "ignore", "ignore"],
+    env: { ...process.env, ANY_AGENT_WORKER_WAIT: "1" },
+  });
+  const cur = load(jobPath(id));
+  if (cur && cur.status === "cancelled") {
+    try {
+      child.stdin.end();
+      child.stdin.destroy();
+    } catch {
+      /* ignore */
+    }
+    try {
+      if (child.pid) process.kill(child.pid, "SIGTERM");
+    } catch {
+      /* already gone */
+    }
+    child.unref();
+    return { id, status: "cancelled", next: `any-agent result ${id}` };
+  }
   job.worker_pid = child.pid;
   job.status = "running";
   writeJob(job);
+  try {
+    child.stdin.end();
+    child.stdin.unref?.();
+  } catch {
+    /* ignore */
+  }
+  child.unref();
   return { id, status: job.status, next: `any-agent wait ${id}` };
 }
 

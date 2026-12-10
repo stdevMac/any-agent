@@ -16,7 +16,16 @@ writeFileSync(
   join(BIN, "ollama"),
   `#!/bin/sh
 case "$1" in
-  --version) echo "ollama version is 9.9.9"; exit 0 ;;
+  --version)
+    echo "ollama version is 9.9.9"
+    if [ -n "$FAKE_VERSION_HANG_AFTER" ]; then sleep 30; fi
+    exit 0 ;;
+  list)
+    if [ -n "$FAKE_MODELS_FAIL" ]; then echo "daemon not running" >&2; exit 1; fi
+    if [ -n "$FAKE_MODELS_HANG" ]; then sleep 30; fi
+    echo "NAME ID SIZE"
+    echo "gemma4:latest abc 4GB"
+    exit 0 ;;
   run)
     if [ "$2" = "--help" ]; then
       if [ -n "$FAKE_HELP_HANG" ]; then sleep 30; fi
@@ -455,4 +464,136 @@ test("the ledger and the cooldown file keep a label for a failure, never the CLI
   const cool = readFileSync(join(home, "cooldown.json"), "utf8");
   assert.match(cool, /quota exceeded/);
   assert.doesNotMatch(cool + JSON.stringify(line), /SECRET-ANSWER/);
+});
+
+test("route, models, jobs, and install-shim commands work end-to-end", () => {
+  const home = newHome();
+  const rt = run(home, ["route", "fix this bug."]);
+  assert.equal(rt.status, 0);
+  assert.equal(json(rt).category, "hard-bugfix");
+
+  // models: success, failure, timeout
+  const mOk = run(home, ["models", "ollama"]);
+  assert.equal(mOk.status, 0);
+  assert.equal(json(mOk).ok, true);
+  assert.ok(json(mOk).output.some((l) => l.includes("gemma4")));
+
+  const mFail = run(home, ["models", "ollama"], { env: { FAKE_MODELS_FAIL: "1" } });
+  assert.equal(mFail.status, 1);
+  assert.equal(json(mFail).ok, false);
+  assert.match(json(mFail).error, /exited 1/);
+
+  const mSlow = run(home, ["models", "ollama"], { env: { ANY_AGENT_PROBE_SEC: "0.3", FAKE_MODELS_HANG: "1" } });
+  assert.equal(mSlow.status, 1);
+  assert.equal(json(mSlow).timed_out, true);
+
+  // jobs listing
+  const bg = json(run(home, ["ask", "ollama:m", "--background", "--", "hi"]));
+  const w = run(home, ["wait", bg.id, "--timeout", "30"]);
+  assert.equal(w.status, 0);
+  const jl = json(run(home, ["jobs", "--limit", "5"]));
+  assert.ok(jl.jobs.some((j) => j.id === bg.id && j.status === "done"));
+
+  // install-shim into an isolated fake HOME
+  const fakeUserHome = mkdtempSync(join(tmpdir(), "aa-userhome-"));
+  const sh = run(home, ["install-shim"], { env: { HOME: fakeUserHome } });
+  assert.equal(sh.status, 0, sh.stdout + sh.stderr);
+  const shimPath = json(sh).path;
+  assert.equal(shimPath, join(fakeUserHome, ".local", "bin", "any-agent"));
+  const shimText = readFileSync(shimPath, "utf8");
+  assert.ok(shimText.includes(process.execPath));
+  assert.ok(shimText.includes("[ -x \"$NODE\" ] || NODE=node"));
+  const viaShim = spawnSync(shimPath, ["version"], { encoding: "utf8", env: { PATH: "/usr/bin:/bin" } });
+  assert.equal(viaShim.status, 0, viaShim.stderr);
+  assert.match(viaShim.stdout, /^any-agent /);
+});
+
+test("list keeps a version printed before --version hangs on an update check", () => {
+  const home = newHome();
+  const r = run(home, ["list", "--no-login"], { env: { ANY_AGENT_PROBE_SEC: "0.4", FAKE_VERSION_HANG_AFTER: "1" } });
+  assert.equal(r.status, 0);
+  const o = json(r).clis.find((c) => c.id === "ollama");
+  assert.equal(o.version, "9.9.9");
+  assert.equal(o.version_note, undefined);
+});
+
+test("background fanout with 1 CLI keeps fanout shape, wait/result support --text, and fast workers never race", () => {
+  const home = newHome();
+  const f1 = json(run(home, ["fanout", "ollama:m", "--background", "--", "ping"]));
+  const w1 = run(home, ["wait", f1.id, "--timeout", "30"]);
+  assert.equal(w1.status, 0, w1.stdout);
+  const res = json(w1);
+  assert.equal(res.ok, true);
+  assert.ok(Array.isArray(res.results) && res.results.length === 1);
+  assert.match(res.results[0].text, /answer from m: ping/);
+
+  const resText = run(home, ["result", f1.id, "--text"]);
+  assert.equal(resText.status, 0);
+  assert.match(resText.stdout, /## ollama:m\nanswer from m: ping/);
+
+  const a1 = json(run(home, ["ask", "ollama:m", "--background", "--", "hello"]));
+  const wText = run(home, ["wait", a1.id, "--timeout", "30", "--text"]);
+  assert.equal(wText.status, 0);
+  assert.equal(wText.stdout.trim(), "answer from m: hello");
+});
+
+test("UX validation: repeated --image accumulates, cli:model + --model conflict rejected, --json removed, ask --background fails fast", () => {
+  const home = newHome();
+  const imgDir = mkdtempSync(join(tmpdir(), "aa-img-"));
+  const imgA = join(imgDir, "a.png");
+  const imgB = join(imgDir, "b.png");
+  writeFileSync(imgA, "a");
+  writeFileSync(imgB, "b");
+
+  // Conflicting cli:model + --model and empty model after colon
+  let r = run(home, ["ask", "ollama:m1", "--model", "m2", "--", "hi"]);
+  assert.equal(r.status, 2);
+  assert.match(json(r).error, /model given twice/);
+  r = run(home, ["ask", "ollama:", "--", "hi"]);
+  assert.equal(r.status, 2);
+  assert.match(json(r).error, /missing model/);
+
+  // Unused --json flag is rejected
+  r = run(home, ["list", "--json"]);
+  assert.equal(r.status, 2);
+  assert.match(json(r).error, /unknown option --json/);
+
+  // Repeated --image passes both images to the CLI (verified via isolated fake kilo)
+  const kiloBin = mkdtempSync(join(tmpdir(), "aa-kilo-"));
+  writeFileSync(
+    join(kiloBin, "kilo"),
+    `#!/bin/sh
+printf '{"type":"text","part":{"text":"%s"}}\n' "$*"
+`,
+  );
+  chmodSync(join(kiloBin, "kilo"), 0o755);
+  r = run(home, ["ask", "kilo", "--mode", "yolo", "--cwd", imgDir, "--image", imgA, "--image", imgB, "--", "see"], {
+    env: { PATH: `${kiloBin}:${BIN}:/usr/bin:/bin` },
+  });
+  assert.equal(r.status, 0, r.stdout);
+  assert.ok(json(r).text.includes(`--file=${imgA}`) && json(r).text.includes(`--file=${imgB}`));
+
+  // ask --background fails fast without creating a job file
+  for (const args of [
+    ["ask", "opencode", "--mode", "chat", "--background", "--", "hi"],
+    ["ask", "ollama", "--background", "--", "hi"],
+    ["ask", "ollama:m", "--cwd", "/nope/missing-dir", "--background", "--", "hi"],
+    ["ask", "ollama:m", "--cwd", imgA, "--background", "--", "hi"],
+    ["ask", "kilo", "--mode", "yolo", "--cwd", imgDir, "--image", imgDir, "--background", "--", "hi"],
+  ]) {
+    const b = run(home, args);
+    assert.equal(b.status, 2, args.join(" "));
+  }
+  assert.equal(existsSync(join(home, "jobs")) ? readdirSync(join(home, "jobs")).length : 0, 0);
+});
+
+test("Ctrl-C cleans up the scratch directory it created", async () => {
+  const home = newHome();
+  const { child, done, pid } = await startSlow(home, "slow");
+  assert.equal(readdirSync(join(home, "scratch")).length, 1);
+  child.kill("SIGINT");
+  const r = await done;
+  assert.equal(r.status, 130);
+  assert.ok(await gone(pid));
+  assert.equal(readdirSync(join(home, "scratch")).length, 0, "scratch dir removed on SIGINT");
 });
